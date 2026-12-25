@@ -68,7 +68,8 @@ namespace KingdomRuler.Modules.Trade.UI
             }
         }
 
-        private OfferRowView FindRow(string offerId)
+        /// <summary>The row showing the offer, or null.</summary>
+        public OfferRowView FindRow(string offerId)
         {
             foreach (var row in _rows)
                 if (row.OfferId == offerId) return row;

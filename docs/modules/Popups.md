@@ -102,7 +102,7 @@ branch for it.
 
 | Class | Does | Written |
 |---|---|---|
-| `PopupSystem` | creates popups (hidden); for the shown ones, keeps the stack, keeps the backdrop behind the top one, closes the top one on a backdrop tap, plays the open/close sounds | once |
+| `PopupSystem` | creates popups (hidden); for the shown ones, keeps the stack, keeps the backdrop behind the top one, closes the top one on a backdrop tap, plays the open/close sounds; `IsAnyOpen` says whether any is shown | once |
 | `Popup<TData, TChoice>` | appears when shown, animates, re-reads the data and redraws on change, checks `closeWhen`, hands the choice to the caller, destroys itself | once |
 | `ConfirmPopup` and the like | draws its data, wires its buttons to `Choose(...)` | per kind of popup |
 | the caller | what to show, and what to do with the choice | per use |

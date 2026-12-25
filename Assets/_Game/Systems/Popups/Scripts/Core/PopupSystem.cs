@@ -48,6 +48,12 @@ namespace KingdomRuler.Systems.Popups
         /// </summary>
         private readonly List<Popup> _open = new List<Popup>();
 
+        /// <summary>
+        /// Whether any popup is on screen. For what is drawn above the popups and must not take taps
+        /// meanwhile: the resource header.
+        /// </summary>
+        public bool IsAnyOpen => _open.Count > 0;
+
         private IObjectResolver _resolver;
         private IAudioService   _audio;
 

@@ -1,6 +1,6 @@
 # Resource header — implementation plan
 
-**Progress:** planned, nothing built yet. Next: step 1.
+**Progress:** all 8 steps done. How it works is in `docs/modules/ResourceHeader.md`.
 
 > Implements **GDD §13 — Resource header**, stage 1 of `docs/plans/roadmap.md`. One step per prompt,
 > and only when the user asks for it. A finished step is marked **✔** here with a short note of what
@@ -69,7 +69,7 @@ icons are drawn above everything.
 ```
 Systems/ResourceHeader/            NEW 🟡
   Scripts/
-    ResourceHeader                 the object screens call: "fly this much of this, from here"
+    ResourceHeaderView             the object screens call: "fly this much of this, from here"
     ResourceHeaderPresenter        values, texts and tooltip contents; plain C#, tested
     ResourceHeaderUIText           String Table keys
     Items and tooltip              the four counters, and the one tooltip they share
@@ -92,7 +92,10 @@ Every step ends with the project compiling without new warnings and all EditMode
 checked through Unity MCP. Steps 3–7 are also checked in Play mode from Bootstrap, in both languages.
 Each step corrects the doc lines it makes outdated.
 
-### Step 1 — Economy reports its gold per hour
+### Step 1 — Economy reports its gold per hour ✔
+
+> **Done 2026-12-25.** 691 EditMode tests pass (683 + 8 new). Built as planned. No Play-mode check:
+> nothing on screen uses the figure yet.
 
 - The Ledger gets one new figure, total gold per hour. It stores what it is told and calculates nothing.
 - Economy sets it when a new game starts, when a save loads, and after every purchase.
@@ -100,7 +103,16 @@ Each step corrects the doc lines it makes outdated.
 - **Tests:** the figure is right after a new game, a load, a purchase for gold and one with crystals.
 - 🟡 Ledger API.
 
-### Step 2 — What the header says
+### Step 2 — What the header says ✔
+
+> **Done 2026-12-25.** 704 EditMode tests pass (691 + 13 new). What turned out differently:
+> - **The tooltips carry everything the approved mock shows**: a total beside the title, a progress bar
+>   for each characteristic and warehouse, "full" on a full warehouse, and one line saying what gold and
+>   crystals are for.
+> - **Tooltip numbers are written in full**, except the income per hour, which is abbreviated as on the
+>   Economy panel.
+> - The object screens will call is named `ResourceHeaderView`; `ResourceHeader` is already the name of
+>   the folder and its namespace.
 
 - The presenter: four numbers, and the contents of each tooltip.
 - Texts in English and Ukrainian. Resource and characteristic names come from the existing lists.
@@ -110,7 +122,17 @@ Each step corrects the doc lines it makes outdated.
   languages.
 - 🟡 new system.
 
-### Step 3 — The bar on screen
+### Step 3 — The bar on screen ✔
+
+> **Done 2026-12-25.** 703 EditMode tests pass (704, minus the test of the removed gold total). Checked in
+> Play mode from Bootstrap, in both languages. What turned out differently:
+> - **Changes too small to see are not animated.** Large warehouses gain a unit several times a second, and
+>   animating each one would keep an idle screen busy.
+> - **The law card's text now starts right under its title.** On a short screen the shorter card made the
+>   two overlap.
+> - **Checked:** 9:16; 3:4, where the tallest popup keeps 30 units clear of the bar; and a device with a
+>   notch, by its layout numbers, because the simulator gives no screenshot.
+> - Economy's "Gold" text (`ui.gold`), the caption of the removed total, was deleted in step 4.
 
 - The header prefab with placeholder icons, placed in Bootstrap. Its background also covers the notch.
 - Laws, Trade and Economy move their content down by the bar's height, about 150 units.
@@ -121,16 +143,47 @@ Each step corrects the doc lines it makes outdated.
 - **Check:** a normal phone, a phone with a notch and a short 4:3 screen. Laws loses the most room, and
   the tallest popup (characteristics) must not run under the bar.
 
-### Step 4 — Tooltips
+### Step 4 — Tooltips ✔
+
+> **Done 2026-12-25.** 706 EditMode tests pass (703 + 3 new). Checked in Play mode from Bootstrap: all four
+> tooltips in both languages on 9:16, 3:4 and a device with a notch, and every way to open, switch and
+> close them through real raycasts. What turned out differently:
+> - **A tap on the tooltip itself closes it too**, like a tap anywhere else.
+> - **Switching to another item plays only the opening sound.**
+> - **A stock and capacity too long for its column is written smaller.** In Ukrainian that starts at five
+>   digits ("65 680 / 65 680 повний"); seven digits still fit.
+> - Rows without an icon move their name into the empty place, since the icons have no art yet.
 
 - A tap on an item opens its tooltip under it; its numbers stay live while it is open.
 - One tooltip at a time. It closes on a second tap, a tap anywhere else, or when a popup opens. Tapping
   another item switches to that one.
 - The tap that closes it does nothing else, so the player cannot swipe a law by accident.
 - Appears and disappears with a short animation and a sound.
+- **Look, from the approved design** (sizes in canvas units, approximate):
+  - a light panel `#F0DDB4` with a `#1C140E` edge of 5, dark text `#2E2219`, muted text `#6A5440`, and a
+    small arrow pointing up at the tapped item, whose own face turns `#6A4F39`;
+  - the title on the left and the total on the right, on one line;
+  - characteristics: about 1010 wide, two columns, each cell an icon, the name over a thin progress bar,
+    and the level;
+  - trade resources: about 1010 wide, three columns, each cell an icon and name, the stock and capacity,
+    and a thin bar. A full warehouse is red: text `#8C321F`, bar `#A8442F`;
+  - bars are `#4C7F3C` on `#D9C39A`;
+  - gold and crystals: about 690 wide, on the right side of the screen. Gold has the income line, both have
+    the muted hint.
 - **Check:** the two outer tooltips stay inside the screen, and long Ukrainian texts fit.
 
-### Step 5 — Flying resources, and gold on Economy
+### Step 5 — Flying resources, and gold on Economy ✔
+
+> **Done 2026-12-25.** 723 EditMode tests pass (706 + 17 new). Checked in Play mode from Bootstrap through
+> real raycasts: three quick collects with a tab switch while the coins were in the air, a collect from the
+> panel with the panel closed in mid-flight, spending gold in mid-flight, and three crystals as three icons.
+> What turned out differently:
+> - **The flying icons belong to the header, not to the screen**, so a tab switch or a closing panel cannot
+>   cut a flight, and they are drawn above an open popup.
+> - **The item bounces for every icon that lands**; the sound plays once, with the first one.
+> - **The gold and crystals tooltips wait for flying resources too**, so they always agree with the item.
+> - **Economy does not use the header's own amount label**, because its "+N" is already at the button. The
+>   label is built and tested; the first mechanic that needs it asks for it with `showAmount`.
 
 - The flight itself: up to 7 icons leave the source, land one after another, and each adds its share to
   the number. The item gives a small bounce, with one soft sound per flight.
@@ -142,7 +195,17 @@ Each step corrects the doc lines it makes outdated.
   shows a negative or wrong final number; two flights at once.
 - **Check:** quick collects from several businesses, and switching tabs in mid-flight.
 
-### Step 6 — Trade
+### Step 6 — Trade ✔
+
+> **Done 2026-12-25.** 730 EditMode tests pass (723 + 7 new). Checked in Play mode from Bootstrap through
+> real raycasts: a trade of 12,345, 64 and 3 units, a tab switch in mid-flight, two trades in the air at
+> once, and a trade that overfills two warehouses; on 9:16 and a notch in Ukrainian, and on 3:4 in English.
+> What turned out differently:
+> - **Each resource leaves from its own line of the offer**, not from the middle of the row.
+> - **The icons land on the tile's stock number**, because the tile's icon slot is hidden until the
+>   resources have art. Until then the flying icon is the header's crate for every resource.
+> - **The trade resources tooltip waits for flying units too**, row by row, so it always agrees with the
+>   tiles and the total. Popups show the real stock.
 
 - After a trade, each received resource flies from the accepted offer to its own warehouse tile. The tile
   counts up as it lands and shows the amount, "+13".
@@ -150,7 +213,20 @@ Each step corrects the doc lines it makes outdated.
 - Units that did not fit in the warehouse do not fly. The receipt already lists them.
 - **Tests:** what flies is exactly what the warehouse received.
 
-### Step 7 — Laws
+### Step 7 — Laws ✔
+
+> **Done 2026-12-25.** 746 EditMode tests pass (730 + 16 new). Checked in Play mode from Bootstrap with real
+> drags and raycasts: a level-up, a card that raises one characteristic and takes more than another has, a
+> loss while points are still flying, a tab switch in mid-flight, the tooltip open in mid-flight, a buy-up,
+> and both effects on the header's item directly; on 9:16 and a notch in Ukrainian, and on 3:4 in English.
+> - **Ledger:** `ReduceCharacteristicPoints` returns the points really lost.
+>
+> What turned out differently:
+> - **All points land with the first icon**, and the dial fills once. A level-up is one animation, and handing
+>   the points over icon by icon would restart it each time.
+> - **The level-up sound and haptic wait for the landing**, so they come with the dial's animation.
+> - **The loss comes first, the gain second**, because a loss needs no flight.
+> - **The header's number follows at once**: its counting rounds, so a step of 1 no longer waits for the end.
 
 - After a decision, icons fly from the card to each characteristic that went up. When they land, its dial
   fills and shows the points gained, "+30". This is the feedback GDD §6 lists as planned.
@@ -165,7 +241,15 @@ Each step corrects the doc lines it makes outdated.
 - **Tests:** the reported changes for a gain, a loss, a partly stopped loss, a level-up and a mixed card.
 - 🟡 Ledger API.
 
-### Step 8 — Full check and documentation
+### Step 8 — Full check and documentation ✔
+
+> **Done 2026-12-25.** 746 EditMode tests pass. The full pass in Play mode found nothing wrong with the header:
+> 18 views (three screens, both languages, 9:16, 3:4 and a notch), every action on every screen, and four
+> header numbers equal to the Ledger after each. Over 5 idle seconds per screen the header redrew nothing.
+> - **Fixed:** the Laws screen's prefab had been saved with wrong safe-area anchors. The game corrected them
+>   when running, but the Editor would have kept marking the scene as changed.
+> - **Noticed, not part of the header:** the Ukrainian "ПРИЙНЯТИ" and "ВІДХИЛИТИ" stamps on the law card wrap
+>   onto a second line.
 
 - One full pass in Play mode over all three screens, both languages and the three screen shapes,
   including a check that an idle screen does no needless redrawing.

@@ -1,7 +1,7 @@
 # Roadmap
 
-**Progress:** Laws, Trade, Economy, Navigation and Popups are built. Now: stage 1, the resource
-header. Its plan is `docs/plans/header-plan.md`; no step is built yet.
+**Progress:** Laws, Trade, Economy, Navigation, Popups and the resource header (stage 1) are built.
+Next: stage 2, crystal prices.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each
@@ -10,7 +10,7 @@ progress line.
 
 | # | Stage | Kind | Needs |
 |---|---|---|---|
-| 1 | Resource header | new system | — |
+| 1 | Resource header ✔ | new system | — |
 | 2 | Crystal prices | Ledger change | — |
 | 3 | Cities | new module + Ledger state | 1, 2 |
 | 4 | Region bonuses | new shared piece | 3 |
@@ -20,17 +20,19 @@ progress line.
 | 8 | Content, balance and release | — | all |
 | — | Device build check | verification | a phone; before stage 3 |
 
-## 1. Resource header
+## 1. Resource header ✔
+
+Done 2026-12-25: `docs/modules/ResourceHeader.md`, plan in `docs/plans/header-plan.md`.
 
 An always-visible bar at the top (`Systems/`) with four items: characteristics, trade resources, gold
 and crystals. All four are shown so that gold does not look more important than the rest. Tapping an
 item explains it. Received resources of every kind fly to their counter. The kingdom level and the
 Settings button are not here; they sit on the Kingdom screen.
 
-- **Why first:** the crystal balance is not shown anywhere, although three screens already spend
-  crystals. The bar also takes space at the top of every screen, so building it before the Kingdom
-  screen means that screen is laid out once.
-- Replaces Economy's temporary gold total (`Economy.md` §6.14).
+- **Why first:** three screens spend crystals, and the balance has to be visible somewhere. The bar also
+  takes space at the top of every screen, so building it before the Kingdom screen means that screen is
+  laid out once.
+- Replaces the gold total on the Economy screen.
 - Includes Economy reporting its gold per hour to the Ledger, which the gold item shows. Occurrences
   need the same figure later.
 

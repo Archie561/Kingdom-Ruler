@@ -3,16 +3,17 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
 using KingdomRuler.Shared.Text;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Modules.Economy.UI
 {
     /// <summary>
-    /// The Economy screen: the total gold at the top and one row per business below. Renders the
-    /// presenter's state and forwards taps — a row opens its panel, its Collect button collects.
+    /// The Economy screen: one row per business. Renders the presenter's state and forwards taps
+    /// — a row opens its panel, its Collect button collects.
     /// </summary>
     /// <remarks>
-    /// It polls every row and the gold total every frame and writes only what changed: storages fill
-    /// continuously and publish nothing (<c>ARCHITECTURE.md</c> §4.5). Text is asked for only when its
+    /// It polls every row every frame and writes only what changed: storages fill continuously and
+    /// publish nothing (<c>ARCHITECTURE.md</c> §4.5). Text is asked for only when its
     /// <see cref="NumberFormat.DisplayedValue"/> changes, so steady polling formats nothing.
     /// </remarks>
     [RequireComponent(typeof(Canvas))]
@@ -21,14 +22,16 @@ namespace KingdomRuler.Modules.Economy.UI
         [Tooltip("One row per business. Matched by each row's own BusinessId, so order does not matter.")]
         [SerializeField] private BusinessRowView[] _rows;
 
-        [Tooltip("Temporary, until the currency header exists — see GoldTotalView.")]
-        [SerializeField] private GoldTotalView _goldTotal;
-
         private readonly Dictionary<string, BusinessRowView> _rowById = new();
-        private EconomyPresenter _presenter;
+        private EconomyPresenter   _presenter;
+        private ResourceHeaderView _header;
 
         [Inject]
-        public void Construct(EconomyPresenter presenter) => _presenter = presenter;
+        public void Construct(EconomyPresenter presenter, ResourceHeaderView header)
+        {
+            _presenter = presenter;
+            _header    = header;
+        }
 
         private void Start()
         {
@@ -45,7 +48,10 @@ namespace KingdomRuler.Modules.Economy.UI
             foreach (var row in _rows)
             {
                 row.Pressed        += id => _presenter.OpenBusiness(id).Forget();
-                row.CollectPressed += id => _presenter.Collect(id);
+
+                // Flown here and not on Collected: that is also raised by the panel's button, which flies its own.
+                row.CollectPressed += id =>
+                    _header.Fly(HeaderItem.Gold, _presenter.Collect(id), row.CollectButton, showAmount: false);
             }
 
             _presenter.StateChanged   += Refresh;
@@ -72,9 +78,6 @@ namespace KingdomRuler.Modules.Economy.UI
         private void Update()
         {
             foreach (var pair in _rowById) RenderRow(pair.Key, pair.Value);
-
-            long gold = NumberFormat.DisplayedValue(_presenter.Gold);
-            if (gold != _goldTotal.ShownDisplay) _goldTotal.Show(gold, _presenter.Amount(_presenter.Gold));
         }
 
         /// <summary>The language changed, or the screen came back: re-resolve every text.</summary>
@@ -86,7 +89,6 @@ namespace KingdomRuler.Modules.Economy.UI
                 pair.Value.InvalidateText();
                 RenderRow(pair.Key, pair.Value);
             }
-            _goldTotal.InvalidateText();
         }
 
         private void RenderRow(string businessId, BusinessRowView row)

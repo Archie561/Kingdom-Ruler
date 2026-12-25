@@ -4,15 +4,16 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using KingdomRuler.Systems.Ledger;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Modules.Trade.UI
 {
     /// <summary>
     /// One resource on the Trade screen: icon, name, level, stock / capacity and a fill bar. Always
     /// visible, because every offer is judged against these numbers. A tap anywhere on it opens that
-    /// resource's warehouse popup.
+    /// resource's warehouse popup. A traded resource flies to its stock number.
     /// </summary>
-    public sealed class ResourceTileView : MonoBehaviour
+    public sealed class ResourceTileView : MonoBehaviour, IResourceCounter
     {
         [Tooltip("The resource this tile shows. Set per instance.")]
         [SerializeField] private TradeResourceType _type;
@@ -27,14 +28,20 @@ namespace KingdomRuler.Modules.Trade.UI
         [SerializeField] private TextMeshProUGUI _stockLabel;
         [Tooltip("Image type Filled, fillMethod Horizontal.")]
         [SerializeField] private Image           _fillBar;
+        [Tooltip("What the warehouse just received.")]
+        [SerializeField] private AmountLabelView _gainLabel;
 
         [Header("Animation")]
         [SerializeField] private float _fillDuration  = 0.3f;
         [SerializeField] private float _punchScale    = 0.25f;
         [SerializeField] private float _punchDuration = 0.4f;
+        [Tooltip("How far the stock number swells when something lands on it.")]
+        [SerializeField] private float _bounceScale    = 0.2f;
+        [SerializeField] private float _bounceDuration = 0.2f;
 
         private Tween _fillTween;
         private Tween _punchTween;
+        private Tween _bounceTween;
 
         // Last values drawn, so steady polling rewrites nothing and dirties nothing.
         private bool   _hasRendered;
@@ -54,6 +61,7 @@ namespace KingdomRuler.Modules.Trade.UI
         {
             _fillTween?.Kill();
             _punchTween?.Kill();
+            _bounceTween?.Kill();
         }
 
         /// <summary>Draw the numbers, rewriting only what changed.</summary>
@@ -81,6 +89,20 @@ namespace KingdomRuler.Modules.Trade.UI
             _shownStock    = data.Stock;
             _shownCapacity = data.Capacity;
         }
+
+        // The number, not the icon: the icon's slot is hidden while a resource has no art.
+        public Vector3 IconPosition => _stockLabel.transform.position;
+
+        public void PlayLanding()
+        {
+            // Completed, not just killed: a landing in the middle of the last bounce must start from full size.
+            _bounceTween?.Kill(complete: true);
+            _bounceTween = _stockLabel.transform
+                .DOPunchScale(Vector3.one * _bounceScale, _bounceDuration, 1, 0f)
+                .SetUpdate(true);
+        }
+
+        public void ShowGain(string text) => _gainLabel.Show(text);
 
         public void SetName(string name) => _nameLabel.SetText(name);
 

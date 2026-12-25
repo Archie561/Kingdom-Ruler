@@ -59,10 +59,6 @@ MonoBehaviour:
     m_Key: ui.full
     m_Metadata:
       m_Items: []
-  - m_Id: 19350382739459
-    m_Key: ui.gold
-    m_Metadata:
-      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

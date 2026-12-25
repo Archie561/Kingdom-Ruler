@@ -11,6 +11,7 @@ using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
 using KingdomRuler.Systems.Popups.Confirm;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Modules.Trade.UI
 {
@@ -41,13 +42,14 @@ namespace KingdomRuler.Modules.Trade.UI
         /// <summary>A unit that lands faster than this would make the next-unit bar flicker, so it is hidden.</summary>
         private const float MinSecondsPerUnitForBar = 1f;
 
-        private readonly TradeManager          _manager;
-        private readonly KingdomLedger         _ledger;
-        private readonly IAudioService         _audio;
-        private readonly IHapticService        _haptics;
-        private readonly ILocalizationService  _localization;
-        private readonly TradeResourceRegistry _resources;
-        private readonly PopupSystem           _popups;
+        private readonly TradeManager            _manager;
+        private readonly KingdomLedger           _ledger;
+        private readonly IAudioService           _audio;
+        private readonly IHapticService          _haptics;
+        private readonly ILocalizationService    _localization;
+        private readonly TradeResourceRegistry   _resources;
+        private readonly PopupSystem             _popups;
+        private readonly ResourceHeaderPresenter _header;
 
         /// <summary>The refresh deadline last announced, so a refresh can be told from an accept: only a refresh moves it.</summary>
         private DateTime? _shownDeadline;
@@ -65,19 +67,21 @@ namespace KingdomRuler.Modules.Trade.UI
         public event Action<TradeResourceType> WarehouseUpgraded;
 
         public TradePresenter(
-            TradeManager          manager,
-            KingdomLedger         ledger,
-            IAudioService         audio,
-            IHapticService        haptics,
-            ILocalizationService  localization,
-            TradeResourceRegistry resources,
-            PopupSystem           popups)
+            TradeManager            manager,
+            KingdomLedger           ledger,
+            IAudioService           audio,
+            IHapticService          haptics,
+            ILocalizationService    localization,
+            TradeResourceRegistry   resources,
+            PopupSystem             popups,
+            ResourceHeaderPresenter header)
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
             _ledger       = ledger       ?? throw new ArgumentNullException(nameof(ledger));
             _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
             _haptics      = haptics      ?? throw new ArgumentNullException(nameof(haptics));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
+            _header       = header       ?? throw new ArgumentNullException(nameof(header));
 
             // UnityEngine.Objects: `??` bypasses Unity's null check and would let a destroyed object through.
             if (resources == null) throw new ArgumentNullException(nameof(resources));
@@ -99,12 +103,13 @@ namespace KingdomRuler.Modules.Trade.UI
 
         // ── Polled by the view ────────────────────────────────────────────────────
 
-        public ResourceTileViewData GetTile(TradeResourceType type)
-        {
-            var state = _ledger.GetTradeResource(type);
-            return new ResourceTileViewData(type, _resources.IconFor(type), _manager.WarehouseLevel(type) + 1,
-                                            state.Amount, state.Capacity);
-        }
+        /// <summary>
+        /// The stock is the header's, which leaves out what is still flying to the tile. Prices and popups
+        /// use the Ledger's own.
+        /// </summary>
+        public ResourceTileViewData GetTile(TradeResourceType type) =>
+            new ResourceTileViewData(type, _resources.IconFor(type), _manager.WarehouseLevel(type) + 1,
+                                     _header.GetStock(type), _ledger.GetTradeResource(type).Capacity);
 
         public float SecondsUntilRefresh => _manager.SecondsUntilRefresh;
 
@@ -181,25 +186,35 @@ namespace KingdomRuler.Modules.Trade.UI
         // ── Player actions ────────────────────────────────────────────────────────
 
         /// <summary>Every tap on an offer opens its confirmation; it is accepted only if the player confirms.</summary>
-        public async UniTaskVoid OpenOffer(string offerId)
+        /// <returns>As <see cref="Accept"/>; empty when the player did not confirm.</returns>
+        public async UniTask<IReadOnlyList<TradeAmount>> OpenOffer(string offerId)
         {
             var choice = await _popups.Create<TradeOfferPopup>().Ask(
                 () => GetOfferPopup(offerId),
                 closeWhen: () => !_manager.TryGetOffer(offerId, out _));   // refreshed away while open
 
-            if (choice != TradeOfferPopupChoice.Accept) return;
+            return choice == TradeOfferPopupChoice.Accept ? Accept(offerId) : Array.Empty<TradeAmount>();
+        }
 
+        /// <summary>The player confirmed the offer.</summary>
+        /// <returns>
+        /// What the warehouses really took, one entry per received resource in the offer's order, for the view
+        /// to make fly. Empty when the trade was refused.
+        /// </returns>
+        public IReadOnlyList<TradeAmount> Accept(string offerId)
+        {
             // The manager re-evaluates now, not from what the popup showed.
             var result = _manager.AcceptOffer(offerId);
             if (!result.Accepted)
             {
                 _audio.PlaySfx(Sfx.OfferRefused);
-                return;
+                return result.Received;
             }
 
             _audio.PlaySfx(Sfx.OfferAccept);
             _haptics.TriggerLight();
             TradeCompleted?.Invoke(DescribeReceipt(result));
+            return result.Received;
         }
 
         public async UniTaskVoid RequestInstantRefresh()

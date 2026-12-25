@@ -27,6 +27,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-uk
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7fffadf20474d8e43ac4c77bf4590fc6
+    m_Address: ResourceHeaderUITable_uk
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-uk
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 88754dd6785cab74cb8bf6fc3c5a70de
     m_Address: BusinessesTable_uk
     m_ReadOnly: 1

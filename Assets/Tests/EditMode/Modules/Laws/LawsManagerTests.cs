@@ -82,7 +82,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
             ShowCard(accept: new[] { new LawCardEffect(CharacteristicType.Army, 10) },
                      reject: new[] { new LawCardEffect(CharacteristicType.Army, 99) });
 
-            Assert.IsTrue(_manager.ResolveActiveCard(LawDecision.Accept));
+            _manager.ResolveActiveCard(LawDecision.Accept);
             Assert.AreEqual(10, Points(CharacteristicType.Army));
         }
 
@@ -92,7 +92,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
             ShowCard(accept: new[] { new LawCardEffect(CharacteristicType.Science, 99) },
                      reject: new[] { new LawCardEffect(CharacteristicType.Science, 5) });
 
-            Assert.IsTrue(_manager.ResolveActiveCard(LawDecision.Reject));
+            _manager.ResolveActiveCard(LawDecision.Reject);
             Assert.AreEqual(5, Points(CharacteristicType.Science));
         }
 
@@ -148,7 +148,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
             });
 
             LogAssert.Expect(LogType.Exception, new Regex("listener bug"));
-            Assert.IsTrue(_manager.ResolveActiveCard(LawDecision.Accept));
+            _manager.ResolveActiveCard(LawDecision.Accept);
 
             Assert.AreEqual(2, _ledger.GetCharacteristic(CharacteristicType.Army).Level);
             Assert.AreEqual(30, Points(CharacteristicType.Welfare));
@@ -159,15 +159,75 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         {
             ShowCard();
 
-            Assert.IsTrue(_manager.ResolveActiveCard(LawDecision.Reject));
+            Assert.IsEmpty(_manager.ResolveActiveCard(LawDecision.Reject));
+            Assert.IsNull(_manager.ActiveCard);
             Assert.AreEqual(0, Points(CharacteristicType.Army));
         }
 
         [Test]
-        public void Resolve_WithNoCardShown_ReturnsFalse()
+        public void Resolve_WithNoCardShown_ChangesNothing()
         {
-            Assert.IsFalse(_manager.ResolveActiveCard(LawDecision.Accept));
+            int raised = 0;
+            _manager.QueueChanged += () => raised++;
+
+            Assert.IsEmpty(_manager.ResolveActiveCard(LawDecision.Accept));
+            Assert.AreEqual(0, raised);
         }
+
+        // ── Resolving a card: what it reports ─────────────────────────────────────
+
+        [Test]
+        public void Resolve_ReportsAGainAndALoss_InTheCardsOrder()
+        {
+            _ledger.AddCharacteristicPoints(CharacteristicType.Army, 60);
+
+            CollectionAssert.AreEqual(
+                new[] { new LawCardEffect(CharacteristicType.Welfare, 30), new LawCardEffect(CharacteristicType.Army, -25) },
+                Resolve(new LawCardEffect(CharacteristicType.Welfare, 30), new LawCardEffect(CharacteristicType.Army, -25)));
+        }
+
+        [Test]
+        public void Resolve_ReportsOnlyThePointsReallyLost()
+        {
+            _ledger.AddCharacteristicPoints(CharacteristicType.Army, 5);
+
+            CollectionAssert.AreEqual(
+                new[] { new LawCardEffect(CharacteristicType.Army, -5) },
+                Resolve(new LawCardEffect(CharacteristicType.Army, -20)));
+        }
+
+        [Test]
+        public void Resolve_LeavesOutACharacteristicWithNothingToLose()
+        {
+            CollectionAssert.AreEqual(
+                new[] { new LawCardEffect(CharacteristicType.Science, 10) },
+                Resolve(new LawCardEffect(CharacteristicType.Army, -20), new LawCardEffect(CharacteristicType.Science, 10)));
+        }
+
+        [Test]
+        public void Resolve_ReportsTheWholeGain_WhenItCrossesLevels()
+        {
+            CollectionAssert.AreEqual(
+                new[] { new LawCardEffect(CharacteristicType.Army, 250) },
+                Resolve(new LawCardEffect(CharacteristicType.Army, 250)));
+            Assert.AreEqual(3, _ledger.GetCharacteristic(CharacteristicType.Army).Level);
+        }
+
+        [Test]
+        public void Resolve_ReportsACharacteristicNamedTwiceOnce()
+        {
+            CollectionAssert.AreEqual(
+                new[] { new LawCardEffect(CharacteristicType.Army, 25) },
+                Resolve(new LawCardEffect(CharacteristicType.Army, 10), new LawCardEffect(CharacteristicType.Army, 15)));
+        }
+
+        private IReadOnlyList<LawCardEffect> Resolve(params LawCardEffect[] effects)
+        {
+            ShowCard(accept: effects);
+            return _manager.ResolveActiveCard(LawDecision.Accept);
+        }
+
+        // ── Resolving a card: the queue ───────────────────────────────────────────
 
         [Test]
         public void Resolve_RaisesQueueChanged()

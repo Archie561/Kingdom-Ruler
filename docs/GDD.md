@@ -94,9 +94,10 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   characteristic bars moving.
   - This means **card copy carries the whole gameplay signal.** A law whose text gives no hint
     of its domain is a bad card, not a hard one. Writing it is a design task, not flavor.
-  - *Planned, not built:* the icons of the characteristics that changed, each with the points gained or
-    lost, shown at their dials (§13) — feedback **after** the decision, never before. The numbers are
-    shown because the dials alone do not tell by how much a characteristic changed.
+  - **After** the decision, never before, each characteristic that changed shows it at its dial (§13):
+    icons fly there from the card with the points gained, or drop from it with the points lost. The numbers
+    are shown because the dials alone do not tell by how much a characteristic changed. A loss is what was
+    really lost: progress stops at 0, and nothing drops when there was nothing to lose.
 - **Draw order:** cards are drawn at random from the full card pool, with no repeats until
   every card has appeared once (a "shuffle bag") — then the pool reshuffles and the cycle
   continues. Plain sequential or fixed-order cycling is explicitly not the intended feel.
@@ -223,9 +224,8 @@ The rules:
 
 ## 8. Mechanic 3 — Economy
 
-**Screen:** Economy tab. The player's **total gold** at the top of the screen, and below it the
-list of business types. The total sits on this screen only until the always-visible resource
-header (§13) exists; then it moves there.
+**Screen:** Economy tab: the list of business types. The player's total gold is in the resource
+header (§13).
 
 **Businesses** are gold-only and gold-themed (e.g. bakery, tavern, tailor, market, jeweller,
 bank — names and the content list grow during production). They produce gold and nothing else;
@@ -576,7 +576,8 @@ would not fit.
 
 Tapping an item opens a **tooltip** under it: every characteristic with its level, every trade resource
 with its stock and capacity, the exact gold balance with the income per hour, or the exact crystal
-balance. While a popup is open the header stays bright, so the player sees their crystals when
+balance. Its numbers stay live. One is open at a time: tapping another item switches to it, and a second
+tap, a tap anywhere else or an opening popup closes it. The tap that closes it does nothing else. While a popup is open the header stays bright, so the player sees their crystals when
 confirming a purchase, but it cannot be tapped.
 
 Resources the player receives through an action, of every kind, **fly to their counter**, and its number
@@ -592,8 +593,6 @@ moment on every screen.
 The characteristics item shows a sum of levels, so a change in points alone does not move its number. The
 item still **plays a positive or negative animation on every change of points**, so the player always sees
 that something happened, for example when an occurrence changes a characteristic.
-
-*Not built yet:* the steps are in `docs/plans/header-plan.md`.
 
 **Transition.** Screens currently cut instantly rather than animating between tabs — a known
 exception to the §3 rule that every state change is animated. The tab button itself still

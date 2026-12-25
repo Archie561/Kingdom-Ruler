@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
 using KingdomRuler.Systems.Haptics;
-using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
 using KingdomRuler.Systems.Popups.Confirm;
@@ -22,8 +21,8 @@ namespace KingdomRuler.Modules.Economy.UI
     /// gold covers happens on the tap. One it does not opens a confirmation offering to cover exactly
     /// the missing gold with crystals; the manager re-reads every price when it charges.</para>
     ///
-    /// <para><b>Polled, not pushed.</b> Storages fill continuously and publish nothing, so the rows,
-    /// the gold total and an open panel re-read their numbers. The one thing pushed is the manager's
+    /// <para><b>Polled, not pushed.</b> Storages fill continuously and publish nothing, so the rows
+    /// and an open panel re-read their numbers. The one thing pushed is the manager's
     /// <see cref="EconomyManager.StoragesFilled"/>, which plays the "business full" sound — only while
     /// the screen is visible, and once per tick however many filled.</para>
     ///
@@ -42,7 +41,6 @@ namespace KingdomRuler.Modules.Economy.UI
         }
 
         private readonly EconomyManager       _manager;
-        private readonly KingdomLedger        _ledger;
         private readonly IAudioService        _audio;
         private readonly IHapticService       _haptics;
         private readonly ILocalizationService _localization;
@@ -66,14 +64,12 @@ namespace KingdomRuler.Modules.Economy.UI
 
         public EconomyPresenter(
             EconomyManager       manager,
-            KingdomLedger        ledger,
             IAudioService        audio,
             IHapticService       haptics,
             ILocalizationService localization,
             PopupSystem          popups)
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
-            _ledger       = ledger       ?? throw new ArgumentNullException(nameof(ledger));
             _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
             _haptics      = haptics      ?? throw new ArgumentNullException(nameof(haptics));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -109,16 +105,14 @@ namespace KingdomRuler.Modules.Economy.UI
             new BusinessRowViewData(ArtworkOf(businessId), _manager.UnitsOwned(businessId), _manager.Stored(businessId),
                                     _manager.StorageCapacity(businessId), _manager.IsStorageFull(businessId));
 
-        /// <summary>The balance, for the screen's gold total.</summary>
-        public long Gold => _ledger.Gold;
-
         // ── Text, read on StateChanged or when the number in it changes ───────────
 
         /// <summary>
         /// An amount as this game writes it: in full below 10,000, then "12.3K" (<see cref="NumberFormat"/>).
         /// Views ask again only when <see cref="NumberFormat.DisplayedValue"/> changes.
         /// </summary>
-        public string Amount(long value) => NumberFormat.Abbreviate(value, Suffixes, CultureInfo.CurrentCulture);
+        public string Amount(long value) =>
+            NumberFormat.Abbreviate(value, _suffixes ??= _localization.ResolveNumberSuffixes(), CultureInfo.CurrentCulture);
 
         public string BusinessName(string businessId) =>
             _businessById.TryGetValue(businessId ?? string.Empty, out var business)
@@ -171,7 +165,7 @@ namespace KingdomRuler.Modules.Economy.UI
 
             // The panel plays its own collect and purchase feedback; the numbers alone cannot tell a
             // collect from a coin landing.
-            void PlayCollected(string id, long amount) { if (id == businessId) popup.PlayCollected("+" + Amount(amount)); }
+            void PlayCollected(string id, long amount) { if (id == businessId) popup.PlayCollected(amount, "+" + Amount(amount)); }
             void PlayBought(string id)                 { if (id == businessId) popup.PlayBought(); }
 
             Collected      += PlayCollected;
@@ -198,14 +192,15 @@ namespace KingdomRuler.Modules.Economy.UI
             }
         }
 
-        /// <summary>Empty one business's storage into the balance — from its row or from its panel, the same either way.</summary>
-        public void Collect(string businessId)
+        /// <summary>Empty one business's storage into the balance — from its row or from its panel, the same either way. Returns the gold moved.</summary>
+        public long Collect(string businessId)
         {
             long collected = _manager.Collect(businessId);
-            if (collected <= 0) return;
+            if (collected <= 0) return 0;
 
             _audio.PlaySfx(Sfx.Collect);
             Collected?.Invoke(businessId, collected);
+            return collected;
         }
 
         /// <summary>
@@ -279,22 +274,6 @@ namespace KingdomRuler.Modules.Economy.UI
 
         private UnityEngine.Sprite ArtworkOf(string businessId) =>
             _businessById.TryGetValue(businessId ?? string.Empty, out var business) ? business.Artwork : null;
-
-        private NumberSuffixes Suffixes
-        {
-            get
-            {
-                if (_suffixes == null)
-                {
-                    var keys = NumberSuffixes.AllKeys;
-                    _suffixes = new NumberSuffixes(ResolveShared(keys[0]), ResolveShared(keys[1]),
-                                                   ResolveShared(keys[2]), ResolveShared(keys[3]));
-                }
-                return _suffixes.Value;
-            }
-        }
-
-        private string ResolveShared(string key) => _localization.Resolve(NumberSuffixes.StringTable, key);
 
         private void HandleStoragesFilled()
         {

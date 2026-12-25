@@ -63,6 +63,9 @@ namespace KingdomRuler.Modules.Economy.UI
 
         public string BusinessId => _businessId;
 
+        /// <summary>Collected gold flies out of it.</summary>
+        public RectTransform CollectButton => (RectTransform)_collectButton.transform;
+
         /// <summary>The units count whose text is on the label; -1 before any. The screen view refreshes the text when it differs.</summary>
         public int ShownUnits { get; private set; } = -1;
 

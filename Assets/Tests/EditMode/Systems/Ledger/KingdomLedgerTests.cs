@@ -184,6 +184,30 @@ namespace KingdomRuler.Tests.EditMode.Systems
             Assert.AreEqual(KingdomLedger.MaxGold, _ledger.Gold, "A refused set changes nothing.");
         }
 
+        // ── Gold per hour ─────────────────────────────────────────────────────────
+
+        [Test]
+        public void SetGoldPerHour_KeepsTheFigure_AndMovesNoGold()
+        {
+            int goldChanges = 0;
+            _eventBus.Subscribe<GoldChangedEvent>(_ => goldChanges++);
+
+            _ledger.SetGoldPerHour(1_250);
+
+            Assert.AreEqual(1_250, _ledger.GoldPerHour);
+            Assert.AreEqual(0, _ledger.Gold);
+            Assert.AreEqual(0, goldChanges);
+        }
+
+        [Test]
+        public void SetGoldPerHour_WithNegative_Throws_AndKeepsTheFigure()
+        {
+            _ledger.SetGoldPerHour(60);
+
+            Assert.Throws<ArgumentException>(() => _ledger.SetGoldPerHour(-1));
+            Assert.AreEqual(60, _ledger.GoldPerHour);
+        }
+
         #endregion
 
         #region Crystal Tests
@@ -486,6 +510,18 @@ namespace KingdomRuler.Tests.EditMode.Systems
             var state = _ledger.GetCharacteristic(CharacteristicType.Medicine);
             Assert.AreEqual(1, state.Level);
             Assert.AreEqual(0, state.PointsIntoCurrentLevel);
+        }
+
+        [TestCase(60, 20, 20)]
+        [TestCase(5, 20, 5)]      // stopped at zero
+        [TestCase(0, 20, 0)]      // nothing to lose
+        [TestCase(150, 200, 50)]  // level 2 with 50 into it: the level is permanent
+        [TestCase(60, 0, 0)]
+        public void ReduceCharacteristicPoints_ReturnsWhatWasReallyLost(int held, int points, int lost)
+        {
+            _ledger.AddCharacteristicPoints(CharacteristicType.Medicine, held);
+
+            Assert.AreEqual(lost, _ledger.ReduceCharacteristicPoints(CharacteristicType.Medicine, points));
         }
 
         [Test]

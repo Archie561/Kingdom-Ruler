@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: ResourceHeaderUITable Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: ResourceHeaderUITable
+  m_TableCollectionNameGuidString: a629c2f83fdf33b4ebed32c43d636d08
+  m_Entries:
+  - m_Id: 1395687424
+    m_Key: ui.characteristics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1529905152
+    m_Key: ui.total_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1550876672
+    m_Key: ui.trade_resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1550876673
+    m_Key: ui.stock_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1555070976
+    m_Key: ui.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1555070977
+    m_Key: ui.gold_per_hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1555070978
+    m_Key: ui.gold_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1555070979
+    m_Key: ui.crystals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1555070980
+    m_Key: ui.crystals_hint
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 1309347400063909970
+  references:
+    version: 2
+    RefIds:
+    - rid: 1309347400063909970
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1798191389336

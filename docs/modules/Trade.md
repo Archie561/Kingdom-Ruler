@@ -70,9 +70,10 @@ both are Ledger-owned display data that other mechanics share (`ARCHITECTURE.md`
 
 ```
  UI      TradeScreenView ──► TradePresenter ──► TradeManager, KingdomLedger (reads only),
-         ├─ ResourceTileView ×6                  TradeResourceRegistry, PopupSystem,
+         ├─ ResourceTileView ×6                  TradeResourceRegistry, PopupSystem, ResourceHeaderPresenter,
          ├─ OfferListView → OfferRowView         IAudioService, IHapticService, ILocalizationService
          ├─ TradeReceiptView
+         ├─ ResourceHeaderView (received resources fly, §6.16)
          └─ TradeOfferPopup, WarehousePopup, ConfirmPopup (via PopupSystem)
                                                  │
  Model   TradeManager ──► TradeOfferGenerator ──► TradeOfferSizing, TradeOfferAllocator
@@ -137,8 +138,8 @@ and one taking a `System.Random` for tests.
 | Class | Responsibility |
 |---|---|
 | `TradePresenter` | Turns model state into localized view data, runs the confirmation flows, carries player actions to the manager, owns sound and haptics, gates passive sound on screen visibility. Plain C#, no Unity UI types. Listens to `OffersChanged` and `LocaleChanged` only — nothing on the bus (§6.8). |
-| `TradeScreenView` | The screen root. Polls the tiles and the countdown every frame and writes only what changed; renders the offer list on `StateChanged`; forwards taps. Displays the countdown but never advances it. |
-| `ResourceTileView` | One tile: icon, name, level, `stock / capacity` and a fill bar. The whole tile is one button. Declares its own `TradeResourceType` (§6.11). |
+| `TradeScreenView` | The screen root. Polls the tiles and the countdown every frame and writes only what changed; renders the offer list on `StateChanged`; forwards taps; makes what an accept received fly to the tiles (§6.16). Displays the countdown but never advances it. |
+| `ResourceTileView` | One tile: icon, name, level, `stock / capacity` and a fill bar. The whole tile is one button. Declares its own `TradeResourceType` (§6.11). An `IResourceCounter`: its stock number bounces and shows "+13" as units land. |
 | `OfferListView` | The scrolling list. Keeps one row per offer id, so an accepted offer's row fades out alone and a new batch staggers in (§6.9). |
 | `OfferRowView` | One offer: three give and three receive slots, one button over the whole row. Never marked or disabled (§6.2). |
 | `ResourceAmountView` | One "12 Stone" line — icon, amount, name. Shared by the rows and the offer confirmation; `ShowAll` fills a set of slots and hides the rest. |
@@ -160,7 +161,8 @@ ResourceTileViewData GetTile(type);   float SecondsUntilRefresh;   int InstantRe
 string ResourceName(type);   string LevelText(int displayedLevel);   string RefreshCountdownText(int seconds);
 OfferRowViewData[] GetOffers();   TradeOfferPopupData GetOfferPopup(id);   WarehousePopupData GetWarehouse(type);
 
-UniTaskVoid OpenOffer(id);   UniTaskVoid RequestInstantRefresh();   UniTaskVoid OpenWarehouse(type);
+UniTask<IReadOnlyList<TradeAmount>> OpenOffer(id);   IReadOnlyList<TradeAmount> Accept(id);   // what the warehouses took
+UniTaskVoid RequestInstantRefresh();   UniTaskVoid OpenWarehouse(type);
 void SetScreenVisible(bool);
 ```
 
@@ -248,7 +250,7 @@ TradeScreenView.Update()        (every frame, independently)
 OfferRowView tapped → OfferListView.OfferPressed(id) → TradePresenter.OpenOffer(id)
   └─ TradeOfferPopup.Ask(() => GetOfferPopup(id), closeWhen: offer gone)   nothing mutates
        re-read at 4 Hz: blockers, warnings, CanAccept follow the stock live
-       └─ Accept → TradeManager.AcceptOffer(id)
+       └─ Accept → TradePresenter.Accept(id) → TradeManager.AcceptOffer(id)
              1. accrue regen
              2. unknown id → Refused(OfferUnavailable), Ledger untouched
              3. Evaluate → any blocking issue → Refused, nothing spent
@@ -257,6 +259,7 @@ OfferRowView tapped → OfferListView.OfferPressed(id) → TradePresenter.OpenOf
              6. remove the offer, OffersChanged once (the deadline does not move)
           └─ accept sound + haptic → TradeCompleted(receipt) → TradeReceiptView.Show
              OffersChanged → StateChanged → the accepted row fades out
+             returns Received → ResourceHeaderView.FlyTradeResource, from each line to its tile (§6.16)
 ```
 
 ### Instant refresh
@@ -444,7 +447,7 @@ with real `EventSystem` raycasts, not by invoking `onClick`, which bypasses the 
 The instant refresh plays its sound from the same `OffersChanged` handler as every refresh, so it
 plays once. Animation: the bars tween, an upgraded tile's level punches (the bar itself *drops* — the
 same stock in a bigger warehouse — so the punch goes on the number that rose), rows stagger in on a
-refresh and fade out on an accept, the receipt fades in, holds 2.5 s and fades out. Every tween runs
+refresh and fade out on an accept, received resources fly to their tiles, the receipt fades in, holds 2.5 s and fades out. Every tween runs
 on unscaled time and is killed in `OnDisable`/`OnDestroy`, so a tab switch never leaves a row
 half-faded.
 
@@ -480,6 +483,17 @@ unit lost to a full warehouse — so a loss is always visible, never a silent de
 cost a tap on every trade, and the player already saw the loss in the confirmation. It sits over the
 top of the list, has **no raycast targets** and a `CanvasGroup` that blocks none, so it never swallows
 a tap; a new trade replaces it.
+
+### 6.16 Received resources fly to their tiles
+- **What flies is what the warehouse took**: `Accept` returns `TradeAcceptResult.Received`, so units lost
+  to a full warehouse never fly, and a full one gets nothing. Given resources only count down.
+- **The tile shows the stock without what is still in the air** (`ResourceHeaderPresenter.GetStock`), so it
+  counts up as the icons land, together with the header's total. Popups read the Ledger, because they
+  decide what the player can afford.
+- **The row is looked up before the popup opens.** Accepting the offer clears the row's id as it fades out.
+- **The tile is rendered again right after its flight starts.** `OffersChanged` has already drawn it with the
+  whole amount, which would show for one frame.
+- A resource without an icon flies as the header's trade resources icon.
 
 ---
 
@@ -520,7 +534,7 @@ popups and the receipt all pick it up.
 | File | Covers |
 |---|---|
 | `TradeManagerTests` (56) | Lifecycle, the clock subscription, `OffersChanged` (once per accept, only on replacement), sizing from current capacities and never resizing, the accept transaction (shortfall, stale id, regen first, received and forfeited equal to the warned excess), the instant refresh, both upgrades (**quoted == charged** at every level, rounding up, at the cap), the regen read-outs, save/load (exact terms, remaining time kept, levels authoritative and clamped, damaged names, timestamps and offers, a schema-7 decimal file, a real JSON round trip) |
-| `TradePresenterTests` (30) | Tile data (level from 1, no strings, an external Ledger change seen with no event), offer rows, both popups' data (blockers, every loss, a missing offer, the cap shown as 20, rate and time to full, equality), prices are the manager's, refresh sound and haptic gating, `OffersArrived` only on a refresh, locale and visibility re-renders, opening any popup spends nothing |
+| `TradePresenterTests` (34) | Tile data (level from 1, no strings, an external Ledger change seen with no event), offer rows, both popups' data (blockers, every loss, a missing offer, the cap shown as 20, rate and time to full, equality), prices are the manager's, refresh sound and haptic gating, `OffersArrived` only on a refresh, an accept returning exactly what each warehouse took, its sound and haptic, the tile waiting for flying units, locale and visibility re-renders, opening any popup spends nothing |
 | `TradeOfferGeneratorTests` (14) | The 30/45/25 mix across 2,000 seeded batches and at uneven capacities, per-batch floors, sides never overlapping, 2–3 types a side, every amount within its bound of its own warehouse at the maximum share, offers growing with capacity, the bands, unique ids |
 | `TradeOfferSizingTests` (8) | The worked totals, the smaller side, the minimum, halves rounding up, distinct bands at the minimum, an exact proportional split |
 | `TradeOfferAllocatorTests` (4) | Both splits sum exactly on every call; the stochastic one hits its targets in expectation; no targets give no parts |
@@ -549,6 +563,8 @@ raycast, verified:
 - a short offer shows its shortfall with Accept inactive; an overflowing offer lists every loss and
   accepts, leaving those warehouses exactly full; the receipt shows gains and losses and never blocks
   a tap; the accepted row fades out and the deadline stays;
+- received resources fly from their lines to their tiles; tiles, header total and tooltip agree in
+  mid-flight, with two trades in the air and across a tab switch, and never show more than the Ledger holds;
 - the instant refresh charges exactly its price, replaces the list and restarts the timer; short
   funds show the notice; an automatic refresh landing while it is open closes it, spending nothing;
 - English and Ukrainian, switched at runtime; layout at 3:4, 9:16 and 9:20;
@@ -561,11 +577,10 @@ raycast, verified:
 
 | Gap | Status |
 |---|---|
-| No resource icons | Everything is wired; the six `TradeResourceDefinition`s have no sprite, so every slot is hidden. |
+| No resource icons | Everything is wired; the six `TradeResourceDefinition`s have no sprite, so every slot is hidden, and every resource flies as the header's crate. |
 | Number grouping follows the device | `N0` uses the current culture, not the selected locale, so the separators can disagree with the language. |
 | Lopsided offers | When one warehouse is far larger than its side's others, the proportional split gives "322 Metal + 2 Clay + 2 Leather". Working as specified; a balance question. |
 | Overflow warnings are common for a once-a-day player | Warehouses are often full on return, so most offers warn. Consistent at every level; a balance question. |
-| No currency header | The crystal balance is not on screen anywhere yet; it is planned as an always-visible header. |
 | Ukrainian plurals | "{0} кристалів" uses one form for every count; the entries are plain `{0}` formats, not Smart Strings. |
 | SFX ids are strings in `TradePresenter` | Blocked on the audio system; `StubAudioService` logs them. |
 | Prefab is greybox | Functional and re-styleable; the disabled Accept tint is faint. No pixel art yet. |

@@ -101,7 +101,8 @@
   the id already is the key. Nothing to wire, nothing to mistype, nothing to drift. The cost
   is that a missing *table* entry only shows up at runtime, which is what the **content
   tests** exist to catch (§8): `LedgerDataTests` for anything Ledger-owned, `LawsContentTests`,
-  `TradeTextTests` and `EconomyContentTests` for each module's own keys.
+  `TradeTextTests` and `EconomyContentTests` for each module's own keys, and
+  `ResourceHeaderTextTests` for the header's.
 
   **A table name and its key derivation are owned by the type whose text they address** —
   together, on the same type, and never re-declared by the code that reads them.
@@ -158,6 +159,7 @@
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
+  | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
   | `Modules/<X>/Localization/<X>…Table` | that module's content, keyed by id | grows with authored content; what a translator is handed in bulk |
 
   **Who resolves it** — two paths, and the split is not stylistic:
@@ -273,6 +275,18 @@ Assets/
       Localization/
         Scripts/            # ILocalizationService, UnityLocalizationService
         Tables/             # SharedTable — strings more than one module needs (§2)
+      ResourceHeader/       # the bar at the top of every screen (GDD §13). A system, because
+                            # screens make resources fly to it
+                            # (docs/modules/ResourceHeader.md)
+        Scripts/            # ResourceHeaderView, ResourceHeaderPresenter, its text keys;
+                            # Items/ — one of the four counters; Tooltip/ — the one tooltip
+                            # they share, its rows and their data; Flights/ — resources
+                            # flying to a counter or dropping from it, and the
+                            # "+13" label
+        Prefabs/            # ResourceHeader, placed in the Bootstrap scene, the
+                            # tooltip's two kinds of row, and AmountLabel
+        Images/             # placeholder icons
+        Localization/       # ResourceHeaderUITable
       Save/
         Scripts/            # ISaveService, LocalJsonSaveService, versioned DTOs, link.xml
       Purchasing/
@@ -296,7 +310,8 @@ Assets/
       Text/                 # TimeFormat, NumberFormat (big numbers: 9,999 · 12.3K · 1.23M,
                             # truncated, never rounded up) — static formatting helpers. The
                             # number suffixes' keys are owned by NumberSuffixes; a Presenter
-                            # resolves them and passes them in, since Shared cannot
+                            # gets them from ILocalizationService.ResolveNumberSuffixes()
+                            # and passes them in, since Shared cannot
       Accrual/              # WholeUnitAccrual — the whole-unit fill shared by warehouse regen and
                             # business storages (§4.5)
     Modules/
@@ -353,6 +368,7 @@ docs/
     Trade.md             # ditto, for the Trade mechanic
     Economy.md           # ditto, for the Economy mechanic
     Popups.md            # the popup system
+    ResourceHeader.md    # the resource header, also a system
 CLAUDE.md
 ```
 
@@ -439,7 +455,7 @@ This document covers rules that apply to *every* module. Once a module grows pas
 classes, it gets its own file under `docs/modules/` describing its layers, its state model, its data
 flows, and — most importantly — the decisions inside it that look arbitrary from the outside and
 would otherwise be undone by accident. A **system** (`Systems/`) that grows past a handful of classes
-gets one too — `docs/modules/Popups.md` — even though it is not a module; the folder is
+gets one too — `Popups.md` and `ResourceHeader.md` — even though it is not a module; the folder is
 "per-system architecture", not "per-module" in the §3 sense.
 `docs/modules/Laws.md` is the worked example and the template
 to follow; write the equivalent for a module when someone other than its author needs to extend it.
@@ -466,6 +482,7 @@ receives what it needs through injection, it doesn't look anything up itself.
    VContainer only wires MonoBehaviours it can see in its own scene, so Views in an
    additively-loaded scene are invisible to it without this step. Doing it here — rather
    than giving `Main` a child scope — keeps the single-root-scope rule in §1.6 intact.
+5. **Show** the resource header. It waits in Bootstrap, invisible, until there is something to show.
 
 A service that needs asynchronous startup hooks into step 2 rather than inventing its own
 gate. If a second one ever appears, that is the point to generalize `WhenReady` into a list
@@ -571,7 +588,8 @@ Concretely:
   and a test checks it across 200 levels so an edit to the constants cannot break it unnoticed.
 - Only `KingdomLedger` calls it. Callers ask the Ledger (`PointsRequiredForLevel`,
   `PointsRemainingForNextLevel`), and `AddCharacteristicPoints` / `ReduceCharacteristicPoints` take
-  `(type, points)` only — no caller can supply a curve of its own.
+  `(type, points)` only — no caller can supply a curve of its own. A reduction stops at zero progress and
+  returns the points really lost, which is the number a player is shown.
 
 The curve is constants rather than a config asset because only the Ledger reads it: an asset would
 need a bootstrapper field, wiring and runtime validation for no reader but the Ledger.
@@ -663,12 +681,12 @@ disagree on what "affordable" means. Instead the Ledger takes a whole cost and:
 It settles warehouse regen first (§4.5). Which cities a player may build, and how much a city is
 worth to its region, stay in Cities: only Cities asks those questions.
 
-**Economy will report its total gold per hour to the Ledger (not built yet).** The header shows it
+**Economy reports its total gold per hour to the Ledger** (`SetGoldPerHour`). The header's gold tooltip shows it
 (`GDD.md` §13) and occurrences scale with it (§10), and only Economy can calculate it. This
 follows the warehouse precedent exactly: Trade owns the levels and hands the Ledger a capacity;
 Economy owns the units and hands the Ledger a rate, on a new game, on every load and after every
 purchase. The Ledger stores the figure as reported and never calculates it. It is not in the save,
-because it follows from the units owned. Built together with the header.
+because it follows from the units owned.
 
 #### Shared *display* data: the registry pattern
 
@@ -932,12 +950,13 @@ up underneath it:
 ```
 <X>Screen (Canvas)
 ├── Background     Image, full stretch — covers the notch and the gesture bar
-└── SafeArea       SafeAreaFitter, padding.bottom = 160 (the nav bar's height)
+└── SafeArea       SafeAreaFitter, padding.top = 150 (the resource header's height),
+    │              padding.bottom = 160 (the nav bar's)
     └── …all the screen's UI…
 ```
 
 `SafeAreaFitter._padding` is a generic extra inset, in **canvas units**, applied on top of the
-safe area. The component deliberately knows nothing about navigation — the 160 is authored per
+safe area. The component deliberately knows nothing about the bars — the 150 and 160 are authored per
 screen and visible in the Inspector. Units matter here: the safe area is applied as *anchors*
 (resolution-independent fractions) while the padding is applied as *offsets* (canvas units), so
 the padding scales with the CanvasScaler exactly as the bar's own height does. Expressing the
@@ -950,9 +969,37 @@ A prefab saved with any other anchors turns that write into an instance override
 using it, and opening the scene keeps re-creating it. At runtime the authored value never matters;
 the fitter replaces it on its first frame.
 
-**If the bar height changes, update `padding.bottom` on every screen.** That duplication is the
+**If a bar's height changes, update that padding on every screen.** That duplication is the
 accepted cost of keeping `SafeAreaFitter` a reusable UI atom rather than one that imports the
-navigation module.
+navigation module or the header.
+
+**The resource header** (`Systems/ResourceHeader`, `GDD.md` §13, full detail in
+`docs/modules/ResourceHeader.md`) mirrors the nav bar at the top: the items
+sit inside the safe area and the background overshoots 500 above it, covering the notch. Two things differ:
+- **It sorts at 210, above the popups' 200,** so it stays bright over the dimmer. While a popup is open
+  its `CanvasGroup` stops blocking raycasts, so a tap on it reaches the dimmer and closes the popup.
+- **It lives in the Bootstrap scene,** so the screens in `Main` can be given it. It exists before the save
+  and the texts are loaded, so `GameEntryPoint` shows it only after the screens are injected (§4.1).
+
+While a tooltip is open, an invisible full-screen Button behind the bar (`OutsideTapCatcher`) takes every
+tap that is not on an item. It closes the tooltip and keeps that tap from the law card and the nav bar.
+
+**A screen makes resources fly with `ResourceHeaderView.Fly(item, amount, from, showAmount)`**, called in the
+same frame the Ledger got the amount. The Ledger is always right; the header only delays what it shows:
+its number is the balance minus what is still in the air, never below zero. Each landing icon hands over
+its share, and the last one takes the remainder. The icons are drawn by the header itself, on a nested Canvas
+at 220, so a tab switch or a closing popup cannot cut a flight.
+
+**A more detailed counter on the screen implements `IResourceCounter`**, and the resource flies to it instead of
+the header's item: `FlyTradeResource(type, amount, from, to)` flies to a warehouse tile. The tile reads its
+stock from `ResourceHeaderPresenter.GetStock`, and the header's total is the sum of the same six numbers, so
+the two always move together. Anything that decides something, such as a price or a popup, reads the Ledger.
+
+**Characteristics work the same way**, through `FlyCharacteristic` and `DropCharacteristic` with the points really
+gained or lost. Without a counter of its own on the screen, the effect plays on the header's item. A dial reads
+`ResourceHeaderPresenter.GetCharacteristic`, which shows the state from before the points until the first icon
+lands, then all of them at once: a level-up is one animation. `LevelLanded` is raised at that moment, so a
+level-up is heard when it is seen.
 
 **Tabs and screens are both keyed by `ScreenId`, never by array index** — the same rule as the
 Laws characteristic dials (`docs/modules/Laws.md` §6.9). Index binding survives a reorder and then

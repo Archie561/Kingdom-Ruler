@@ -6,11 +6,11 @@ namespace KingdomRuler.Shared.Text
     /// </summary>
     /// <remarks>
     /// <para><b>It owns the keys, not the lookup.</b> The suffixes are cross-cutting words (Economy
-    /// today; the currency header and Cities' gold costs next), so they live in <c>SharedTable</c>, and
+    /// and the resource header today; Cities' gold costs next), so they live in <c>SharedTable</c>, and
     /// the table name and keys are declared here, beside the type whose text they are
     /// (<c>ARCHITECTURE.md</c> §2). <c>Shared</c> references nothing of ours, so it cannot resolve
-    /// them itself: a Presenter resolves the four keys in <see cref="AllKeys"/> and builds this, then
-    /// rebuilds it when the language changes.</para>
+    /// them itself: a Presenter gets this from <c>ILocalizationService.ResolveNumberSuffixes()</c> and
+    /// asks again when the language changes.</para>
     ///
     /// <para>A format with no <c>{0}</c> — a missing entry comes back as <c>[key]</c> — still shows
     /// the number, followed by the format, so a gap is visible rather than swallowing the amount.</para>

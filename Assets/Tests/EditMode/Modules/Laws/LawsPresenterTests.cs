@@ -9,6 +9,7 @@ using UnityEngine.TestTools;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Popups;
+using KingdomRuler.Systems.ResourceHeader;
 using KingdomRuler.Modules.Laws;
 using KingdomRuler.Modules.Laws.UI;
 using KingdomRuler.Tests.EditMode.Systems;
@@ -20,7 +21,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
     public sealed class LawsPresenterTests
     {
         private FakeClock               _clock;
-        private EventBus                _eventBus;
         private KingdomLedger           _ledger;
         private LawsConfig              _config;
         private LawsManager             _manager;
@@ -28,6 +28,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         private FakeHapticService       _haptics;
         private FakeLocalizationService _localization;
         private PopupSystem             _popups;
+        private ResourceHeaderPresenter _header;
         private LawsPresenter           _presenter;
 
         private readonly List<UnityEngine.Object> _created = new();
@@ -36,8 +37,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         public void SetUp()
         {
             _clock    = new FakeClock();
-            _eventBus = new EventBus();
-            _ledger   = new KingdomLedger(_eventBus);
+            _ledger   = new KingdomLedger(new EventBus());
 
             _config = ScriptableObject.CreateInstance<LawsConfig>();
             _config.MaxHeldCards             = 8;
@@ -58,6 +58,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
             _created.Add(popupHost);
             _popups = popupHost.AddComponent<PopupSystem>();
 
+            // Sounds of its own, so a test of the Laws sounds hears only those.
+            _header = new ResourceHeaderPresenter(_ledger, TestCharacteristics.Complete(_created),
+                                                  TestTradeResources.Complete(_created), _localization, new FakeAudioService());
+
             _presenter = NewPresenter(TestCharacteristics.Complete(_created));
         }
 
@@ -65,13 +69,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         public void TearDown()
         {
             _presenter.Dispose();
+            _header.Dispose();
             foreach (var obj in _created)
                 if (obj != null) UnityEngine.Object.DestroyImmediate(obj);
             _created.Clear();
         }
 
         private LawsPresenter NewPresenter(CharacteristicRegistry characteristics) =>
-            new LawsPresenter(_manager, _ledger, _eventBus, _audio, _haptics, _localization, characteristics, _popups);
+            new LawsPresenter(_manager, _ledger, _audio, _haptics, _localization, characteristics, _popups, _header);
 
         private LawCardDefinition Card(string id, LawCardEffect[] accept = null, LawCardEffect[] reject = null)
         {
@@ -212,7 +217,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         [Test]
         public void ResolveCard_WithNoCardShown_DoesNothing()
         {
-            Assert.IsFalse(_presenter.ResolveCard(LawDecision.Accept));
+            Assert.IsEmpty(_presenter.ResolveCard(LawDecision.Accept));
             CollectionAssert.IsEmpty(_audio.PlayedSfxIds);
         }
 
@@ -221,7 +226,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         {
             ShowCard(reject: new[] { new LawCardEffect(CharacteristicType.Education, 5) });
 
-            Assert.IsTrue(_presenter.ResolveCard(LawDecision.Reject));
+            CollectionAssert.AreEqual(new[] { new LawCardEffect(CharacteristicType.Education, 5) },
+                                      _presenter.ResolveCard(LawDecision.Reject));
             Assert.AreEqual(5, _ledger.GetCharacteristic(CharacteristicType.Education).PointsIntoCurrentLevel);
         }
 
@@ -425,16 +431,32 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         }
 
         [Test]
-        public void ALevelUp_PlaysItsFeelHooksOnceAndNamesTheCharacteristic()
+        public void ALawsLevelUp_IsCelebratedOnce_WhenItsPointsLand()
         {
-            CharacteristicType? leveled = null;
-            _presenter.CharacteristicLeveledUp += t => leveled = t;
+            ShowCard(accept: new[] { new LawCardEffect(CharacteristicType.Welfare, 120) });
+            _presenter.ResolveCard(LawDecision.Accept);
+            var flight = _header.StartFlight(CharacteristicType.Welfare, 120);
+            _audio.PlayedSfxIds.Clear();
+            _haptics.LightTriggerCount = 0;
 
-            _ledger.AddCharacteristicPoints(CharacteristicType.Welfare, 100);
+            Assert.AreEqual(1, _presenter.GetDial(CharacteristicType.Welfare).Level, "Still on their way.");
+            Assert.AreEqual(2, _presenter.GetCharacteristics().Rows.Single(r => r.Type == CharacteristicType.Welfare).Level,
+                "The popup sells levels, so it shows the Ledger.");
 
-            Assert.AreEqual(CharacteristicType.Welfare, leveled);
-            Assert.Contains("sfx_laws_level_up", _audio.PlayedSfxIds);
+            while (!flight.IsOver) _header.LandNext(flight);
+
+            Assert.AreEqual(2, _presenter.GetDial(CharacteristicType.Welfare).Level);
+            CollectionAssert.AreEqual(new[] { "sfx_laws_level_up" }, _audio.PlayedSfxIds);
             Assert.AreEqual(1, _haptics.LightTriggerCount);
+        }
+
+        [Test]
+        public void PointsThatReachNoLevel_AreNotCelebrated()
+        {
+            _ledger.AddCharacteristicPoints(CharacteristicType.Welfare, 30);
+            _header.LandNext(_header.StartFlight(CharacteristicType.Welfare, 30));
+
+            Assert.IsEmpty(_audio.PlayedSfxIds);
         }
 
         // ── Localization ──────────────────────────────────────────────────────────

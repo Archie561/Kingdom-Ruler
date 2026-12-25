@@ -62,10 +62,6 @@ MonoBehaviour:
     m_Localized: Full
     m_Metadata:
       m_Items: []
-  - m_Id: 19350382739459
-    m_Localized: Gold
-    m_Metadata:
-      m_Items: []
   references:
     version: 2
     RefIds: []

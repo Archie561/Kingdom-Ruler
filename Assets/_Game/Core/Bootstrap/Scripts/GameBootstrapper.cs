@@ -8,6 +8,7 @@ using KingdomRuler.Systems.Clock;
 using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Purchasing;
+using KingdomRuler.Systems.ResourceHeader;
 using KingdomRuler.Systems.Save;
 using KingdomRuler.Modules.Laws;
 using KingdomRuler.Modules.Laws.UI;
@@ -51,6 +52,9 @@ namespace KingdomRuler.Core
             builder.RegisterInstance(ResolveCharacteristicRegistry());
             builder.RegisterInstance(ResolveTradeResourceRegistry());
 
+            // The resource header (GDD §13).
+            builder.Register<ResourceHeaderPresenter>(Lifetime.Singleton);
+
             // Navigation module (GDD §13, ARCHITECTURE.md §4.6).
             builder.Register<ScreenNavigator>(Lifetime.Singleton);
 
@@ -80,8 +84,10 @@ namespace KingdomRuler.Core
             // Save lifecycle — knows every module, so it lives with the composition root.
             builder.Register<GameStateCoordinator>(Lifetime.Singleton);
 
-            // In the Bootstrap scene, not Main, so Presenters built at startup can resolve it.
+            // In the Bootstrap scene, not Main, so Presenters built at startup can resolve PopupSystem and
+            // Main's Views can be given the header.
             builder.RegisterComponentInHierarchy<PopupSystem>();
+            builder.RegisterComponentInHierarchy<ResourceHeaderView>();
 
             builder.RegisterEntryPoint<GameEntryPoint>();
         }

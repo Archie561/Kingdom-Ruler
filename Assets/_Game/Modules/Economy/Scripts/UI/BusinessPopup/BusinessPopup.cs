@@ -2,7 +2,9 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 using KingdomRuler.Systems.Popups;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Modules.Economy.UI
 {
@@ -64,6 +66,11 @@ namespace KingdomRuler.Modules.Economy.UI
         private Vector2  _floatRestPosition;
         private bool     _hasRendered;
 
+        private ResourceHeaderView _header;
+
+        [Inject]
+        public void Construct(ResourceHeaderView header) => _header = header;
+
         private void Awake()
         {
             _collectButton.onClick.AddListener(() => Choose(BusinessPopupChoice.Collect));
@@ -118,9 +125,14 @@ namespace KingdomRuler.Modules.Economy.UI
             _maxCaptionLabel.SetText(data.MaxText);
         }
 
-        /// <summary>Gold was collected from this business: a "+1.23K" rises from the storage bar.</summary>
-        public void PlayCollected(string amountText)
+        /// <summary>
+        /// Gold was collected with this panel's button: it flies to the header, and a "+1.23K" rises from the
+        /// storage bar.
+        /// </summary>
+        public void PlayCollected(long amount, string amountText)
         {
+            _header.Fly(HeaderItem.Gold, amount, (RectTransform)_collectButton.transform, showAmount: false);
+
             _floatSequence?.Kill(complete: true);
 
             var rect = _floatLabel.rectTransform;
