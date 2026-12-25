@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using VContainer;
@@ -96,14 +97,18 @@ namespace KingdomRuler.Modules.Laws
         // ── Card decisions ────────────────────────────────────────────────────────
 
         /// <summary>Apply the shown card's effects for this decision and move the queue on.</summary>
-        public bool ResolveActiveCard(LawDecision decision)
+        /// <returns>
+        /// What really changed, one entry per characteristic. A loss stops at zero progress, so it can be smaller
+        /// than the card says; a characteristic that did not change is left out. Empty when no card is shown.
+        /// </returns>
+        public IReadOnlyList<LawCardEffect> ResolveActiveCard(LawDecision decision)
         {
             var card = _queue.TakeActiveCard(_clock.UtcNow);
-            if (card == null) return false;
+            if (card == null) return Array.Empty<LawCardEffect>();
 
-            ApplyEffects(card.EffectsOf(decision));
+            var changes = ApplyEffects(card.EffectsOf(decision));
             QueueChanged?.Invoke();
-            return true;
+            return changes;
         }
 
         // ── Crystal purchases ─────────────────────────────────────────────────────
@@ -170,18 +175,34 @@ namespace KingdomRuler.Modules.Laws
 
         // ── Private ───────────────────────────────────────────────────────────────
 
-        private void ApplyEffects(LawCardEffect[] effects)
+        private IReadOnlyList<LawCardEffect> ApplyEffects(LawCardEffect[] effects)
         {
-            if (effects == null) return;
+            var changes = new List<LawCardEffect>();
+            if (effects == null) return changes;
 
-            // Cards author one signed number; the Ledger takes gains and losses through separate methods.
             foreach (var effect in effects)
             {
-                if (effect.Points >= 0f)
-                    _ledger.AddCharacteristicPoints(effect.Characteristic, effect.Points);
-                else
-                    _ledger.ReduceCharacteristicPoints(effect.Characteristic, -effect.Points);
+                int change = Apply(effect);
+
+                // A card may name a characteristic twice; the player sees one change.
+                int index = changes.FindIndex(c => c.Characteristic == effect.Characteristic);
+                if (index < 0) changes.Add(new LawCardEffect(effect.Characteristic, change));
+                else           changes[index] = new LawCardEffect(effect.Characteristic, changes[index].Points + change);
             }
+
+            changes.RemoveAll(c => c.Points == 0);
+            return changes;
+        }
+
+        /// <summary>Returns the signed points the characteristic really changed by.</summary>
+        private int Apply(LawCardEffect effect)
+        {
+            // Cards author one signed number; the Ledger takes gains and losses through separate methods.
+            if (effect.Points < 0)
+                return -_ledger.ReduceCharacteristicPoints(effect.Characteristic, -effect.Points);
+
+            _ledger.AddCharacteristicPoints(effect.Characteristic, effect.Points);
+            return effect.Points;
         }
 
         private void WarnIfNoCards()

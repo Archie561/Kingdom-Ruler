@@ -31,6 +31,9 @@ namespace KingdomRuler.Modules.Trade.UI
 
         public event Action<string> Pressed;
 
+        /// <summary>The line of the offer's received resource at <paramref name="index"/>, which it flies out of.</summary>
+        public RectTransform ReceiveLine(int index) => (RectTransform)_receive[index].transform;
+
         private void Awake()
         {
             _group = GetComponent<CanvasGroup>();

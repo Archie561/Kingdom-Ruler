@@ -5,6 +5,11 @@
 > document is updated first. Sections marked **[ASSUMED — CONFIRM]** are defaults chosen to
 > unblock development; revise the numbers freely, the *shape* of the system is the part
 > that matters most.
+>
+> **Every number in this document is a placeholder until its mechanic is designed in detail.**
+> Thresholds, rates, intervals and percentages written here — including ones not marked
+> **[ASSUMED — CONFIRM]** — record the intended order of magnitude, not a tuned value. The real
+> values are worked out when the mechanic is planned and balanced, and written back here then.
 
 ---
 
@@ -44,30 +49,35 @@ it to expand your kingdom on a region map. ~80 hours to fully complete.
 - **Feel requirements (non-negotiable, apply everywhere):**
   - Animation on every state change (card swipe, number tick-up, screen transition).
   - Sound effect on every confirmed player action and every notable passive moment
-    (level-up, business full, occurrence arrived).
+    (level-up, business full, occurrence arrived). Background music plays under it; both
+    have their own volume in Settings (§14).
   - Haptic feedback (light impact) on swipe-decision, purchase confirmation, and
     level-up; do not overuse haptics elsewhere or it becomes noise.
 
 ## 4. Core loop
 
 **Session loop (2–5 minutes, several times a day):**
-Open app → check mailbox for a random occurrence → collect gold from ready businesses → review
-any waiting law cards → check trade offers, take good ones → see if a city/village is now
-affordable → buy it if so → close app, resources keep regenerating.
+Open app → open the waiting random occurrence → collect gold from ready businesses → review
+any waiting law cards → check trade offers, take good ones → see if a city is now
+affordable → build it if so → close app, resources keep regenerating.
 
 **Meta loop (weeks):** Characteristics slowly rise (gated by law decisions), trade resources
 accumulate (gated by warehouse size and offer luck), gold accumulates (gated by how many
-businesses the player owns), all three gate city purchases. Buying every city/village in a region grants a
-passive bonus, encouraging regional completion over random purchases.
+businesses the player owns), all three gate city building. Building cities raises a region's
+population, which unlocks the next region and scales that region's passive bonus; building
+the region's expensive cities is what takes its bonus all the way to 100%. Every city built
+also earns kingdom XP toward a level with no cap.
 
 ## 5. Currencies & resources glossary
 
 | Resource | Type | Source | Sink |
 |---|---|---|---|
-| **Crystals** | Premium (real-money eventually, see §9) | Shop (mock IAP for now), ads, rare occurrence rewards | Law refill, instant trade refresh, warehouse capacity upgrade (alt path), covering a gold shortfall when buying a business (§8) |
-| **Gold** | Soft | Businesses (Economy screen), collected by hand; a new game starts with the cheapest business's price; crystals covering a shortfall (§8) | Business purchases, city/village purchases, some occurrence choices |
-| **Characteristics (×6):** Medicine, Education, Army, Science, Infrastructure, Welfare | Soft, leveled stat | Law decisions, some occurrences | City/village purchase requirements (never spent down, only gate checks) |
-| **Trade resources (×6):** Stone, Wood, Metal, Minerals, Leather, Clay | Soft, stored in whole units up to a warehouse capacity | Passive regen, trade offers, some occurrences | Trade offers, warehouse upgrades (cross-resource cost), city/village purchases |
+| **Crystals** | Premium (real-money eventually, see §12) | Shop (mock IAP for now), ads. **Never** from occurrences (§10). | Law refill, characteristic level buy-up (§6), instant trade refresh, warehouse capacity upgrade (alt path), covering a gold shortfall when buying a business (§8), covering whatever is missing when building a city: gold, trade resources or characteristic levels (§9) |
+| **Gold** | Soft | Businesses (Economy screen), collected by hand; a new game starts with the cheapest business's price; crystals covering a shortfall (§8, §9); positive occurrences (§10) | Business purchases, city building, negative occurrences and decision options (§10) |
+| **Characteristics (×6):** Medicine, Education, Army, Science, Infrastructure, Welfare | Soft, leveled stat | Law decisions, occurrences | City building requirements (never spent down, only gate checks); occurrences can reduce progress within a level |
+| **Trade resources (×6):** Stone, Wood, Metal, Minerals, Leather, Clay | Soft, stored in whole units up to a warehouse capacity | Passive regen, trade offers, positive occurrences | Trade offers, warehouse upgrades (cross-resource cost), city building, negative occurrences and decision options |
+| **Kingdom XP / level** | Progression stat, never spent | Every city built, rebuilds included (§9) | None. The level has no cap |
+| **Region population** | Per-region stat, never spent | The cities currently standing in the region (§9) | Demolishing a city removes its population |
 
 ## 6. Mechanic 1 — Law Enactment
 
@@ -84,8 +94,10 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   characteristic bars moving.
   - This means **card copy carries the whole gameplay signal.** A law whose text gives no hint
     of its domain is a bad card, not a hard one. Writing it is a design task, not flavor.
-  - *Planned, not built:* particles rising from the enacted card carrying the icons of the
-    characteristics that went up or down — feedback **after** the decision, never before.
+  - **After** the decision, never before, each characteristic that changed shows it at its dial (§13):
+    icons fly there from the card with the points gained, or drop from it with the points lost. The numbers
+    are shown because the dials alone do not tell by how much a characteristic changed. A loss is what was
+    really lost: progress stops at 0, and nothing drops when there was nothing to lose.
 - **Draw order:** cards are drawn at random from the full card pool, with no repeats until
   every card has appeared once (a "shuffle bag") — then the pool reshuffles and the cycle
   continues. Plain sequential or fixed-order cycling is explicitly not the intended feel.
@@ -212,9 +224,8 @@ The rules:
 
 ## 8. Mechanic 3 — Economy
 
-**Screen:** Economy tab. The player's **total gold** at the top of the screen, and below it the
-list of business types. The total sits on this screen only until the always-visible currency
-header exists; then it moves there.
+**Screen:** Economy tab: the list of business types. The player's total gold is in the resource
+header (§13).
 
 **Businesses** are gold-only and gold-themed (e.g. bakery, tavern, tailor, market, jeweller,
 bank — names and the content list grow during production). They produce gold and nothing else;
@@ -251,8 +262,10 @@ The rules:
   happens on the tap, with sound, animation and a haptic. Crystal purchases are always confirmed.
 - **Not enough gold → cover it with crystals.** If the player cannot afford the amount chosen
   (with Max, a single unit), a popup offers to cover exactly the missing gold with crystals:
-  `ceil(missing ÷ gold per crystal)`, at least 1 crystal, at a rate set on `EconomyConfig`
-  **[ASSUMED — CONFIRM rate]**. Confirming spends the crystals, adds exactly the missing gold and
+  `ceil(missing ÷ gold per crystal)`, at least 1 crystal. **The rate has to
+  adapt to the player's progress**: 1,000 gold is a lot early on and pocket change later, so a fixed
+  rate is wrong at one end or the other. City building (§9) uses the same rate. *Not designed yet:* the
+  rate is currently a flat number on `EconomyConfig`; what it adapts to is an open question (§16). Confirming spends the crystals, adds exactly the missing gold and
   completes the purchase in one step. With too few crystals it says so and Confirm stays inactive,
   like every crystal confirmation.
 - **Big numbers are abbreviated** for display (1.2K, 3.4M, …, localized), and every amount has a
@@ -272,31 +285,131 @@ The rules:
   from other modules, so they will need a shared home outside Economy; keep Economy's rate
   calculation in one place so one can be applied there.
 
-## 9. Mechanic 4 — Village & City Purchasing (the spine of progression)
+## 9. Mechanic 4 — Cities (the spine of progression)
 
-**Screen:** Kingdom/Map tab — this is the **home screen**. Shows kingdom population (derived
-from cities/villages owned, and it determines the kingdom's overall level) and an entry
-point into a scrollable region map. The mailbox button for Random Occurrences (§10) also lives
-here.
+**Screen:** Kingdom tab, the **home screen**. The region map fills the screen; over it sit the
+kingdom level with its XP bar, the total kingdom population, the Random Occurrences button
+(§10) and the Settings button (§14). The map is the screen itself: no button is needed to
+reach it, and it opens on the furthest region the player has unlocked.
 
-- The map is divided into **regions** (e.g. Forest Realm, Mountain Ranges, Desert — final
-  list TBD in content pass). Each region contains several cities/villages, each shown as a
-  tappable icon, each individually purchasable.
-- Buying a city/village **unlocks it visually on the map and increases population**.
-  Completing every purchase in a region grants a **passive global bonus** (bonus type TBD —
-  candidates: passive rate boost to one resource category, discount on that region's
-  remaining costs, or a cosmetic-plus-small-buff reward).
-- **Each purchase costs a combination of:**
-  1. A minimum **level** in one or more of the 6 characteristics (gate check, not spent).
-  2. A specific **amount** of one or more trade resources (spent).
-  3. An amount of **gold** (spent).
-- Costs are **authored per city**, not generated by a single formula — city/village data is
-  content (name, description, artwork, region, unlock requirements), so it belongs in
-  designer-facing data assets (see `ARCHITECTURE.md` §Data), not code. The overall *curve*
-  of increasing cost across ~all cities should be tuned to hit the **~80 hour full
-  completion target**; that pacing pass happens once enough content exists to simulate it.
-- Tapping a locked city shows price breakdown, description, and artwork before purchase;
-  tapping an owned one can show flavor/stats (nice-to-have, not core).
+The word is **region**, in code, docs and game text alike. It is not "zone".
+
+### The map and its regions
+
+- The map is a vertical sequence of **regions**, each with its own setting (green valleys,
+  snowy mountains, seas and islands, forests… — final list TBD in the content pass). A region is
+  **one continuous background** with **5–7 building spots** painted into it.
+- **Moving between regions:** swipe up for the next region and down for the previous one,
+  snapping to one region at a time. The exact gesture and controls are settled when the screen
+  is built.
+- **Locked regions are visible but fogged**, showing what unlocks them ("Reach 50% population
+  in Green Valleys"). Seeing what comes next is part of the motivation.
+- **Region header:** each region shows its name, its population as a percentage, and the
+  bonus it currently grants.
+- **Art constraint.** The background is full-bleed and is cropped differently between 16:9
+  and 19.5:9 (§3). Spots must be painted inside the part of the art that stays visible at
+  every supported aspect ratio, and clear of the screen's own UI and the nav bar.
+
+### Cities and tiers
+
+- **Each region has one shared list of cities**, in **three tiers** (1: cheap, 2: medium,
+  3: expensive). Each tier has as many cities as the region has spots, so a region with 5 spots
+  has 15 cities, 5 of each tier.
+- **Any city on the list can be built on any empty spot** of its region, but **never twice at the
+  same time**: a city already standing in the region is not available for another spot.
+- A higher tier grants more **population** (to its region) and more **XP** (to the kingdom).
+- At most a third of the cities stand at any moment, so some art goes unseen; that is accepted.
+- Costs and rewards are **authored per city**, not generated by a formula. City data (name,
+  description, illustration, map icon, region, tier, cost, population, XP) is content, so it
+  lives in designer-facing data assets (`ARCHITECTURE.md` §7). The overall cost curve across
+  all regions is tuned toward the **~80-hour completion target** once enough content exists to
+  simulate it.
+- **Presentation follows tier:** an expensive city's illustration gets a richer frame and
+  styling than a cheap one's, and its map icon is grander.
+
+### Building a city
+
+- **Tap an empty spot** to open the region's city list. Each city shows its tier, cost, population
+  and XP.
+- **Cost:**
+  1. a minimum **level** in one or more characteristics: a gate check, never spent;
+  2. an amount of one or more **trade resources**: spent;
+  3. an amount of **gold**: spent.
+- **Every build is confirmed.** It is rare, large and lasting. The confirmation shows the full
+  cost.
+- **Anything missing can be bought with crystals**: gold, trade resources and characteristic
+  levels.
+  - **The same thing costs the same everywhere.** Gold costs what it costs in Economy (§8), and a
+    characteristic level what the Laws buy-up charges (§6). The trade-resource price is new. How
+    all three prices are set is an open question (§16).
+  - **One kind at a time** (preferred; settled when the mechanic is planned): the player tops up
+    gold, then trade resources, then the level, each with its own price, so it is always clear
+    what the crystals pay for. Stopping halfway loses nothing: whatever was bought stays the
+    player's.
+  - Each is a crystal purchase, so each is confirmed, and with too few crystals Confirm stays
+    inactive.
+- On confirm, the chosen city's icon appears on the spot, with the build animation, sound and
+  haptic (§3). The region's population and the kingdom's XP rise.
+- **Tap a built city** to open its info: the illustration, the description, its tier,
+  population and XP, and a **Demolish** button.
+
+### Demolishing
+
+- A built city can be demolished, which frees its spot for **any** available city on the region's
+  list, including the same one again.
+- Demolishing is **confirmed**, **free** and **instant**, and **refunds nothing**: the player
+  already received the city's XP.
+- It removes the city's population from the region, so the region's percentage and its bonus
+  drop until the spot is rebuilt. The **kingdom XP stays**.
+- Swapping cheap cities for expensive ones costs more in total than building expensive ones
+  straight away. That is the intended trade-off between rushing ahead and building carefully.
+
+### Region population and unlocking
+
+- Each region has a **population percentage**: the population of the cities standing in it,
+  divided by the region's maximum. **100% means every spot holds a tier-3 city**.
+  The maximum is derived from the content, never typed in
+  separately.
+- **The next region unlocks when the current one reaches a population threshold**, roughly
+  50% **[ASSUMED — CONFIRM]**. The first region is unlocked from the start.
+  - **Guarantee:** filling every spot of a region with its cheapest cities always reaches the
+    threshold. Expensive cities are never required to progress, only rewarded. A content test
+    enforces this for every region.
+  - **Consequence for tuning:** with a 50% threshold, the cheapest fill must be at least half
+    the tier-3 fill, so tier-3 cities average at most about twice the cheap ones' population. A
+    lower threshold allows a wider spread between tiers. The threshold and the tier values are
+    tuned together.
+  - **An unlock is permanent.** Demolishing back below the threshold never re-locks a region.
+- **Regions earlier in the chain stay buildable** after the next one unlocks, so the player can
+  return for a better percentage.
+
+### Region bonus
+
+- Each region grants **one passive bonus** of its own, for example "+3% to Economy income".
+  Bonus types per region are designed later (§16).
+- **The bonus scales linearly with the region's current population percentage:** at 50%, a
+  region whose full bonus is +3% grants +1.5%. It follows the percentage live, so demolishing
+  lowers it until the spot is rebuilt.
+- **100% earns the region a badge** on the map, a visible mark of a perfect region.
+- This, together with tier-styled art and larger XP, is what motivates building expensive
+  cities: the cheapest fill progresses the game, but only tier 3 completes a region.
+
+### Kingdom level
+
+- **Every city built grants its XP to the kingdom**, including a city rebuilt on a spot after a
+  demolish. XP is never lost. Repeated rebuilding is a legitimate way to keep levelling, not an
+  exploit.
+- XP raises the **kingdom level**, which has **no cap**. Players stay motivated after every
+  region is complete, and it leaves room for a possible future leaderboard (§15).
+- The level gates **nothing** in v1. It is a number to be proud of, shown on the Kingdom screen.
+  *Later:* a random resource box for each level reached.
+- Levelling is a formula over XP, like characteristics (§6), so every level is defined however
+  high it goes.
+
+### Kingdom population
+
+The **total kingdom population**, the sum of every region's current population, is shown on
+the Kingdom screen.
 
 ## 10. Mechanic 5 — Random Occurrences
 
@@ -305,24 +418,106 @@ here.
 > (`CharacteristicLeveledUpEvent`, `GoldChangedEvent`, …) — see `ARCHITECTURE.md` §4.2 — so the
 > mechanic gets a distinct word.
 
-**Delivery:** a mailbox icon/badge on the home (Map) screen. Opening it shows pending occurrence
-letters. Each occurrence presents **a choice between two outcomes**, not a flat notification —
-e.g. *"A flood threatens the riverbanks. Reinforce them for 5,000 gold, or accept losing 30%
-of your stored Wood?"*
+### Delivery
 
-- Occurrences can affect **any resource except crystals** (characteristics, trade resources,
-  gold) — never the premium currency, to keep it monetization-safe.
-- Because occurrences reach across into other mechanics' state, they go through the shared Ledger
-  and the shared cross-module events, never through another module's Manager directly
-  (`ARCHITECTURE.md` §4.2). In particular, an occurrence that awards characteristic points levels
-  that characteristic at exactly the same rate Laws does — the curve is Ledger-owned (§6).
-- **v1 approach: pure weighted-random** occurrence table (simplest to ship, matches the brief's
-  fallback suggestion). Each occurrence has independent trigger odds and a pool of 2 outcomes.
-- **v2 (later, optional):** layer in dynamic pacing — track the player's progress rate (e.g.
-  population growth vs. an expected curve) and bias the occurrence table toward
-  slowdown-flavored occurrences when the player is ahead of pace, boost-flavored ones when
-  behind. Do not build this until v1 is shipped and there's real data on player pacing —
-  building it earlier is guessing at a curve nobody has measured yet.
+- **One occurrence at a time.** There is no queue. An occurrence waits, however long it takes,
+  until the player opens it.
+- **The next occurrence's countdown starts when the current one is opened**, roughly 30 minutes
+  **[ASSUMED — CONFIRM]**. It runs in real time, while the app is closed too (`ARCHITECTURE.md`
+  §4.5). An unopened occurrence therefore holds back every later one.
+- **The occurrence button** on the Kingdom screen (§9) carries a badge while an occurrence is
+  waiting. Its icon may change with the occurrence's type. Showing the type is harmless: the
+  player must open it to get the next one either way.
+- **A badge on the Kingdom tab** in the nav bar shows a waiting occurrence while the player is
+  on another screen (§13).
+
+### The three types
+
+1. **News.** Interesting or humorous information, with no effect on resources. It adds variety
+   and lore. News can be about a specific city and is then offered only while the player owns
+   it.
+2. **Incident.** Something has already happened, and the player sees the consequence as a
+   resource change, good or bad. For example: *"A drought ruined the harvest: −20% of stored
+   Wood."*
+3. **Decision.** A character describes a problem, and **2–3 options** appear at the bottom. Each
+   option shows what it costs before it is chosen. Once one is picked, the character
+   immediately reports the consequence, in text and as an actual resource change. The outcome
+   of each option is fixed, not rolled.
+
+Any type can be tied to a city the player owns. Occurrences are both positive and negative;
+punishments are part of the mechanic.
+
+### Effects
+
+- **Effects apply when the player opens the occurrence**, worked out at that moment, so the
+  player sees the change happen. For a Decision, they apply when the option is chosen.
+- Occurrences touch **only** the gold balance, trade-resource stock and characteristics.
+- They **never** touch:
+  - crystals (§5);
+  - business storages (§8);
+  - region population;
+  - kingdom XP or level.
+- **Every amount is a percentage of a maximum, never a fixed number**, so one occurrence reads
+  the same at every stage of the game:
+
+  | Resource | Percentage of |
+  |---|---|
+  | Trade resource | that resource's warehouse **capacity** |
+  | Characteristic | the points **required for its current level** |
+  | Gold | the kingdom's total **gold per hour** from businesses (§8) |
+
+- **An Incident's loss takes at most what is there.** A player with too little simply loses all of
+  it; no occurrence is skipped for that reason. A characteristic loss never crosses the permanent level
+  floor (§6).
+- **A Decision option the player cannot fully pay is shown disabled**, and every Decision has at
+  least one option that is always available. Costs are percentages of a *maximum*, not of what the
+  player holds, so an option can be out of reach; letting it through for whatever is left would make
+  emptying a warehouse first the cheapest way to choose.
+- **A gain that does not fit a full warehouse** is lost, and the outcome says how much, the
+  same rule as Trade (§7): a loss is always visible.
+- Because occurrences reach into other mechanics' state, they go through the shared Ledger,
+  never through another module's Manager (`ARCHITECTURE.md` §4.2, §4.3). In particular, an
+  occurrence that awards characteristic points levels that characteristic at exactly the same
+  rate Laws does: the curve is Ledger-owned (§6).
+
+### Selection
+
+- **v1: weighted random**, with **no repeats until every eligible occurrence has appeared once**,
+  the same kind of shuffle bag as the law deck (§6). A repeated joke kills news.
+- **Eligibility:** an occurrence tied to a city is offered only while the player owns that city.
+  There is no "has enough of this resource" check (see Effects).
+- **Rough mix:** ~25% News, ~35% Incidents, ~40% Decisions **[ASSUMED — CONFIRM]**.
+
+### Making the button worth tapping
+
+Nothing forces the player to open an occurrence, and a cautious player could leave a bad one
+unopened forever. Four things make opening it worthwhile:
+
+1. **A tuning rule:** *on average, opening an occurrence is better for the player than leaving
+   it.* Losses are real, but more value comes in than goes out. A Decision usually has one
+   option that turns out well if the player pays for it.
+2. **Characteristic points as rewards.** They are the slowest resource, gated by Laws, so an
+   occurrence that grants them is worth chasing.
+3. **Awareness:** the badges on the button and on the Kingdom tab.
+4. **News about the player's own cities** makes the kingdom feel alive.
+
+*Fallback, only if playtesting shows players avoiding occurrences:* a waiting occurrence
+resolves itself when the next would be due. An Incident applies, and a Decision takes a default
+option. That needs a "while you were away" report so no loss is silent, so it is not built
+speculatively.
+
+### Characters
+
+Decisions are presented by a character, most likely one recurring narrator, perhaps a small
+cast. This is a presentation question, settled when the mechanic is built.
+
+### Later
+
+- **v2 (optional): dynamic pacing.** Track the player's progress rate (e.g. population growth
+  against an expected curve) and bias the table toward slowdown-flavoured occurrences when the
+  player is ahead of pace, boost-flavoured ones when behind. Do not build this until v1 has
+  shipped and there is real data on player pacing; building it earlier is guessing at a curve
+  nobody has measured.
 
 ## 11. Mechanic 6 — Shop
 
@@ -341,10 +536,10 @@ finish this timer"), and boosters (content TBD, e.g. temporary production multip
   no anti-cheat validation of currency yet. Acceptable while there's no real money in the
   loop. **Revisit this before real IAP ships** — a local save that can be edited to spawn
   crystals is a non-issue today and a real problem the day crystals cost money.
-- Crystal *sinks* already defined by the brief: law refill, instant law queue refill,
-  instant trade refresh, warehouse upgrade (alt path), level buy-up, covering a gold shortfall
-  when buying a business. Crystal *sources*
-  today: Shop (mock), rewarded ads, occasional occurrence rewards. Keep sinks and sources
+- Crystal *sinks* already defined by the brief: law refill, instant trade refresh, warehouse
+  upgrade (alt path), level buy-up, covering a gold shortfall when buying a business, covering
+  missing gold, trade resources or characteristic levels when building a city. Crystal *sources* today: Shop (mock)
+  and rewarded ads. Occurrences never grant crystals (§10). Keep sinks and sources
   roughly matched as content grows — this is a balance concern for playtesting, not
   something to solve up front.
 
@@ -355,14 +550,49 @@ Bottom navigation, 5 tabs:
 1. **Laws** (§6)
 2. **Trade** (§7)
 3. **Economy** (§8)
-4. **Kingdom** (home — map + population + Random Occurrences mailbox) (§9, §10)
+4. **Kingdom** (home: the region map, kingdom level, population, the Random Occurrences
+   button and the Settings button) (§9, §10, §14)
 5. **Shop** (§11)
+
+**Kingdom tab badge.** While a random occurrence is waiting, the Kingdom tab shows a badge, so
+the player notices it from any screen (§10).
 
 Tapping a tab shows that screen and hides the others; there is no back stack and no nested
 navigation. Switching tabs never pauses a mechanic — every timer runs off the game clock and a
 stored timestamp (`ARCHITECTURE.md` §4.5), so the screen the player returns to is already
 correct. A screen the player is not looking at stays silent, though: passive sounds are gated on
 visibility, so a law card arriving on another tab updates the queue without making a noise.
+
+**Resource header.** A bar at the top of every screen, always visible, with four items of equal weight,
+so that gold does not look more important than the rest:
+
+1. **Characteristics**: the sum of all six levels.
+2. **Trade resources**: the total stock of all six.
+3. **Gold**.
+4. **Crystals**.
+
+Each item is its icon with the number under it. Beside the icon, long Ukrainian numbers ("9.99 млрд")
+would not fit.
+
+Tapping an item opens a **tooltip** under it: every characteristic with its level, every trade resource
+with its stock and capacity, the exact gold balance with the income per hour, or the exact crystal
+balance. Its numbers stay live. One is open at a time: tapping another item switches to it, and a second
+tap, a tap anywhere else or an opening popup closes it. The tap that closes it does nothing else. While a popup is open the header stays bright, so the player sees their crystals when
+confirming a purchase, but it cannot be tapped.
+
+Resources the player receives through an action, of every kind, **fly to their counter**, and its number
+counts up as they land. When a resource is **lost** (a law lowers a characteristic, an occurrence takes
+something), its icon drops down from its counter and fades. **Both show the amount**: a gain as a green
+"+30", a loss as a red "−12", always what was really gained or lost. Spending is not a loss: the number
+only counts down.
+
+The counter is the most detailed one on the screen: the characteristic's own dial on Laws, the resource's
+own warehouse tile on Trade, and the header's item everywhere else. The header's total changes at the same
+moment on every screen.
+
+The characteristics item shows a sum of levels, so a change in points alone does not move its number. The
+item still **plays a positive or negative animation on every change of points**, so the player always sees
+that something happened, for example when an occurrence changes a characteristic.
 
 **Transition.** Screens currently cut instantly rather than animating between tabs — a known
 exception to the §3 rule that every state change is animated. The tab button itself still
@@ -374,18 +604,47 @@ Trade and Economy are complete but greybox; Kingdom and Shop are rendered dimmed
 not tappable until their screens exist. The app currently launches on **Laws** rather than
 Kingdom, purely because Kingdom does not exist yet — see `ARCHITECTURE.md` §4.6.
 
-## 14. Explicit non-goals (v1)
+## 14. Settings
+
+A standard settings panel, opened from the Settings button on the Kingdom screen (§9).
+
+- **Language**: switches at runtime.
+- **Music volume** and **sound-effects volume**, each with **mute**. The game has background
+  music as well as sound effects (§3).
+- **Haptics** on/off.
+- A few other minor options, listed when the panel is designed.
+
+Settings are **device preferences, not game state.** They are stored apart from the save, so a
+damaged or reset save never changes the player's volume or language, and changing a setting
+never touches the save.
+
+## 15. Explicit non-goals (v1)
 
 - No real-time multiplayer or player-to-player trading — "other kingdoms" in Trade are
   generated offers, not live players.
-- No PvP, no leaderboards (unless you want to add this later — not in the brief).
+- No PvP and no leaderboards in v1. A leaderboard on kingdom level is a possible later
+  addition. The uncapped level (§9) leaves room for one, but nothing is built for it.
 - No procedurally generated map layout — regions and city placements are authored content.
 - No server backend yet (see §12) — do not build cloud save speculatively.
 
-## 15. Open questions for you to resolve during production
+## 16. Open questions for you to resolve during production
 
-- Final list and count of businesses, cities/villages, and regions (content, not
-  architecture — can grow after the code framework exists).
-- Exact regional completion bonus per region.
-- Whether "watch an ad" actions exist at launch or are a fast-follow.
+- Final list and count of businesses, cities, and regions (content, not architecture — can grow
+  after the code framework exists).
+- The bonus type of each region (§9).
+- **What crystal prices depend on**, for gold, trade resources and characteristic points alike (§6,
+  §8, §9). Options so far: a fixed price per unit for the last two and an adaptive one for gold; all
+  three tied to the kingdom level, which would mean XP can no longer be farmed by rebuilding (§9); or
+  a third way. Decided when that stage is planned (`docs/plans/roadmap.md`).
+- Whether "watch an ad" actions exist at launch or are a fast-follow, and which timers an ad
+  can finish (decided with the Shop, §11).
 - Whether random occurrences need the DDA layer (§10) or ship as pure RNG indefinitely.
+
+### Revisit later
+
+- **Should a city's population and its XP be one number?** One value per city is simpler to
+  author; two allow region progress and kingdom levelling to be tuned separately. Decide
+  whichever is easier to balance once real numbers are sketched (§9).
+- **A reward for each kingdom level** (a random resource box) (§9).
+- **Occurrence characters:** one narrator or a small cast (§10).
+- **Every number in this document** (see the note at the top).

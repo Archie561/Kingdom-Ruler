@@ -1,14 +1,15 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
-using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
 using KingdomRuler.Systems.Popups.Confirm;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Modules.Laws.UI
 {
@@ -28,42 +29,40 @@ namespace KingdomRuler.Modules.Laws.UI
             public const string CrystalSpend = "sfx_laws_crystal_spend";
         }
 
-        private readonly LawsManager            _manager;
-        private readonly KingdomLedger          _ledger;
-        private readonly EventBus               _eventBus;
-        private readonly IAudioService          _audio;
-        private readonly IHapticService         _haptics;
-        private readonly ILocalizationService   _localization;
-        private readonly CharacteristicRegistry _characteristics;
-        private readonly PopupSystem            _popups;
+        private readonly LawsManager             _manager;
+        private readonly KingdomLedger           _ledger;
+        private readonly IAudioService           _audio;
+        private readonly IHapticService          _haptics;
+        private readonly ILocalizationService    _localization;
+        private readonly CharacteristicRegistry  _characteristics;
+        private readonly PopupSystem             _popups;
+        private readonly ResourceHeaderPresenter _header;
 
         private bool _hadActiveCard;
         private bool _isScreenVisible;
 
-        /// <summary>Anything on screen may have changed; re-render.</summary>
+        /// <summary>Anything on screen but the dials may have changed; re-render. The dials are polled.</summary>
         public event Action StateChanged;
 
         /// <summary>A card is now shown where none was, however it got there.</summary>
         public event Action CardArrived;
 
-        public event Action<CharacteristicType> CharacteristicLeveledUp;
-
         public LawsPresenter(
-            LawsManager            manager,
-            KingdomLedger          ledger,
-            EventBus               eventBus,
-            IAudioService          audio,
-            IHapticService         haptics,
-            ILocalizationService   localization,
-            CharacteristicRegistry characteristics,
-            PopupSystem            popups)
+            LawsManager             manager,
+            KingdomLedger           ledger,
+            IAudioService           audio,
+            IHapticService          haptics,
+            ILocalizationService    localization,
+            CharacteristicRegistry  characteristics,
+            PopupSystem             popups,
+            ResourceHeaderPresenter header)
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
             _ledger       = ledger       ?? throw new ArgumentNullException(nameof(ledger));
-            _eventBus     = eventBus     ?? throw new ArgumentNullException(nameof(eventBus));
             _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
             _haptics      = haptics      ?? throw new ArgumentNullException(nameof(haptics));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
+            _header       = header       ?? throw new ArgumentNullException(nameof(header));
 
             // UnityEngine.Objects: `??` bypasses Unity's null check and would let a destroyed object through.
             if (characteristics == null) throw new ArgumentNullException(nameof(characteristics));
@@ -73,15 +72,15 @@ namespace KingdomRuler.Modules.Laws.UI
 
             _hadActiveCard = HasActiveCard;
 
-            _manager.QueueChanged += HandleQueueChanged;
-            _eventBus.Subscribe<CharacteristicLeveledUpEvent>(HandleCharacteristicLeveledUp);
+            _manager.QueueChanged       += HandleQueueChanged;
+            _header.LevelLanded         += CelebrateLevelUp;
             _localization.LocaleChanged += NotifyStateChanged;
         }
 
         public void Dispose()
         {
-            _manager.QueueChanged -= HandleQueueChanged;
-            _eventBus.Unsubscribe<CharacteristicLeveledUpEvent>(HandleCharacteristicLeveledUp);
+            _manager.QueueChanged       -= HandleQueueChanged;
+            _header.LevelLanded         -= CelebrateLevelUp;
             _localization.LocaleChanged -= NotifyStateChanged;
         }
 
@@ -113,10 +112,15 @@ namespace KingdomRuler.Modules.Laws.UI
             return true;
         }
 
+        /// <summary>
+        /// Read every frame. The level and progress are the header's, which leave out points still flying to
+        /// the dial. The characteristics popup uses the Ledger's own, because its prices do.
+        /// </summary>
         public CharacteristicDialViewData GetDial(CharacteristicType type)
         {
-            var state = _ledger.GetCharacteristic(type);
-            return new CharacteristicDialViewData(type, _characteristics.IconFor(type), state.Level, ProgressOf(state));
+            var shown = _header.GetCharacteristic(type);
+            return new CharacteristicDialViewData(type, _characteristics.IconFor(type), shown.Level,
+                                                  ProgressOf(shown.Level, shown.Points));
         }
 
         /// <summary>One row per characteristic, for the characteristics popup.</summary>
@@ -136,7 +140,7 @@ namespace KingdomRuler.Modules.Laws.UI
                     state.Level,
                     state.PointsIntoCurrentLevel,
                     _ledger.PointsRequiredForLevel(state.Level),
-                    ProgressOf(state),
+                    ProgressOf(state.Level, state.PointsIntoCurrentLevel),
                     _manager.BuyUpCost(type));
             }
             return new CharacteristicsPopupData(rows);
@@ -144,13 +148,15 @@ namespace KingdomRuler.Modules.Laws.UI
 
         // ── Player actions ────────────────────────────────────────────────────────
 
-        public bool ResolveCard(LawDecision decision)
+        /// <returns>What the law really changed, for the view to show. The level-up sound waits for the points to land.</returns>
+        public IReadOnlyList<LawCardEffect> ResolveCard(LawDecision decision)
         {
-            if (!_manager.ResolveActiveCard(decision)) return false;
+            if (!HasActiveCard) return Array.Empty<LawCardEffect>();
 
+            var changes = _manager.ResolveActiveCard(decision);
             _audio.PlaySfx(decision == LawDecision.Accept ? Sfx.CardAccept : Sfx.CardReject);
             _haptics.TriggerLight();
-            return true;
+            return changes;
         }
 
         /// <summary>Ask the player to confirm the refill; charge only if they do.</summary>
@@ -213,8 +219,12 @@ namespace KingdomRuler.Modules.Laws.UI
             // The price is re-read by the manager now, not taken from what the popup showed.
             if (choice != ConfirmPopupChoice.Confirm || !_manager.TryBuyUp(type)) return;
 
-            // No haptic here: the level-up that always follows a buy-up plays one.
+            // Nothing flies for a buy-up, so its level-up is celebrated at once. That plays the only haptic.
             _audio.PlaySfx(Sfx.CrystalSpend);
+            CelebrateLevelUp(type);
+
+            // The crystals spent may have been the ones for a refill.
+            NotifyStateChanged();
         }
 
         private string DescribeBuyUp(CharacteristicType type)
@@ -229,11 +239,8 @@ namespace KingdomRuler.Modules.Laws.UI
                 : offer + "\n" + _localization.Resolve(LawsUIText.StringTable, LawsUIText.NotEnoughCrystals);
         }
 
-        private float ProgressOf(CharacteristicState state)
-        {
-            int required = _ledger.PointsRequiredForLevel(state.Level);
-            return Mathf.Clamp01((float)state.PointsIntoCurrentLevel / required);
-        }
+        private float ProgressOf(int level, int points) =>
+            Mathf.Clamp01((float)points / _ledger.PointsRequiredForLevel(level));
 
         private string ResolveCharacteristicName(CharacteristicType type) =>
             _localization.Resolve(CharacteristicDefinition.StringTable, _characteristics.NameKeyFor(type));
@@ -257,12 +264,10 @@ namespace KingdomRuler.Modules.Laws.UI
             if (cardArrived) CardArrived?.Invoke();
         }
 
-        private void HandleCharacteristicLeveledUp(CharacteristicLeveledUpEvent evt)
+        private void CelebrateLevelUp(CharacteristicType type)
         {
             _audio.PlaySfx(Sfx.LevelUp);
             _haptics.TriggerLight();
-            CharacteristicLeveledUp?.Invoke(evt.CharacteristicType);
-            NotifyStateChanged();
         }
 
         private void NotifyStateChanged() => StateChanged?.Invoke();

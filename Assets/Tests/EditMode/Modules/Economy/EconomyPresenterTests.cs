@@ -62,7 +62,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             _created.Add(popupHost);
             _popups = popupHost.AddComponent<PopupSystem>();
 
-            _presenter = new EconomyPresenter(_manager, _ledger, _audio, _haptics, _localization, _popups);
+            _presenter = new EconomyPresenter(_manager, _audio, _haptics, _localization, _popups);
         }
 
         [TearDown]
@@ -122,15 +122,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             foreach (var field in typeof(BusinessRowViewData).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
                 Assert.AreNotEqual(typeof(string), field.FieldType, $"BusinessRowViewData.{field.Name} is a string.");
-        }
-
-        [Test]
-        public void TheGoldTotal_IsTheBalance()
-        {
-            _ledger.AddGold(12_345);
-
-            Assert.AreEqual(12_345, _presenter.Gold);
-            Assert.AreEqual("12.3K", _presenter.Amount(_presenter.Gold));
         }
 
         // ── Text ──────────────────────────────────────────────────────────────────
@@ -306,7 +297,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             long collectedAmount = 0;
             _presenter.Collected += (id, amount) => { collectedId = id; collectedAmount = amount; };
 
-            _presenter.Collect(Bakery);
+            Assert.AreEqual(60, _presenter.Collect(Bakery), "What flies to the header.");
 
             Assert.AreEqual(60, _ledger.Gold);
             Assert.AreEqual(Bakery, collectedId);
@@ -321,7 +312,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             bool collected = false;
             _presenter.Collected += (_, __) => collected = true;
 
-            _presenter.Collect(Bakery);
+            Assert.AreEqual(0, _presenter.Collect(Bakery));
 
             Assert.IsFalse(collected);
             CollectionAssert.IsEmpty(_audio.PlayedSfxIds);

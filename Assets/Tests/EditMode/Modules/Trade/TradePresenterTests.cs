@@ -11,6 +11,7 @@ using KingdomRuler.Modules.Trade.UI;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Popups;
+using KingdomRuler.Systems.ResourceHeader;
 using KingdomRuler.Systems.Save;
 using KingdomRuler.Tests.EditMode.Systems;
 using KingdomRuler.Tests.EditMode.Systems.Ledger;
@@ -39,6 +40,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         private FakeLocalizationService _localization;
         private TradeResourceRegistry   _resources;
         private PopupSystem             _popups;
+        private ResourceHeaderPresenter _header;
         private TradePresenter          _presenter;
 
         private readonly List<UnityEngine.Object> _created = new();
@@ -61,6 +63,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             _created.Add(popupHost);
             _popups = popupHost.AddComponent<PopupSystem>();
 
+            // Sounds of its own, so a test of Trade's sounds hears only Trade's.
+            _header = new ResourceHeaderPresenter(_ledger, TestCharacteristics.Complete(_created), _resources,
+                                                  _localization, new FakeAudioService());
+
             _presenter = NewPresenter();
         }
 
@@ -68,13 +74,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         public void TearDown()
         {
             _presenter.Dispose();
+            _header.Dispose();
             foreach (var obj in _created)
                 if (obj != null) UnityEngine.Object.DestroyImmediate(obj);
             _created.Clear();
         }
 
         private TradePresenter NewPresenter() =>
-            new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, _resources, _popups);
+            new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, _resources, _popups, _header);
 
         private static string Name(TradeResourceType type) => "SharedTable:" + TradeResourceDefinition.BuildNameKey(type);
         private static string Text(string key) => TradeUIText.StringTable + ":" + key;
@@ -103,9 +110,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         [Test]
         public void Constructor_RejectsNullDependencies()
         {
-            Assert.Throws<ArgumentNullException>(() => new TradePresenter(null, _ledger, _audio, _haptics, _localization, _resources, _popups));
-            Assert.Throws<ArgumentNullException>(() => new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, null, _popups));
-            Assert.Throws<ArgumentNullException>(() => new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, _resources, null));
+            Assert.Throws<ArgumentNullException>(() => new TradePresenter(null, _ledger, _audio, _haptics, _localization, _resources, _popups, _header));
+            Assert.Throws<ArgumentNullException>(() => new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, null, _popups, _header));
+            Assert.Throws<ArgumentNullException>(() => new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, _resources, null, _header));
+            Assert.Throws<ArgumentNullException>(() => new TradePresenter(_manager, _ledger, _audio, _haptics, _localization, _resources, _popups, null));
         }
 
         // ── Tiles ─────────────────────────────────────────────────────────────────
@@ -237,6 +245,67 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             var before = _presenter.GetOfferPopup("o1");
             _ledger.AddTradeResource(Stone, 30);
             Assert.AreNotEqual(before, _presenter.GetOfferPopup("o1"));
+        }
+
+        // ── Accepting ─────────────────────────────────────────────────────────────
+
+        /// <summary>The view makes exactly this fly, so it must be what the warehouses took: never the units lost.</summary>
+        [Test]
+        public void Accept_ReturnsExactlyWhatEachWarehouseReceived()
+        {
+            LoadStandardOffer();
+            _ledger.AddTradeResource(Stone, 30);
+            _ledger.AddTradeResource(Wood, 10);
+            _ledger.AddTradeResource(Clay, 87);     // 13 of the 30 fit
+            _ledger.AddTradeResource(Metal, 100);   // full: nothing fits
+
+            var received = _presenter.Accept("o1");
+
+            CollectionAssert.AreEqual(new[] { Clay, Metal }, received.Select(a => a.Resource), "In the order of the offer's lines.");
+            CollectionAssert.AreEqual(new[] { 13, 0 }, received.Select(a => a.Units));
+            Assert.AreEqual(100, _ledger.GetTradeResource(Clay).Amount);
+            Assert.AreEqual(100, _ledger.GetTradeResource(Metal).Amount);
+        }
+
+        [Test]
+        public void Accept_PlaysOneSoundAndOneHaptic_AndShowsTheReceipt()
+        {
+            LoadStandardOffer();
+            _ledger.AddTradeResource(Stone, 30);
+            _ledger.AddTradeResource(Wood, 10);
+            int receipts = 0;
+            _presenter.TradeCompleted += _ => receipts++;
+
+            _presenter.Accept("o1");
+
+            CollectionAssert.AreEqual(new[] { "sfx_trade_offer_accept" }, _audio.PlayedSfxIds);
+            Assert.AreEqual(1, _haptics.LightTriggerCount);
+            Assert.AreEqual(1, receipts);
+        }
+
+        [Test]
+        public void Accept_WhenRefused_ReturnsNothing()
+        {
+            LoadStandardOffer();   // no stone and no wood to pay with
+
+            Assert.IsEmpty(_presenter.Accept("o1"));
+
+            CollectionAssert.AreEqual(new[] { "sfx_trade_offer_refused" }, _audio.PlayedSfxIds);
+            Assert.AreEqual(0, _haptics.LightTriggerCount);
+        }
+
+        [Test]
+        public void Tile_CountsUpAsTheResourceLands_WhilePopupsShowTheRealStock()
+        {
+            _manager.InitializeNewGame();
+            _ledger.AddTradeResource(Stone, 13);
+            var flight = _header.StartFlight(Stone, 13);
+
+            Assert.AreEqual(0, _presenter.GetTile(Stone).Stock);
+            Assert.AreEqual(13, _presenter.GetWarehouse(Stone).Stock, "Purchases are judged by the Ledger.");
+
+            while (!flight.IsOver) _header.LandNext(flight);
+            Assert.AreEqual(13, _presenter.GetTile(Stone).Stock);
         }
 
         // ── The warehouse popup ───────────────────────────────────────────────────

@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 using KingdomRuler.Systems.Localization;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Core
 {
@@ -13,6 +14,7 @@ namespace KingdomRuler.Core
     ///   2. Wait for localization to finish loading.
     ///   3. Load the Main scene additively.
     ///   4. Inject the Views it brought with it.
+    ///   5. Show the resource header, which has waited in Bootstrap.
     /// </summary>
     /// <remarks>
     /// <para>Step 1 before step 3: Views render whatever state they find on <c>Start</c>.</para>
@@ -27,14 +29,17 @@ namespace KingdomRuler.Core
 
         private readonly GameStateCoordinator _stateCoordinator;
         private readonly ILocalizationService _localization;
+        private readonly ResourceHeaderView   _header;
         private readonly IObjectResolver      _resolver;
 
         public GameEntryPoint(GameStateCoordinator stateCoordinator,
                               ILocalizationService localization,
+                              ResourceHeaderView   header,
                               IObjectResolver      resolver)
         {
             _stateCoordinator = stateCoordinator;
             _localization     = localization;
+            _header           = header;
             _resolver         = resolver;
         }
 
@@ -85,6 +90,9 @@ namespace KingdomRuler.Core
                         $"'{scene.name}': {ex.GetType().Name}: {ex.Message}", root);
                 }
             }
+
+            // Together with the screens: the save and the texts it shows are loaded by now.
+            _header.Show();
         }
     }
 }

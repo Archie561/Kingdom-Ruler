@@ -79,6 +79,7 @@ namespace KingdomRuler.Modules.Economy
         {
             var now = _clock.UtcNow;
             foreach (var holding in _holdings) holding.Restore(0, 0, now);
+            ReportGoldPerHour();
             _ledger.AddGold(StartingGold);
         }
 
@@ -115,6 +116,8 @@ namespace KingdomRuler.Modules.Economy
             // Offline accrual, once, with every rate final. A storage that fills here raises nothing:
             // the player was away, and the first tick finds it already full.
             foreach (var holding in _holdings) holding.Settle(now);
+
+            ReportGoldPerHour();
         }
 
         public EconomyStateDto ToDto()
@@ -189,7 +192,7 @@ namespace KingdomRuler.Modules.Economy
             if (holding == null || !CanOwnMore(businessId, count)) return false;
             if (!_ledger.SpendGold(PriceOf(businessId, count))) return false;
 
-            holding.AddUnits(count, _clock.UtcNow);
+            AddUnits(holding, count);
             return true;
         }
 
@@ -234,7 +237,7 @@ namespace KingdomRuler.Modules.Economy
                 Debug.LogError($"[EconomyManager] Spending the whole gold balance failed for '{businessId}'; " +
                                "the crystals are spent and the units are granted.");
 
-            holding.AddUnits(count, _clock.UtcNow);
+            AddUnits(holding, count);
             return true;
         }
 
@@ -257,6 +260,20 @@ namespace KingdomRuler.Modules.Economy
 
         private BusinessHolding Find(string businessId) =>
             businessId != null && _holdingById.TryGetValue(businessId, out var holding) ? holding : null;
+
+        /// <summary>Every purchase ends here, so the rate the Ledger holds always matches the units owned.</summary>
+        private void AddUnits(BusinessHolding holding, int count)
+        {
+            holding.AddUnits(count, _clock.UtcNow);
+            ReportGoldPerHour();
+        }
+
+        private void ReportGoldPerHour()
+        {
+            long total = 0;
+            foreach (var holding in _holdings) total += holding.GoldPerHour;
+            _ledger.SetGoldPerHour(total);
+        }
 
         private bool CanOwnMore(string businessId, int count)
         {

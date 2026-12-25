@@ -41,6 +41,12 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a629c2f83fdf33b4ebed32c43d636d08
+    m_Address: Assets/_Game/Systems/ResourceHeader/Localization/ResourceHeaderUITable
+      Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a765531b54b456e40b3323c8efb680e7
     m_Address: Assets/_Game/Modules/Laws/Localization/LawsUITable Shared Data.asset
     m_ReadOnly: 1

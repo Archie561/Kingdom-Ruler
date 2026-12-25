@@ -45,6 +45,13 @@ namespace KingdomRuler.Systems.Ledger
         public long Gold => _gold;
         public int Crystals => _crystals;
 
+        /// <summary>
+        /// The gold all businesses produce per hour, as last reported by Economy
+        /// (<see cref="SetGoldPerHour"/>). The full rate, whether or not some storages are full. Not
+        /// saved: it follows from the units owned, so Economy reports it again on every load.
+        /// </summary>
+        public long GoldPerHour { get; private set; }
+
         public KingdomLedger(EventBus eventBus)
         {
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
@@ -97,6 +104,18 @@ namespace KingdomRuler.Systems.Ledger
             if (amount < 0) throw new ArgumentException("Gold cannot be negative.", nameof(amount));
             if (amount > MaxGold) throw new ArgumentException($"Gold cannot exceed {MaxGold}.", nameof(amount));
             _gold = amount;
+        }
+
+        /// <summary>Record what the businesses produce per hour in total.</summary>
+        /// <remarks>
+        /// A figure handed over, never calculated here: Economy owns the units and their rates, as Trade
+        /// owns the warehouse levels and hands over a capacity (<c>ARCHITECTURE.md</c> §4.3). It lives
+        /// in the Ledger because others read it, and none of them may ask a module. It moves no gold.
+        /// </remarks>
+        public void SetGoldPerHour(long goldPerHour)
+        {
+            if (goldPerHour < 0) throw new ArgumentException("Gold per hour cannot be negative.", nameof(goldPerHour));
+            GoldPerHour = goldPerHour;
         }
 
         // --- Crystals ---
@@ -237,11 +256,14 @@ namespace KingdomRuler.Systems.Ledger
         /// Remove progress within the current level, stopping at zero. A characteristic never drops
         /// below a level it has reached (GDD §6), so the floor is simply the current level.
         /// </summary>
-        public void ReduceCharacteristicPoints(CharacteristicType type, int points)
+        /// <returns>The points really lost; 0 when there was nothing to lose.</returns>
+        public int ReduceCharacteristicPoints(CharacteristicType type, int points)
         {
-            if (points <= 0) return;
+            if (points <= 0) return 0;
             var state = _characteristics[type];
-            state.PointsIntoCurrentLevel = Math.Max(0, state.PointsIntoCurrentLevel - points);
+            int lost  = Math.Min(points, state.PointsIntoCurrentLevel);
+            state.PointsIntoCurrentLevel -= lost;
+            return lost;
         }
 
         /// <summary>Check if characteristic meets or exceeds required level.</summary>

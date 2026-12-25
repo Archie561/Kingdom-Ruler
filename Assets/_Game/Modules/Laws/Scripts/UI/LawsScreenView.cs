@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using VContainer;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Ledger;
+using KingdomRuler.Systems.ResourceHeader;
 
 namespace KingdomRuler.Modules.Laws.UI
 {
@@ -15,7 +16,8 @@ namespace KingdomRuler.Modules.Laws.UI
     /// </summary>
     /// <remarks>
     /// It displays the replenishment countdown but never advances it: the timer runs on the game
-    /// clock whether or not this screen exists.
+    /// clock whether or not this screen exists. The dials are polled every frame, because points a law gave
+    /// show on them only when they land; a dial draws only what changed.
     /// </remarks>
     [RequireComponent(typeof(Canvas))]
     public sealed class LawsScreenView : MonoBehaviour
@@ -40,7 +42,8 @@ namespace KingdomRuler.Modules.Laws.UI
         [SerializeField] private Button          _refillButton;
         [SerializeField] private TextMeshProUGUI _refillCostLabel;
 
-        private LawsPresenter _presenter;
+        private LawsPresenter      _presenter;
+        private ResourceHeaderView _header;
 
         // Last values written, so a refresh does not rewrite unchanged text and dirty the canvas.
         private int _shownTimerSeconds = -1;
@@ -48,7 +51,11 @@ namespace KingdomRuler.Modules.Laws.UI
         private int _shownRefillCost   = -1;
 
         [Inject]
-        public void Construct(LawsPresenter presenter) => _presenter = presenter;
+        public void Construct(LawsPresenter presenter, ResourceHeaderView header)
+        {
+            _presenter = presenter;
+            _header    = header;
+        }
 
         private void Start()
         {
@@ -62,13 +69,12 @@ namespace KingdomRuler.Modules.Laws.UI
 
             CheckDialsCoverEveryCharacteristic();
 
-            _card.Swiped += decision => _presenter.ResolveCard(decision);
+            _card.Swiped += Enact;
             _refillButton.onClick.AddListener(() => _presenter.RequestRefill().Forget());
             _characteristicsButton.onClick.AddListener(() => _presenter.OpenCharacteristics().Forget());
 
-            _presenter.StateChanged            += Refresh;
-            _presenter.CardArrived             += _card.PlayArrival;
-            _presenter.CharacteristicLeveledUp += PlayLevelUp;
+            _presenter.StateChanged += Refresh;
+            _presenter.CardArrived  += _card.PlayArrival;
 
             // OnEnable may have run before injection.
             _presenter.SetScreenVisible(isActiveAndEnabled);
@@ -82,13 +88,28 @@ namespace KingdomRuler.Modules.Laws.UI
         private void OnDestroy()
         {
             if (_presenter == null) return;
-            _presenter.StateChanged            -= Refresh;
-            _presenter.CardArrived             -= _card.PlayArrival;
-            _presenter.CharacteristicLeveledUp -= PlayLevelUp;
+            _presenter.StateChanged -= Refresh;
+            _presenter.CardArrived  -= _card.PlayArrival;
+        }
+
+        /// <summary>Apply the decision, and show what it did at the dials: gains fly from the card, losses drop.</summary>
+        private void Enact(LawDecision decision)
+        {
+            foreach (var change in _presenter.ResolveCard(decision))
+            {
+                var dial = Array.Find(_dials, d => d.Type == change.Characteristic);
+                if (change.Points > 0)
+                    _header.FlyCharacteristic(change.Characteristic, change.Points, (RectTransform)_card.transform, dial);
+                else
+                    _header.DropCharacteristic(change.Characteristic, -change.Points, dial);
+            }
         }
 
         private void Update()
         {
+            foreach (var dial in _dials)
+                dial.Render(_presenter.GetDial(dial.Type));
+
             if (!_presenter.IsReplenishing) return;
 
             // Whole seconds only; rewriting the same text every frame would rebuild the canvas.
@@ -124,15 +145,6 @@ namespace KingdomRuler.Modules.Laws.UI
                 _shownRefillCost = refillCost;
                 _refillCostLabel.SetText(refillCost.ToString());
             }
-
-            foreach (var dial in _dials)
-                dial.Render(_presenter.GetDial(dial.Type));
-        }
-
-        private void PlayLevelUp(CharacteristicType type)
-        {
-            foreach (var dial in _dials)
-                if (dial.Type == type) dial.PlayLevelUp();
         }
 
         private void CheckDialsCoverEveryCharacteristic()

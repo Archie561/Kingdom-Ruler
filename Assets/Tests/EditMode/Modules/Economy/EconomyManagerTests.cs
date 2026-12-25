@@ -500,6 +500,74 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             Assert.AreEqual(int.MaxValue, _ledger.Crystals);
         }
 
+        // ── The total rate reported to the Ledger ─────────────────────────────────
+
+        [Test]
+        public void NewGame_ReportsNoGoldPerHour()
+        {
+            _ledger.SetGoldPerHour(999);
+
+            _manager.InitializeNewGame();
+
+            Assert.AreEqual(0, _ledger.GoldPerHour, "Nothing is owned, so a figure from before is replaced.");
+        }
+
+        [Test]
+        public void TryBuy_ReportsTheRateOfEveryBusinessTogether()
+        {
+            _ledger.AddGold(1_700);
+
+            _manager.TryBuy(Bakery, 2);
+            Assert.AreEqual(120, _ledger.GoldPerHour);
+
+            _manager.TryBuy(Tavern, 1);
+            Assert.AreEqual(1_120, _ledger.GoldPerHour);
+        }
+
+        [Test]
+        public void TryBuy_WhenRefused_LeavesTheReportedRate()
+        {
+            BuyOneBakery();
+
+            Assert.IsFalse(_manager.TryBuy(Tavern, 1));
+
+            Assert.AreEqual(60, _ledger.GoldPerHour);
+        }
+
+        [Test]
+        public void TryBuyWithCrystalTopUp_ReportsTheRate()
+        {
+            _ledger.AddGold(640);
+            _ledger.AddCrystals(10);
+
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
+
+            Assert.AreEqual(600, _ledger.GoldPerHour);
+        }
+
+        [Test]
+        public void Load_ReportsTheRateOfTheSavedUnits()
+        {
+            BuyOneBakery();
+            var dto = _manager.ToDto();
+            _ledger.SetGoldPerHour(0);
+
+            Reload(dto);
+
+            Assert.AreEqual(60, _ledger.GoldPerHour);
+        }
+
+        [Test]
+        public void AFullStorage_DoesNotLowerTheReportedRate()
+        {
+            BuyOneBakery();
+
+            Elapse(TimeSpan.FromHours(30));
+
+            Assert.IsTrue(_manager.IsStorageFull(Bakery));
+            Assert.AreEqual(60, _ledger.GoldPerHour);
+        }
+
         // ── Save / load ───────────────────────────────────────────────────────────
 
         [Test]

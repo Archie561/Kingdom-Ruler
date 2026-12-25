@@ -64,8 +64,9 @@ UI**, and a stray `using …Laws.UI` in a model file is easy to spot.
 
 ```
  UI      LawsScreenView ──► LawsPresenter ──► LawsManager, KingdomLedger (reads only),
-         ├─ LawCardView                         CharacteristicRegistry, PopupSystem,
+         ├─ LawCardView                         CharacteristicRegistry, PopupSystem, ResourceHeaderPresenter,
          ├─ CharacteristicDialView              IAudioService, IHapticService, ILocalizationService
+         ├─ ResourceHeaderView (points fly and drop, §6.15)
          └─ CharacteristicsPopup (via PopupSystem) → CharacteristicRowView
                                                  │
  Model   LawsManager ──► LawQueue ──► LawDeck, ReplenishmentTimer
@@ -110,7 +111,7 @@ event Action QueueChanged;
 LawCardDefinition ActiveCard;   int HeldCardCount, ReplenishingCardCount, MaxCardCount;
 float SecondsUntilNextCard, SecondsUntilQueueFull;
 
-bool ResolveActiveCard(LawDecision);
+IReadOnlyList<LawCardEffect> ResolveActiveCard(LawDecision);     // what really changed
 int  RefillCost;                bool CanAffordRefill;              bool TryRefill();
 int  BuyUpCost(type);           bool CanAffordBuyUp(type);         bool TryBuyUp(type);
 ```
@@ -123,9 +124,9 @@ and one taking a `System.Random` for tests.
 | Class | Responsibility |
 |---|---|
 | `LawsPresenter` | Turns model state into localized view data, carries player actions to the manager, owns sound and haptics, gates passive sound on screen visibility. Plain C#, no Unity UI types. One per screen. |
-| `LawsScreenView` | The screen root. Renders the presenter's state onto its components and simple widgets (count, timer, refill button, waiting overlay), and forwards input. Displays the countdown but never advances it (§6.5). |
+| `LawsScreenView` | The screen root. Renders the presenter's state onto its components and simple widgets (count, timer, refill button, waiting overlay), and forwards input. Polls the dials every frame, and shows at them what a law changed (§6.15). Displays the countdown but never advances it (§6.5). |
 | `LawCardView` | The card: its text, the drag-to-swipe gesture, its animations, and when to reveal the next card (§6.6). |
-| `CharacteristicDialView` | One dial: progress ring, icon, level, level-up animation (§6.11). Not a tap target of its own. |
+| `CharacteristicDialView` | One dial: progress ring, icon, level, level-up animation (§6.11). Not a tap target of its own. An `IResourceCounter`: it swells and shows "+30" as points land. |
 | `CharacteristicsPopup` | A popup (`Popup<CharacteristicsPopupData, CharacteristicType>`) with one `CharacteristicRowView` per characteristic, matched by type. Its choice is the characteristic whose buy-up button was pressed (§6.14). |
 | `LevelFill` | The level-progress fill the dial ring and the popup's bars share: tweens to new values, and on a level-up fills, resets and fills the remainder. |
 | `LawCardViewData`, `CharacteristicDialViewData`, `CharacteristicsPopupData`, `CharacteristicRowViewData` | Exactly what each view draws, already localized. Views never see a `LawCardDefinition` or the registry. The popup's data compares field by field, because the popup re-reads it several times a second. |
@@ -137,13 +138,14 @@ UI component.
 
 ```csharp
 // LawsPresenter
-event Action StateChanged;   event Action CardArrived;   event Action<CharacteristicType> CharacteristicLeveledUp;
+event Action StateChanged;   event Action CardArrived;
 
 bool HasActiveCard, IsWaiting, IsReplenishing, CanAffordRefill;
 int  HeldCardCount, MaxCardCount, RefillCost;   float SecondsUntilNextCard;
 bool TryGetActiveCard(out LawCardViewData);     CharacteristicDialViewData GetDial(type);
 
-bool ResolveCard(LawDecision);   UniTaskVoid RequestRefill();   void SetScreenVisible(bool);
+IReadOnlyList<LawCardEffect> ResolveCard(LawDecision);   // what really changed
+UniTaskVoid RequestRefill();   void SetScreenVisible(bool);
 CharacteristicsPopupData GetCharacteristics();   UniTaskVoid OpenCharacteristics();
 ```
 
@@ -194,10 +196,12 @@ LawCardView: drag crosses the threshold
        └─ LawsPresenter.ResolveCard(decision)
             ├─ LawsManager.ResolveActiveCard(decision)
             │    ├─ LawQueue.TakeActiveCard(now)  → slot starts replenishing, next card shown
-            │    ├─ apply the card's effects      → Ledger mutates (level-up event if any)
+            │    ├─ apply the card's effects      → Ledger mutates and reports what was really lost
             │    └─ QueueChanged → StateChanged → LawsScreenView.Refresh() → LawCardView.Show/Hide
             │                                      (held back while the swiped card flies off)
-            └─ sound + haptic
+            ├─ sound + haptic
+            └─ returns what really changed → LawsScreenView: losses drop from their dials now,
+               gains fly from the card and land about 0.6 s later (§6.15)
   └─ swipe-off animation finishes → LawCardView reveals the held-back content and scales it in
 ```
 
@@ -222,7 +226,7 @@ Tap anywhere on the dial panel → LawsPresenter.OpenCharacteristics()
   └─ CharacteristicsPopup.Show(GetCharacteristics)        stays open, re-reads its rows
        loop: Buy pressed on a row → ConfirmPopup.Ask(price, target level, canConfirm)
                └─ Confirm → LawsManager.TryBuyUp(type)     price re-read now → Ledger levels up
-                    └─ CharacteristicLeveledUpEvent → level-up sound + haptic, dials and rows animate
+                    └─ crystal and level-up sounds + haptic, dials and rows animate
        tap outside → closes the top popup only: the confirmation first, then the characteristics popup
 ```
 
@@ -253,9 +257,9 @@ A new transaction goes on the manager; new queue behaviour goes on `LawQueue`.
 
 ### 6.2 The leveling curve is Ledger-owned; buy-up pricing is Laws-owned
 Two mechanics award characteristic points (Laws, and Random Occurrences per GDD §10), so the rate must
-match — the curve lives in `Systems/Ledger` and no caller can supply its own. Buy-up *pricing* is the
-opposite: only Laws prices a buy-up, and per GDD §10 occurrences never touch crystals, so it stays in
-`LawsManager`. The test: *if a second mechanic did this, would the result have to match?*
+match — the curve lives in `Systems/Ledger` and no caller can supply its own. Buy-up *pricing* is in
+`LawsManager` because only Laws sells levels today. Cities will sell them too (GDD §9), so the price
+moves into the Ledger before Cities is built. The test: *if a second mechanic did this, would the result have to match?*
 (`ARCHITECTURE.md` §4.3).
 
 ### 6.3 The timer stores a deadline
@@ -387,7 +391,7 @@ None of this is reachable from EditMode tests; it is verified by a Play-mode pas
   with a progress bar, and a buy-up button with its price.
 - **The row's buy-up button is always tappable.** Affordability is shown in the confirmation: the price,
   plus "Not enough crystals" and an inactive Confirm when the player is short. The crystal balance itself
-  belongs to the planned always-visible currency header, not to this popup.
+  is not in this popup: the resource header shows it, and stays bright above every popup (GDD §13).
 - **No close button.** A tap outside closes the topmost popup — the confirmation first, then this one.
   Confirming closes only the confirmation; this popup stays open and redraws at the new level.
 - **One haptic per buy-up.** The purchase plays the crystal-spend sound only; the level-up that always
@@ -396,6 +400,16 @@ None of this is reachable from EditMode tests; it is verified by a Play-mode pas
   redraws only on a change; the default comparison would box, reflect and see a new array every time.
 - **Fixed text** (title, the button caption) is `LocalizeStringEvent` on the prefabs; the level line, the
   confirmation and the notice are `LawsUIText` keys resolved in the presenter.
+
+### 6.15 What a law changed is shown at the dials
+- **The numbers are what really happened.** `ResolveActiveCard` reports one entry per characteristic: a loss
+  is what the Ledger says was lost, and a characteristic that did not change is left out.
+- **The dial shows the header's state** (`ResourceHeaderPresenter.GetCharacteristic`), which leaves out points
+  still flying to it. It is polled every frame, so it fills the moment they land, together with the header's
+  total. The characteristics popup reads the Ledger, because it sells levels.
+- **A level-up is celebrated when it lands.** The presenter plays its sound and haptic on `LevelLanded`, and the
+  dial animates when its shown level goes up. Nothing flies for a buy-up, so it is celebrated at once.
+- **Nothing here runs before the decision**, so the card still gives nothing away (§6.7).
 
 ---
 
@@ -440,18 +454,19 @@ derivation on the data type, the way `LawCardDefinition` does it (§6.13).
 
 | File | Covers |
 |---|---|
-| `LawsManagerTests` | Effects and their sign convention, the level floor, the clock subscription, `QueueChanged`, refill pricing, buy-up pricing (rounding, halves up, minimum 1, the extreme-level cap, **quoted == deducted** at every level), save round trip, offline catch-up, damaged deadlines |
+| `LawsManagerTests` | Effects and their sign convention, what a card reports (a gain, a loss, a partly stopped loss, nothing to lose, a level-up), the level floor, the clock subscription, `QueueChanged`, refill pricing, buy-up pricing (rounding, halves up, minimum 1, the extreme-level cap, **quoted == deducted** at every level), save round trip, offline catch-up, damaged deadlines |
 | `LawQueueTests` | The held/replenishing invariant, draw-on-show, the cap, taking the shown card, restore |
 | `LawDeckTests` | One card per cycle, reshuffle, no back-to-back repeat across 50 seeds, restore, deleted cards |
 | `ReplenishmentTimerTests` | Maturing, remainder carry, backwards clocks, long absences, restore |
-| `LawsPresenterTests` | View data (the card's shape, the popup rows and their equality), feel hooks (one haptic per level-up), visibility gating, popups never spending on open, locale refresh |
+| `LawsPresenterTests` | View data (the card's shape, the popup rows and their equality), feel hooks (a level-up celebrated once, when it lands), visibility gating, popups never spending on open, locale refresh |
 | `LawsContentTests` | The real cards: unique ids, title and flavor, plus every `LawsUIText` key in every locale |
 
 **Play mode** (MonoBehaviour + DOTween), always entered from `Bootstrap`; `LawsScreenView` logs an error
 and disables itself if started from `Main`. Verified: an existing save loads; a swipe applies immediately
 while the departing card keeps its text and the next scales in after; the last card flies off and then
 hides; the refill confirmation shows the live price, charges exactly that on confirm and nothing on open;
-a buy-up levels the dial with its fill and punch animations. The characteristics popup: a tap on a dial
+a buy-up levels the dial with its fill and punch animations; a law's points fly to their dials and drop from
+them with the real amounts, also during a second swipe and across a tab switch. The characteristics popup: a tap on a dial
 resolves to the panel's button and opens it; every row's level, points, required and price is correct;
 Buy opens a confirmation over it with the row's price; Confirm charges exactly that, closes only the
 confirmation and redraws the row and the dial at the new level; when short, the notice shows and Confirm
@@ -464,10 +479,8 @@ decimal points (`870.0`) loads.
 
 | Gap | Status |
 |---|---|
-| No post-swipe effect feedback | The dials are the only signal of what a law did. The planned icon particles off the enacted card (GDD §6) are not built. |
 | Card copy carries the gameplay signal | The three placeholder cards telegraph nothing, and the Ukrainian text is a stand-in. Real copy is a design dependency. |
-| No characteristic icons | Everything is wired; the six definitions have no sprite. The popup rows hide the slot too. |
-| No currency header | The crystal balance is not on screen anywhere yet; it is planned as an always-visible header. |
+| No characteristic icons | Everything is wired; the six definitions have no sprite. The popup rows hide the slot too, and every characteristic flies and drops as the header's shield. |
 | Ukrainian plurals | "{0} кристалів" uses one form for every count; the entries are plain `{0}` formats, not Smart Strings. |
 | No in-game language switcher | Locale follows the OS, English as fallback. Runtime switching works; there is no UI for it. |
 | SFX ids are strings in `LawsPresenter` | Blocked on the audio system; `StubAudioService` no-ops. |
