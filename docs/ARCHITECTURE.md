@@ -258,6 +258,8 @@ Assets/
           TradeResources/   # …incl. TradeResourceChangedEvent
           Gold/             # GoldChangedEvent — the rest of gold still lives in KingdomLedger
           Crystals/         # CrystalsChangedEvent — likewise
+          Kingdom/          # NOT BUILT YET — the cities built per region, kingdom XP and the
+                            # level curve; written only by Cities, read by anyone (§4.3)
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
         ScriptableObjects/  # mirrors Scripts/: one folder per resource
           Characteristics/  # the CharacteristicRegistry + one CharacteristicDefinition each
@@ -283,6 +285,9 @@ Assets/
       Clock/
         Scripts/            # IClock + GameClock — the time, and the 4 Hz tick every
                             # time-driven system subscribes to (§4.5)
+      Settings/             # NOT BUILT YET — the settings panel (GDD §14): language, volumes,
+                            # haptics. A system, not a module, because its values steer Audio,
+                            # Haptics and Localization; stored apart from the save (§5)
     Shared/                 # assembly KingdomRuler.Shared
       Fonts/
       UI/                   # UI atoms: buttons, toasts, currency pips
@@ -322,9 +327,12 @@ Assets/
                             # (EconomyManager + BusinessHolding, BusinessProduction, BusinessPricing),
                             # UI/ (one folder per component); ScriptableObjects/Config/ and
                             # Businesses/ (one asset per business) (docs/modules/Economy.md)
-      Cities/               # EMPTY until built (GDD §9). Each of these three is a folder name
-                            # only. A module takes Laws' shape when it is built.
-      RandomOccurrences/    # EMPTY until built — the mechanic in GDD §10
+      Cities/               # EMPTY until built (GDD §9) — the Kingdom screen: region map,
+                            # building and demolishing, region population and bonus. Each of
+                            # these three is a folder name only. A module takes Laws' shape
+                            # when it is built; content is one asset per region and per city
+      RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
+                            # button View sits on the Kingdom screen (§4.6)
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
       Bootstrap.unity        # loads first: root LifetimeScope, services, then loads Main
@@ -468,7 +476,7 @@ of awaited services — not before.
 A minimal typed pub/sub, registered as a singleton in the root scope so anyone can inject it.
 Presenters subscribe to update Views without polling.
 
-**"Event" always means a message on this bus.** The mailbox mechanic in `GDD.md` §10 is called
+**"Event" always means a message on this bus.** The news/incident/decision mechanic in `GDD.md` §10 is called
 *Random Occurrences* precisely so the word stays unambiguous — don't reintroduce "event" as a name
 for that mechanic.
 
@@ -501,8 +509,13 @@ message and keeps a plain name, like `LawsManager.QueueChanged`.)
 
 **A cross-module event that is not about a Ledger resource has no home yet**, deliberately: no such
 event has a publisher and a subscriber today. Modules cannot reference each other, so the first real
-one — say, Random Occurrences reacting to a city purchase — has to live in `Systems/`; it decides
-where then, rather than a folder existing for it now.
+one has to live in `Systems/`; it decides where then, rather than a folder existing for it now. The
+first one in sight is the Kingdom tab's badge for a waiting random occurrence (`GDD.md` §10, §13):
+Random Occurrences publishes, Navigation subscribes (§4.6).
+
+Not every cross-module need is an event. Random Occurrences needs to know which cities the player
+owns. That is **state**, so it lives in the Ledger and is read there (§4.3), rather than being
+announced by Cities and mirrored by each listener.
 
 **Tier 3 — `Modules/<X>/Scripts/Events/`: module-local events.** Namespace
 `KingdomRuler.Modules.<X>`. Published and subscribed entirely inside one module. If something outside
@@ -529,6 +542,14 @@ One class, `KingdomLedger`, owns:
   not — a collect leaves it in the storage. The load clamps to it, and `SetGold` refuses above it.
 - 6 `TradeResourceState` (whole-unit amount and capacity, and when the unit in progress started)
 - 6 `CharacteristicState` (level, points-into-current-level, permanent level floor)
+- **Kingdom progression** (not built yet, `GDD.md` §9). This is stored as a list of the
+  cities standing now, each with the spot it stands on. Any city can go on any spot of its region, so
+  without the spot the cities would change places after a reload. The furthest unlocked region is saved too, because an unlock
+  outlives a demolish that drops the population again. Next to them are the kingdom's XP (a
+  `long`, never decreasing) and the kingdom level curve. Cities is the only writer. Anyone may
+  read: Random Occurrences checks city ownership here (`GDD.md` §10). The level is calculated
+  from XP. XP itself is **stored, not calculated**, because rebuilding a city grants XP again,
+  so no list of standing cities can reproduce it.
 
 It also owns the **leveling math** — the points-required-per-level curve — even though today only
 Laws exercises it. Anything that mutates a characteristic (Laws now, Random Occurrences later per
@@ -604,16 +625,22 @@ valuation). Almost none of them belong in `Systems/Ledger`. Ask one question:
   Occurrences both award points) and the trade-resource regen rate derived from warehouse capacity.
 - **No → the module's own `Model/`.** The math produces a number *that module* then asks the Ledger
   to move. The Ledger neither knows nor cares how it was derived, and nothing else computes it.
-  Trade's `WarehouseCurve` and Laws' buy-up pricing (`LawsManager.BuyUpCost`) are this kind
-  today, as are Economy's flat prices and production rate (`BusinessPricing`, `BusinessProduction`);
-  Cities' affordability check will be too. The storage *fill* is shared instead: business storages and
+  Trade's `WarehouseCurve` is this kind
+  today, as are Economy's flat prices and production rate (`BusinessPricing`, `BusinessProduction`),
+  and Cities' region population percentage and region bonus will be. The storage *fill* is shared instead: business storages and
   warehouses must fill identically, so the algorithm lives in `Shared/Accrual/WholeUnitAccrual`,
   which the Ledger and Economy both call — while each keeps its own state (§4.5).
 
 Worked example: the leveling curve is Ledger-owned because two mechanics award characteristic points
-and a stat must level at one rate. Crystal buy-up pricing sits in `LawsManager` even though it is
-*about* levelling, because only Laws prices a buy-up — and per `GDD.md` §10 occurrences can never
-touch crystals, so it cannot acquire a second consumer.
+and a stat must level at one rate.
+
+**Crystal prices are moving to the Ledger (not built yet).** Cities sells missing gold and
+characteristic levels for crystals (`GDD.md` §9), which Economy and Laws already do, and the same
+thing must cost the same on every screen. By the test above, the price of a characteristic level
+(`LawsManager.BuyUpCost`, `LawsConfig.PointsPerCrystal`) and of gold (`BusinessPricing.CrystalsToCover`,
+`EconomyConfig.GoldPerCrystal`) belong in the Ledger, along with the new price of trade resources.
+Cities could not reach them where they are: a module cannot call another. This happens before Cities
+is built.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`
 is referenced *by* the modules; for the Ledger to hold a Trade calculator, `Systems` would need a
@@ -623,8 +650,25 @@ rules, which is the drift the Ledger exists to prevent. Modules compute a number
 Ledger; they never hand the Ledger a way to compute.
 
 Every module's Manager queries and mutates state through this one object — nobody holds a
-private copy. Cities' affordability check, when it is built, belongs here too: a pure function
-over Ledger reads plus the city's authored cost.
+private copy.
+
+**Affordability is the Ledger's (not built yet).** A city's cost combines gold, several trade
+resources and minimum characteristic levels (`GDD.md` §9), and a Decision option can cost
+several resources at once (§10). Each module could check those against the Ledger one resource at
+a time, but then each would also have to spend them one at a time, and two mechanics could
+disagree on what "affordable" means. Instead the Ledger takes a whole cost and:
+- reports, per resource, what is missing;
+- spends the whole cost **all or nothing**.
+
+It settles warehouse regen first (§4.5). Which cities a player may build, and how much a city is
+worth to its region, stay in Cities: only Cities asks those questions.
+
+**Economy will report its total gold per hour to the Ledger (not built yet).** The header shows it
+(`GDD.md` §13) and occurrences scale with it (§10), and only Economy can calculate it. This
+follows the warehouse precedent exactly: Trade owns the levels and hands the Ledger a capacity;
+Economy owns the units and hands the Ledger a rate, on a new game, on every load and after every
+purchase. The Ledger stores the figure as reported and never calculates it. It is not in the save,
+because it follows from the units owned. Built together with the header.
 
 #### Shared *display* data: the registry pattern
 
@@ -921,7 +965,15 @@ now is the speculative abstraction `CLAUDE.md` §1.4 warns against. **Add one** 
 needs derived state — a card-count badge, or availability driven by progression — because that
 is where a View would otherwise start computing. Note that a card-count badge is also the
 trigger named in §4.2 for promoting `LawsManager.QueueChanged` to a tier-2 bus event; the two
-changes arrive together.
+changes arrive together. **The first badge planned is the Kingdom tab's waiting-occurrence badge**
+(`GDD.md` §10, §13), so the Navigation presenter and the cross-module event in §4.2 arrive with
+Random Occurrences.
+
+**A screen may host Views from more than one module.** The Kingdom screen belongs to Cities, but
+its occurrence button is a Random Occurrences View with that module's own Presenter, and its
+Settings button opens the Settings system. Each View is placed in the screen's prefab and injected
+on its own, so no code in Cities refers to either. This is the same reason a screen needs no
+knowledge of the nav bar: a prefab can hold components from any assembly, while code cannot.
 
 **Sound and haptics are raised by `ScreenNavigator`, not the Views**, matching `LawsPresenter`:
 the plain-C# layer owns feel hooks, the View owns only DOTween (§2, §4.4). It also puts them
@@ -990,6 +1042,9 @@ Rules that reach beyond this system:
   `<save>.corrupt` (the latest one only): the failure may be ours rather than the file's — IL2CPP
   stripping can break deserialization of a good save on device only — and a kept file can still be
   recovered.
+- **Settings are not in the save** (`GDD.md` §14). They are device preferences: language, volumes
+  and haptics live apart from `GameStateDto`, so a save set aside as corrupt never resets them,
+  and changing one needs no `schemaVersion` bump.
 - Domain objects are not serialized directly — map to/from plain DTOs at the save boundary,
   so `Model/` classes stay free to evolve without fighting a serializer.
 - Cloud save later (per the GDD, intentionally deferred) is a second `ISaveService`
@@ -1064,7 +1119,13 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   `LocalizationCheck` in `Tests/EditMode/Systems/` implements that split for String Tables.
 
   Every module with authored content or code-resolved text gets one — Cities and Random
-  Occurrences next. Fixed chrome on a prefab is not checked: it is on screen the moment its
+  Occurrences next. Cities' must also check the balance guarantees `GDD.md` §9 states as rules:
+  - every region's cheapest fill reaches the unlock threshold;
+  - every region lists as many cities of each tier as it has spots, and no city is in two regions.
+
+  Random Occurrences' must check that every city id an occurrence names exists. It names a city
+  by **id string**, not by asset reference, because the two modules cannot reference each
+  other's types. Fixed chrome on a prefab is not checked: it is on screen the moment its
   screen opens.
 - **Not worth testing:** exact pixel layout, DOTween easing feel, art. Polish is verified by
   playing the game.
@@ -1079,8 +1140,6 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
 - Batch sprites into atlases per screen.
 - Idle accrual math runs on resume/load, not every frame — keep it that way, don't let it
   drift into `Update()`.
-- Prefer event-driven Presenter updates over `Update()` polling for anything that isn't
-  animating every frame.
 - No physics needed for the card-swipe UI — a UI drag gesture plus a DOTween tween, not
   `Rigidbody2D`.
 

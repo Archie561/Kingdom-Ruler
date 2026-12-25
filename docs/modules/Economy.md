@@ -460,7 +460,7 @@ that frame falls through to whatever is beneath. Wait a frame between opening a 
 | No business artwork | Everything is wired; the six `BusinessDefinition`s have no sprite, so every slot is hidden. |
 | The gold total is temporary | Moves to the always-visible currency header (§6.14). |
 | Flat prices compound | Reinvested income grows exponentially at the best payback rate, and the dearer businesses pay back faster, so growth accelerates: a player checking in four times a day reaches the bank in about three days. A balance question for playtest; the ×1.15 growing price (GDD §8, kept for later) is the lever. |
-| Fixed gold-per-crystal rate | One crystal covers 100 gold at every stage — generous early, negligible late. A balance point for playtest. |
+| Fixed gold-per-crystal rate | One crystal covers 100 gold at every stage — generous early, negligible late. An adaptive rate replaces it (GDD §8, §16), planned as its own stage in `docs/plans/roadmap.md`. |
 | Ukrainian plurals | Entries are plain `{0}` formats, not Smart Strings; the Economy lines are worded to avoid a number before a plural noun. |
 | SFX ids are strings in `EconomyPresenter` | Blocked on the audio system; `StubAudioService` logs them. |
 | Prefabs are greybox | Functional and re-styleable; no pixel art yet. |

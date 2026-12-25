@@ -253,9 +253,9 @@ A new transaction goes on the manager; new queue behaviour goes on `LawQueue`.
 
 ### 6.2 The leveling curve is Ledger-owned; buy-up pricing is Laws-owned
 Two mechanics award characteristic points (Laws, and Random Occurrences per GDD §10), so the rate must
-match — the curve lives in `Systems/Ledger` and no caller can supply its own. Buy-up *pricing* is the
-opposite: only Laws prices a buy-up, and per GDD §10 occurrences never touch crystals, so it stays in
-`LawsManager`. The test: *if a second mechanic did this, would the result have to match?*
+match — the curve lives in `Systems/Ledger` and no caller can supply its own. Buy-up *pricing* is in
+`LawsManager` because only Laws sells levels today. Cities will sell them too (GDD §9), so the price
+moves into the Ledger before Cities is built. The test: *if a second mechanic did this, would the result have to match?*
 (`ARCHITECTURE.md` §4.3).
 
 ### 6.3 The timer stores a deadline
