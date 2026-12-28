@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–10 of 12 done. Next: step 11.
+**Progress:** steps 1–11 of 12 done. Next: step 12.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -453,9 +453,65 @@ kingdom level get their animation and sound.
 > switch during a banner, and leaving a region while a city sinks. The banner, the medal and the window in all five
 > shapes of `CLAUDE.md` §8, in English on the tablet and in Ukrainian on the others.
 
-### Step 11 — Balance of the first two regions
+### Step 11 — Balance of the first two regions ✔
 The simulation used for Laws, Trade and Economy, extended with cities, checks the pace in §7 and how far crystals go
 here. Approximate values are enough: exact ones come with playtests.
+
+> **Done 2026-12-28.** 897 EditMode tests pass, with no new ones: the content tests already check the rules. Only the costs
+> of the cities changed, no code and no crystal price.
+>
+> **The simulation** reads the numbers from the assets and plays 25 to 60 random games: four visits a day, 8 law cards each,
+> half of the gold and resources kept for growth, cities bought cheapest first and then the expensive ones.
+>
+> | Reached on day | Goal | Before | Now |
+> |---|---|---:|---:|
+> | First city | 1 | 1.6 | 1.6 (the first evening) |
+> | Region 2 opens | about 5 | 6.0 | 5.4 |
+> | Region 1 at 100%, finishing it first | 7–10 | 11.2 | 10.0 |
+> | Region 1 at 100%, moving on at once | later | 12.2 | 12.6 |
+> | Region 2 full of cheap cities, moving on at once | — | 10.6 | 11.6 |
+> | Region 2 at 100% | — | 21.6 | 20.6 |
+> | Region 1 at 100% with half as many laws | — | 20.0 | 16.6 |
+> | Region 2 at 100% with half as many laws | — | 42.2 | 32.2 |
+>
+> **What changed**
+> - **Region 1 is a little cheaper**, from 3,000 gold for Appleford to 550,000 for Sunspire, which had cost 800,000.
+> - **Region 2 asks for more gold and resources and lower levels.** Its expensive cities used to wait more than 8 days for
+>   levels and almost none for gold. Now it is about 4 days for gold, 3 for resources and 1.5 for levels. No city asks for
+>   more than level 8.
+> - **Amounts stay just inside a warehouse size** (150, 220, 340 and so on), so nobody upgrades a warehouse for 10 units.
+> - Population and XP are as before. The kingdom is at level 8 when region 1 is perfect and at 14 after region 2.
+>
+> **How far crystals go**
+>
+> | Crystals spent a day | First city | Region 2 opens | Region 1 at 100% | Region 2 at 100% |
+> |---:|---:|---:|---:|---:|
+> | 0 | 1.6 | 5.4 | 10.0 | 20.6 |
+> | 25 | 1.0 | 5.0 | 9.0 | 20.0 |
+> | 100 | 1.0 | 3.2 | 7.2 | 17.0 |
+> | 200 | 1.0 | 3.0 | 6.0 | 16.0 |
+>
+> They help and do not skip the game, because warehouses still have to grow first.
+>
+> **The crystal prices stay as they are.** Step 9 noted 9 crystals for 416 Stone against 784 for 800,000 gold. That save
+> owned one bakery, and gold is priced by income. For a player at the usual stage the gap is much smaller, but real. What
+> skipping one day of waiting costs:
+>
+> | Day | Gold | Three trade resources | Two characteristics |
+> |---:|---:|---:|---:|
+> | 4 | 39 | 18 | 30 |
+> | 10 | 94 | 27 | 30 |
+> | 18 | 132 | 60 | 30 |
+> | 30 | 205 | 180 | 30 |
+>
+> A resource price that closed this gap would make growing warehouses with crystals far too dear, and by day 41 that is
+> already the dearest path (`crystal-prices-plan.md` §3). Raising it from 5 to 8 moves the 27 only to 36.
+>
+> **Left open:** gold bought through a city window can be spent on businesses. One large purchase is about 30% cheaper than
+> buying the same businesses one by one in Economy, because bigger amounts cost less per coin.
+>
+> **Not checked:** real play. The pace depends on how often the player opens the game, and the simulated player decides
+> well. No Play-mode check: only numbers on the assets changed.
 
 ### Step 12 — Full pass and documentation
 All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and roadmap. Pull request and merge.

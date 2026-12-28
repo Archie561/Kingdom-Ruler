@@ -19,12 +19,12 @@ MonoBehaviour:
   Population: 830
   Xp: 100
   Cost:
-    _gold: 150000
+    _gold: 110000
     _tradeResources:
     - Type: 0
-      Units: 220
+      Units: 175
     - Type: 2
-      Units: 220
+      Units: 175
     _levels:
     - Type: 2
       Level: 5
