@@ -49,6 +49,8 @@ namespace KingdomRuler.Modules.Cities.UI
             }
         }
 
+        public void PlayBuilt(int spot) => _spots[spot].PlayBuilt();
+
         private void AddSpot()
         {
             int place = _spots.Count;

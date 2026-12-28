@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–7 of 12 done. Next: step 8.
+**Progress:** steps 1–8 of 12 done. Next: step 9.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -345,17 +345,48 @@ A tap on an empty spot opens the region's cities, cheapest first, each with its 
 >   Ukrainian case ending.
 > - A city may ask for six things at most, which is what a row has room for. The content test checks it.
 >
-> **Left for step 8:** a row cannot be tapped yet, because the window it opens does not exist. Nothing in the list shows
-> what the player can afford; that belongs to the city window.
+> **Left for step 8:** tapping a city in the list. Nothing in the list shows what the player can afford; that belongs to
+> the city window.
 >
 > **Checked in Play mode** from Bootstrap, with real touches: a drag that starts on a spot moves the map and opens nothing,
 > a tap opens the list, scrolling, a tap outside, a tap on a built city, two built cities in the list, and the list of the
 > second region. In all five shapes of `CLAUDE.md` §8 in Ukrainian, and on a 16:9 phone in English. No text is cut off.
 > **Not checked:** how a row looks with icons, because there are none.
 
-### Step 8 — Building a city
+### Step 8 — Building a city ✔
 The city window with its full cost and what is missing, and the Build button. The city appears on its spot with
 animation, sound and a haptic, and the numbers on the screen rise.
+
+> **Done 2026-12-28.** 886 EditMode tests pass (880 + 6 new).
+>
+> **What was built**
+> - **`CityPopup`**, the city window: the picture, description, population and XP, the whole cost and Build. It is as high
+>   as the cost needs, from three lines to six.
+> - **`RequirementView`** is one line of that cost: a check mark when it is met, otherwise "Missing: 30" in red, or "Now:
+>   level 1" for a characteristic. Step 9 puts its buttons here.
+> - **`CityPortraitView`**: the picture with its tier frame and stars, one prefab for the list and the window.
+> - **The way from a spot to a city** is `CitiesPresenter.OfferCities`. The list stays open under the window, so closing the
+>   window leads back to it. Building closes both.
+> - **`KingdomScreenView` counts up** the kingdom's level bar and population and the region's percentage. The level and its
+>   progress are one number (3.25), so a gain across a level fills the bar and starts it again.
+> - `CitiesManager.LevelOf`, three new texts in both languages, and a placeholder check mark.
+>
+> **How it behaves**
+> - The window reads its data again while it is open, so a warehouse that fills up meanwhile turns Build on.
+> - The cost is checked once more on the tap. If it cannot be paid after all, nothing is taken and a sound says so.
+> - The city rises and the numbers move a quarter of a second after Build, when both windows have closed.
+> - A swipe or a tab switch during the animation ends it, and the true numbers are shown at once.
+> - A city that stands already cannot be tapped in the list.
+>
+> **Left for later:** a new kingdom level, an unlocked region and a perfect region are drawn but not celebrated yet (step
+> 10). The missing gold is shortened like every number, "798K"; the crystal price in step 9 is for the exact amount.
+>
+> **Checked in Play mode** from Bootstrap, with real touches: the first city from an empty spot to the map; Build while
+> something is missing; resources arriving while the window is open; closing the window and the list. The numbers were
+> read frame by frame, also across a kingdom level. A tab switch and a move to another region while they counted, and the
+> fifth city unlocking Snowy Mountains. Only the first city was built by touch, the other four through the presenter.
+> The largest window in four shapes and the smallest on a 16:9 phone, in English on the tablet and in Ukrainian on the
+> others. The five cities were in the save file afterwards.
 
 ### Step 9 — Buying what is missing
 A button on each missing line, with a confirmation. Too small warehouses say so instead.

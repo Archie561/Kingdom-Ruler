@@ -1,21 +1,19 @@
 namespace KingdomRuler.Modules.Cities.UI
 {
-    /// <summary>The kingdom's own numbers on the Kingdom screen: its level and everyone in it.</summary>
+    /// <summary>The kingdom's own numbers on the Kingdom screen. Numbers and not texts, so the screen can count up to them.</summary>
     public readonly struct KingdomViewData
     {
-        public readonly int Level;
+        /// <summary>The level and the progress to the next one in a single number: 3.25 is level 3 and a quarter.</summary>
+        /// <remarks>So a gain of several levels is one count, and the bar fills and starts again on its way.</remarks>
+        public readonly double LevelProgress;
 
-        /// <summary>Progress to the next level, 0..1.</summary>
-        public readonly float LevelFill;
+        /// <summary>Everyone in the kingdom.</summary>
+        public readonly long Population;
 
-        /// <summary>Everyone in the kingdom, abbreviated.</summary>
-        public readonly string PopulationText;
-
-        public KingdomViewData(int level, float levelFill, string populationText)
+        public KingdomViewData(double levelProgress, long population)
         {
-            Level          = level;
-            LevelFill      = levelFill;
-            PopulationText = populationText;
+            LevelProgress = levelProgress;
+            Population    = population;
         }
     }
 }

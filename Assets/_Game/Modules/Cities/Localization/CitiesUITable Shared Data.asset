@@ -55,6 +55,18 @@ MonoBehaviour:
     m_Key: ui.cost.level
     m_Metadata:
       m_Items: []
+  - m_Id: 21564400631808
+    m_Key: ui.cost.missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21564580986880
+    m_Key: ui.cost.current_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21564580986881
+    m_Key: ui.city.build
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

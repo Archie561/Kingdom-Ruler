@@ -6,12 +6,8 @@ namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
     /// The cities that can be built in the region, in a scrolling list. Opened by tapping an empty spot; a tap outside
-    /// closes it.
+    /// closes it. The choice is the city tapped, by its place in the list.
     /// </summary>
-    /// <remarks>
-    /// The choice is a city, by its place in the list. No row can be tapped yet: the first caller is the city window
-    /// (<c>docs/plans/cities-plan.md</c>, step 8).
-    /// </remarks>
     public sealed class CityListPopup : Popup<CityListPopupData, int>
     {
         [Tooltip("The scrolling content the rows are placed in.")]
@@ -22,8 +18,16 @@ namespace KingdomRuler.Modules.Cities.UI
 
         protected override void Render(CityListPopupData data)
         {
-            while (_rows.Count < data.Cities.Count) _rows.Add(Instantiate(_rowPrefab, _content));
+            while (_rows.Count < data.Cities.Count) AddRow();
             for (int i = 0; i < data.Cities.Count; i++) _rows[i].Render(data.Cities[i]);
+        }
+
+        private void AddRow()
+        {
+            int place = _rows.Count;
+            var row   = Instantiate(_rowPrefab, _content);
+            row.Pressed += () => Choose(place);
+            _rows.Add(row);
         }
     }
 }

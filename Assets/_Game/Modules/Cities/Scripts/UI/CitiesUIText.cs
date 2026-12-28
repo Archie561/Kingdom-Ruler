@@ -25,7 +25,7 @@ namespace KingdomRuler.Modules.Cities.UI
         /// </summary>
         public const string Locked = "ui.region.locked";
 
-        // ── The city list ─────────────────────────────────────────────────────────
+        // ── The city list and the city window ─────────────────────────────────────────────────────────
 
         /// <summary>{0} = the XP a city grants.</summary>
         public const string CityXp = "ui.city.xp";
@@ -39,7 +39,17 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>{0} = a characteristic, {1} = the level it must have reached.</summary>
         public const string CostLevel = "ui.cost.level";
 
+        /// <summary>{0} = how much gold, or how many units, the player still lacks.</summary>
+        public const string Missing = "ui.cost.missing";
+
+        /// <summary>Beside a level that is not reached yet. {0} = the level the player has.</summary>
+        public const string CurrentLevel = "ui.cost.current_level";
+
         /// <summary>Every key above, for <c>CitiesContentTests</c>. A new code-resolved key goes here too.</summary>
-        public static readonly string[] AllKeys = { NextRegion, PerfectGoal, Perfect, Locked, CityXp, CostGold, CostUnits, CostLevel };
+        public static readonly string[] AllKeys =
+        {
+            NextRegion, PerfectGoal, Perfect, Locked,
+            CityXp, CostGold, CostUnits, CostLevel, Missing, CurrentLevel
+        };
     }
 }

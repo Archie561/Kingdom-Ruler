@@ -156,6 +156,9 @@ namespace KingdomRuler.Modules.Cities
         /// <summary>What the player still lacks for a city. Empty when it can be paid.</summary>
         public ResourceCost MissingFor(CityDefinition city) => _ledger.MissingFrom(city.Cost);
 
+        /// <summary>The level the player has in a characteristic.</summary>
+        public int LevelOf(CharacteristicType type) => _ledger.GetCharacteristic(type).Level;
+
         /// <summary>
         /// Build a city: pay its whole cost and place it, which grants its XP and may unlock the next region. Refused,
         /// changing nothing, when anything is missing or it may not stand there.

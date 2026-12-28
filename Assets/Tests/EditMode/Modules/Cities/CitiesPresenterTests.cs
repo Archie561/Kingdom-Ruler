@@ -25,6 +25,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         private KingdomLedger           _ledger;
         private CitiesManager           _manager;
         private FakeAudioService        _audio;
+        private FakeHapticService       _haptics;
         private FakeLocalizationService _localization;
         private PopupSystem             _popups;
         private CitiesPresenter         _presenter;
@@ -56,6 +57,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
             _ledger       = new KingdomLedger(new EventBus());
             _audio        = new FakeAudioService();
+            _haptics      = new FakeHapticService();
             _localization = new FakeLocalizationService();
             _localization.Overrides[NumberSuffixes.StringTable + ":" + NumberSuffixes.ThousandKey] = "{0}K";
 
@@ -83,9 +85,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
             var kingdom = _presenter.GetKingdom();
 
-            Assert.AreEqual(2, kingdom.Level);
-            Assert.AreEqual(0.5f, kingdom.LevelFill, 1e-4f);
-            Assert.AreEqual("11K", kingdom.PopulationText, "6,000 in one region and 5,000 in the other.");
+            Assert.AreEqual(2.5, kingdom.LevelProgress, 1e-9, "Level 2, half way to the next.");
+            Assert.AreEqual(11_000, kingdom.Population, "6,000 in one region and 5,000 in the other.");
+            Assert.AreEqual("11K", _presenter.Amount(kingdom.Population));
         }
 
         [Test]
@@ -290,6 +292,94 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.Throws<System.InvalidOperationException>(() => _presenter.OpenCityList(1));
         }
 
+        // ── The city window ───────────────────────────────────────────────────────
+
+        [Test]
+        public void TheCityWindow_DescribesTheCity()
+        {
+            var palace = _presenter.GetCity(2);
+
+            Assert.AreEqual(Content("palace.name"), palace.Name);
+            Assert.AreEqual(Content("palace.description"), palace.Description);
+            Assert.AreEqual(CityTier.Expensive, palace.Tier);
+            Assert.AreEqual("10K", palace.PopulationText);
+        }
+
+        [Test]
+        public void TheCityWindow_SaysWhatIsMissing_LineByLine()
+        {
+            AskForEverything(_mill);
+            _ledger.AddGold(40);
+            _ledger.AddTradeResource(TradeResourceType.Wood, 30 - WoodAtStart);
+
+            var mill = _presenter.GetCity(0);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                Text(CitiesUIText.Missing) + "(60)",
+                null,
+                Text(CitiesUIText.CurrentLevel) + "(1)",
+            }, mill.Requirements.Select(r => r.MissingText));
+            Assert.IsFalse(mill.CanBuild);
+        }
+
+        [Test]
+        public void WithNothingMissing_TheCityCanBeBuilt()
+        {
+            AskForEverything(_mill);
+            Afford();
+
+            var mill = _presenter.GetCity(0);
+
+            Assert.IsTrue(mill.Requirements.All(r => r.IsMet));
+            Assert.IsTrue(mill.CanBuild);
+        }
+
+        /// <summary>The window is re-read several times a second and redrawn only when it differs.</summary>
+        [Test]
+        public void TheCityWindow_DiffersOnlyWhenSomethingOnItChanged()
+        {
+            AskForEverything(_mill);
+            var before = _presenter.GetCity(0);
+            Assert.AreEqual(before, _presenter.GetCity(0));
+
+            _ledger.AddGold(1);
+            Assert.AreNotEqual(before, _presenter.GetCity(0));
+        }
+
+        // ── Building ──────────────────────────────────────────────────────────────
+
+        [Test]
+        public void Building_PutsTheCityOnItsSpot_AndIsHeardAndFelt()
+        {
+            AskForEverything(_mill);
+            Afford();
+            var builtOn = new List<int>();
+            _presenter.CityBuilt += builtOn.Add;
+
+            Assert.IsTrue(_presenter.Build(1, 0));
+
+            CollectionAssert.AreEqual(new[] { 1 }, builtOn);
+            Assert.AreSame(_mill, _manager.CityOn(_valley, 1));
+            Assert.AreEqual(30, Shown().Percent);
+            Assert.AreEqual(0, _ledger.Gold);
+            CollectionAssert.AreEqual(new[] { "sfx_cities_build" }, _audio.PlayedSfxIds);
+            Assert.AreEqual(1, _haptics.LightTriggerCount);
+        }
+
+        [Test]
+        public void ARefusedBuild_ChangesNothing_AndOnlySoundsRefused()
+        {
+            AskForEverything(_mill);
+            _presenter.CityBuilt += _ => Assert.Fail("Nothing was built.");
+
+            Assert.IsFalse(_presenter.Build(0, 0));
+
+            Assert.IsNull(_manager.CityOn(_valley, 0));
+            CollectionAssert.AreEqual(new[] { "sfx_cities_refused" }, _audio.PlayedSfxIds);
+            Assert.AreEqual(0, _haptics.LightTriggerCount);
+        }
+
         // ── Locked and open regions ───────────────────────────────────────────────
 
         [Test]
@@ -343,7 +433,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.AreEqual(0, _presenter.RegionCount);
             Assert.IsNull(_presenter.GetRegion(0));
             _presenter.Move(1);
-            Assert.AreEqual(1, _presenter.GetKingdom().Level);
+            Assert.AreEqual(1, _presenter.GetKingdom().LevelProgress);
         }
 
         [Test]
@@ -385,8 +475,24 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _assets.Add(config);
 
             _manager   = new CitiesManager(_ledger, new FakeClock(), config);
-            _presenter = new CitiesPresenter(_manager, _audio, _localization, Asset<CharacteristicRegistry>(),
+            _presenter = new CitiesPresenter(_manager, _audio, _haptics, _localization, Asset<CharacteristicRegistry>(),
                                              Asset<TradeResourceRegistry>(), _popups);
+        }
+
+        private int WoodAtStart => _ledger.GetTradeResource(TradeResourceType.Wood).Amount;
+
+        /// <summary>100 gold, 30 Wood and level 2 in Medicine.</summary>
+        private static void AskForEverything(CityDefinition city) =>
+            city.Cost = new ResourceCost(100, new[] { new TradeResourceUnits(TradeResourceType.Wood, 30) },
+                                         new[] { new RequiredLevel(CharacteristicType.Medicine, 2) });
+
+        /// <summary>Exactly what <see cref="AskForEverything"/> asks for.</summary>
+        private void Afford()
+        {
+            _ledger.AddGold(100);
+            _ledger.AddTradeResource(TradeResourceType.Wood, 30 - WoodAtStart);
+            _ledger.AddCharacteristicPoints(CharacteristicType.Medicine,
+                                            _ledger.PointsRemainingForNextLevel(CharacteristicType.Medicine));
         }
 
         private T Asset<T>() where T : ScriptableObject

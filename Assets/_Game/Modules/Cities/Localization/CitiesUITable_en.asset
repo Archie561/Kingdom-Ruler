@@ -58,6 +58,18 @@ MonoBehaviour:
     m_Localized: '{0}: level {1}'
     m_Metadata:
       m_Items: []
+  - m_Id: 21564400631808
+    m_Localized: 'Missing: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21564580986880
+    m_Localized: 'Now: level {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21564580986881
+    m_Localized: Build
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

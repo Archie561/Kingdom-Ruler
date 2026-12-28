@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Cysharp.Threading.Tasks;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
@@ -11,8 +13,8 @@ namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
     /// Mediates between <see cref="CitiesManager"/> and <see cref="KingdomScreenView"/>: turns the kingdom into
-    /// localized view data, remembers which region the player is looking at, and opens the city list. Plain C#, no
-    /// Unity UI types.
+    /// localized view data, remembers which region the player is looking at, and runs the way from a tap on a
+    /// spot to a new city. Plain C#, no Unity UI types.
     /// </summary>
     /// <remarks>
     /// <para><b>Pushed, not polled.</b> Unlike a storage or a warehouse, nothing here changes by itself: cities,
@@ -26,23 +28,34 @@ namespace KingdomRuler.Modules.Cities.UI
         private static class Sfx
         {
             public const string RegionChange = "sfx_cities_region_change";
+            public const string Build        = "sfx_cities_build";
+            public const string Refused      = "sfx_cities_refused";
         }
 
         private readonly CitiesManager          _manager;
         private readonly IAudioService          _audio;
+        private readonly IHapticService         _haptics;
         private readonly ILocalizationService   _localization;
         private readonly CharacteristicRegistry _characteristics;
         private readonly TradeResourceRegistry  _tradeResources;
         private readonly PopupSystem            _popups;
 
-        private int? _shownRegionIndex;
+        private int?            _shownRegionIndex;
+        private NumberSuffixes? _suffixes;   // resolved once per language
 
         /// <summary>Something on the screen changed: read everything again.</summary>
         public event Action StateChanged;
 
+        /// <summary>
+        /// A city was built on this spot of the region on screen: read everything again, and show it. Raised instead of
+        /// <see cref="StateChanged"/>.
+        /// </summary>
+        public event Action<int> CityBuilt;
+
         public CitiesPresenter(
             CitiesManager          manager,
             IAudioService          audio,
+            IHapticService         haptics,
             ILocalizationService   localization,
             CharacteristicRegistry characteristics,
             TradeResourceRegistry  tradeResources,
@@ -50,6 +63,7 @@ namespace KingdomRuler.Modules.Cities.UI
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
             _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
+            _haptics      = haptics      ?? throw new ArgumentNullException(nameof(haptics));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             // UnityEngine.Objects: `??` bypasses Unity's null check and would let a destroyed object through.
@@ -60,16 +74,20 @@ namespace KingdomRuler.Modules.Cities.UI
             _tradeResources  = tradeResources;
             _popups          = popups;
 
-            _localization.LocaleChanged += NotifyStateChanged;
+            _localization.LocaleChanged += HandleLocaleChanged;
         }
 
-        public void Dispose() => _localization.LocaleChanged -= NotifyStateChanged;
+        public void Dispose() => _localization.LocaleChanged -= HandleLocaleChanged;
 
         public KingdomViewData GetKingdom()
         {
             var level = _manager.Level;
-            return new KingdomViewData(level.Number, (float)level.XpIntoLevel / level.XpRequired, Amount(_manager.TotalPopulation));
+            return new KingdomViewData(level.Number + (double)level.XpIntoLevel / level.XpRequired, _manager.TotalPopulation);
         }
+
+        /// <summary>A number as the player reads it: "9,999", "12.3K".</summary>
+        public string Amount(long value) =>
+            NumberFormat.Abbreviate(value, _suffixes ??= _localization.ResolveNumberSuffixes(), CultureInfo.CurrentCulture);
 
         // ── The map ───────────────────────────────────────────────────────────────
 
@@ -101,18 +119,52 @@ namespace KingdomRuler.Modules.Cities.UI
             if (!IsOnMap(index)) return;
 
             _shownRegionIndex = index;
-            NotifyStateChanged();
+            StateChanged?.Invoke();
             _audio.PlaySfx(Sfx.RegionChange);
         }
 
-        // ── The city list ─────────────────────────────────────────────────────────
+        // ── From a tap on a spot to a new city ────────────────────────────────────
 
         /// <summary>The player tapped a spot of the region on screen. Only an empty one can be built on.</summary>
         public void OpenCityList(int spot)
         {
-            if (_manager.CityOn(_manager.Regions[ShownRegionIndex], spot) != null) return;
+            if (_manager.CityOn(ShownRegion, spot) != null) return;
 
-            _popups.Create<CityListPopup>().Show(GetCityList());
+            OfferCities(spot, _popups.Create<CityListPopup>()).Forget();
+        }
+
+        /// <summary>
+        /// The list stays open under the window of the city tapped, so closing that window leads back to it. Building
+        /// closes both.
+        /// </summary>
+        private async UniTaskVoid OfferCities(int spot, CityListPopup list)
+        {
+            list.Show(GetCityList());
+            while (list.IsOpen)
+            {
+                int? city = await list.WaitForChoice();
+                if (!city.HasValue) continue;
+
+                // Re-read while open: warehouses go on filling, so what is missing shrinks.
+                var choice = await _popups.Create<CityPopup>().Ask(() => GetCity(city.Value));
+                if (choice == CityPopupChoice.Build && Build(spot, city.Value)) list.Close();
+            }
+        }
+
+        /// <summary>Build a city of the region on screen, by its place in the list. False when it was refused.</summary>
+        public bool Build(int spot, int city)
+        {
+            // The manager checks the spot and the cost now, not what the window showed.
+            if (!_manager.TryBuild(ShownRegion, spot, ShownRegion.Cities[city]).Built)
+            {
+                _audio.PlaySfx(Sfx.Refused);
+                return false;
+            }
+
+            CityBuilt?.Invoke(spot);
+            _audio.PlaySfx(Sfx.Build);
+            _haptics.TriggerLight();
+            return true;
         }
 
         /// <summary>
@@ -121,13 +173,24 @@ namespace KingdomRuler.Modules.Cities.UI
         /// </summary>
         public CityListPopupData GetCityList()
         {
-            var cities = _manager.Regions[ShownRegionIndex].Cities;
+            var cities = ShownRegion.Cities;
             var rows   = new CityRowViewData[cities.Length];
             for (int i = 0; i < rows.Length; i++) rows[i] = DescribeCity(cities[i]);
             return new CityListPopupData(rows);
         }
 
+        /// <summary>One city of the region on screen for its window, by its place in the list.</summary>
+        public CityPopupData GetCity(int city)
+        {
+            var definition = ShownRegion.Cities[city];
+            return new CityPopupData(definition.Illustration, definition.Tier, NameOf(definition),
+                                     _localization.Resolve(CityDefinition.StringTable, definition.DescriptionKey),
+                                     Amount(definition.Population), XpText(definition), DescribeRequirements(definition));
+        }
+
         // ── Private ───────────────────────────────────────────────────────────────
+
+        private RegionDefinition ShownRegion => _manager.Regions[ShownRegionIndex];
 
         private bool IsOnMap(int index) => index >= 0 && index < _manager.Regions.Count;
 
@@ -164,35 +227,51 @@ namespace KingdomRuler.Modules.Cities.UI
         }
 
         private CityRowViewData DescribeCity(CityDefinition city) =>
-            new CityRowViewData(city.Illustration, _localization.Resolve(CityDefinition.StringTable, city.NameKey), city.Tier,
-                                Amount(city.Population), Resolve(CitiesUIText.CityXp, Amount(city.Xp)),
-                                _manager.IsStanding(city), DescribeCost(city.Cost));
+            new CityRowViewData(city.Illustration, NameOf(city), city.Tier, Amount(city.Population), XpText(city),
+                                _manager.IsStanding(city), DescribeRequirements(city).ConvertAll(r => r.Line));
 
-        private List<CostLineViewData> DescribeCost(ResourceCost cost)
+        /// <summary>The whole cost, line by line, each with what the player still lacks of it.</summary>
+        private List<RequirementViewData> DescribeRequirements(CityDefinition city)
         {
-            var lines = new List<CostLineViewData> { new(null, Resolve(CitiesUIText.CostGold, Amount(cost.Gold))) };
+            var missing = _manager.MissingFor(city);
+            var lines   = new List<RequirementViewData>
+            {
+                new(new CostLineViewData(null, Resolve(CitiesUIText.CostGold, Amount(city.Cost.Gold))), MissingText(missing.Gold))
+            };
 
-            foreach (var line in cost.TradeResources)
-                lines.Add(new CostLineViewData(_tradeResources.IconFor(line.Type),
-                    Resolve(CitiesUIText.CostUnits,
-                            _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(line.Type)),
-                            Amount(line.Units))));
+            foreach (var line in city.Cost.TradeResources)
+            {
+                string name = _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(line.Type));
+                lines.Add(new RequirementViewData(
+                    new CostLineViewData(_tradeResources.IconFor(line.Type),
+                                         Resolve(CitiesUIText.CostUnits, name, Amount(line.Units))),
+                    MissingText(missing.UnitsOf(line.Type))));
+            }
 
-            foreach (var line in cost.Levels)
-                lines.Add(new CostLineViewData(_characteristics.IconFor(line.Type),
-                    Resolve(CitiesUIText.CostLevel,
-                            _localization.Resolve(CharacteristicDefinition.StringTable, _characteristics.NameKeyFor(line.Type)),
-                            line.Level)));
+            foreach (var line in city.Cost.Levels)
+            {
+                string name = _localization.Resolve(CharacteristicDefinition.StringTable, _characteristics.NameKeyFor(line.Type));
+                lines.Add(new RequirementViewData(
+                    new CostLineViewData(_characteristics.IconFor(line.Type), Resolve(CitiesUIText.CostLevel, name, line.Level)),
+                    missing.LevelOf(line.Type) > 0 ? Resolve(CitiesUIText.CurrentLevel, _manager.LevelOf(line.Type)) : null));
+            }
 
             return lines;
         }
 
+        private string MissingText(long amount) => amount > 0 ? Resolve(CitiesUIText.Missing, Amount(amount)) : null;
+
+        private string XpText(CityDefinition city) => Resolve(CitiesUIText.CityXp, Amount(city.Xp));
+
+        private string NameOf(CityDefinition city) => _localization.Resolve(CityDefinition.StringTable, city.NameKey);
+
         private string NameOf(RegionDefinition region) => _localization.Resolve(CityDefinition.StringTable, region.NameKey);
 
-        private string Amount(long value) =>
-            NumberFormat.Abbreviate(value, _localization.ResolveNumberSuffixes(), CultureInfo.CurrentCulture);
-
-        private void NotifyStateChanged() => StateChanged?.Invoke();
+        private void HandleLocaleChanged()
+        {
+            _suffixes = null;
+            StateChanged?.Invoke();
+        }
 
         private string Resolve(string key, params object[] args) =>
             args.Length == 0

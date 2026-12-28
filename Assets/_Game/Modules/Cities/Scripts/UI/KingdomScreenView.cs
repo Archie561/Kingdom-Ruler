@@ -1,3 +1,4 @@
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,7 +36,17 @@ namespace KingdomRuler.Modules.Cities.UI
         [SerializeField] private RectTransform   _percentMark;
         [SerializeField] private TextMeshProUGUI _goalLabel;
 
+        [Header("Counting up after a build")]
+        [Tooltip("Seconds before the numbers move, so that the windows over the map have closed.")]
+        [SerializeField] private float _countDelay    = 0.25f;
+        [SerializeField] private float _countDuration = 0.8f;
+
         private CitiesPresenter _presenter;
+
+        // The numbers on the labels and bars now.
+        private KingdomViewData _kingdom;
+        private float           _percent;
+        private Tween           _countTween;
 
         [Inject]
         public void Construct(CitiesPresenter presenter) => _presenter = presenter;
@@ -53,21 +64,25 @@ namespace KingdomRuler.Modules.Cities.UI
             _map.Swiped             += _presenter.Move;
             _map.SpotPressed        += _presenter.OpenCityList;
             _presenter.StateChanged += Refresh;
+            _presenter.CityBuilt    += ShowBuilt;
             Refresh();
         }
+
+        // A tab switch mid-count must not leave a number behind that is not true.
+        private void OnDisable() => _countTween?.Kill(complete: true);
 
         // The presenter outlives this view, so its events must be released.
         private void OnDestroy()
         {
-            if (_presenter != null) _presenter.StateChanged -= Refresh;
+            if (_presenter == null) return;
+            _presenter.StateChanged -= Refresh;
+            _presenter.CityBuilt    -= ShowBuilt;
         }
 
         private void Refresh()
         {
-            var kingdom = _presenter.GetKingdom();
-            _levelLabel.SetText(kingdom.Level.ToString());
-            _levelFill.fillAmount = kingdom.LevelFill;
-            _populationLabel.SetText(kingdom.PopulationText);
+            _countTween?.Kill();
+            DrawKingdom(_presenter.GetKingdom());
 
             var shown = _presenter.GetRegion(0);
             if (shown == null) return;
@@ -85,13 +100,68 @@ namespace KingdomRuler.Modules.Cities.UI
             _lockIcon.SetActive(region.IsLocked);
             _percentLabel.gameObject.SetActive(!region.IsLocked);
             _percentBar.SetActive(!region.IsLocked);
-            _percentLabel.SetText(region.Percent + "%");
-            _percentFill.fillAmount = region.Percent / 100f;
+            DrawPercent(region.Percent);
 
             _percentMark.gameObject.SetActive(region.MarkPercent > 0);
             float mark = region.MarkPercent / 100f;
             _percentMark.anchorMin = new Vector2(mark, _percentMark.anchorMin.y);
             _percentMark.anchorMax = new Vector2(mark, _percentMark.anchorMax.y);
+        }
+
+        // ── A city was built ──────────────────────────────────────────────────────
+
+        /// <summary>Everything is drawn as it is now; then the city rises, and the numbers count up from what they were.</summary>
+        private void ShowBuilt(int spot)
+        {
+            var   kingdomBefore = _kingdom;
+            float percentBefore = _percent;
+
+            Refresh();
+            _map.PlayBuilt(spot);
+            CountUp(kingdomBefore, _kingdom, percentBefore, _percent);
+        }
+
+        private void CountUp(KingdomViewData fromKingdom, KingdomViewData toKingdom, float fromPercent, float toPercent)
+        {
+            DrawKingdom(fromKingdom);
+            DrawPercent(fromPercent);
+
+            _countTween = DOVirtual
+                .Float(0f, 1f, _countDuration, t =>
+                {
+                    DrawKingdom(new KingdomViewData(
+                        fromKingdom.LevelProgress + (toKingdom.LevelProgress - fromKingdom.LevelProgress) * t,
+                        fromKingdom.Population + (long)((toKingdom.Population - fromKingdom.Population) * (double)t)));
+                    DrawPercent(Mathf.Lerp(fromPercent, toPercent, t));
+                })
+                .SetDelay(_countDelay)
+                .SetEase(Ease.OutQuad)
+                .SetUpdate(true)
+                // Exactly the real numbers at the end, whatever rounding happened on the way.
+                .OnComplete(() =>
+                {
+                    DrawKingdom(toKingdom);
+                    DrawPercent(toPercent);
+                });
+        }
+
+        // ── Numbers ───────────────────────────────────────────────────────────────
+
+        private void DrawKingdom(KingdomViewData kingdom)
+        {
+            _kingdom = kingdom;
+
+            int level = (int)kingdom.LevelProgress;
+            _levelLabel.SetText(level.ToString());
+            _levelFill.fillAmount = (float)(kingdom.LevelProgress - level);
+            _populationLabel.SetText(_presenter.Amount(kingdom.Population));
+        }
+
+        private void DrawPercent(float percent)
+        {
+            _percent = percent;
+            _percentLabel.SetText((int)percent + "%");
+            _percentFill.fillAmount = percent / 100f;
         }
     }
 }

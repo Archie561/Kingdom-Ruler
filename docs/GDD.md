@@ -368,8 +368,10 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   gold. All six trade resources are worth the same, and so are all six characteristics, so a city is
   balanced by these totals. How many *kinds* it asks for is a separate choice, made later: the first
   cities ask for one of each, dearer ones may ask for several.
-- **Every build is confirmed.** It is rare, large and lasting. The confirmation shows the full
-  cost.
+- **Every build is confirmed.** It is rare, large and lasting. A tap on a city in the list opens its window with the
+  picture, the description, what it gives and the full cost, and that window is the confirmation: nothing else
+  opens after **Build**. Each line of the cost shows a check mark or how much is missing (for a characteristic, the
+  level the player has now). Build is off while anything is missing. Closing the window leads back to the list.
 - **Anything missing can be bought with crystals**: gold, trade resources and characteristic
   levels.
   - **The same thing costs the same everywhere.** Gold costs what it costs in Economy (§8), and a
@@ -384,7 +386,7 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   - Each is a crystal purchase, so each is confirmed, and with too few crystals Confirm stays
     inactive.
 - On confirm, the chosen city's icon appears on the spot, with the build animation, sound and
-  haptic (§3). The region's population and the kingdom's XP rise.
+  haptic (§3). The region's population and the kingdom's XP rise, and their numbers and bars count up.
 - **Tap a built city** to open its info: the illustration, the description, its tier,
   population and XP, and a **Demolish** button.
 
