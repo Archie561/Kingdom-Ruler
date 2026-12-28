@@ -1,7 +1,7 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups and the resource header (stage 1) are built.
-Next: stage 2, crystal prices.
+Now: stage 2, crystal prices. Its plan is `docs/plans/crystal-prices-plan.md`; nothing is built yet.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each
@@ -42,10 +42,9 @@ One place in the Ledger for what crystals buy.
 
 - **Why here:** Cities sells gold and characteristic levels for crystals. Those prices sit inside
   Economy and Laws today, where Cities cannot reach them (`ARCHITECTURE.md` §4.3).
-- Covers gold, trade resources and characteristic points.
-- **To settle, as one question for all three:** what the prices depend on. A fixed price per unit for
-  trade resources and characteristic points, with only gold adapting; all three tied to the kingdom
-  level, which would mean removing endless XP from rebuilding; or a third way (`GDD.md` §16).
+- Covers gold, trade resources and characteristic points (`GDD.md` §12), and the warehouse upgrade.
+- Also makes each further unit of a business cost more, so that Laws, Trade and Economy grow at about the
+  same pace.
 
 ## 3. Cities
 

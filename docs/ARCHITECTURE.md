@@ -657,8 +657,9 @@ characteristic levels for crystals (`GDD.md` §9), which Economy and Laws alread
 thing must cost the same on every screen. By the test above, the price of a characteristic level
 (`LawsManager.BuyUpCost`, `LawsConfig.PointsPerCrystal`) and of gold (`BusinessPricing.CrystalsToCover`,
 `EconomyConfig.GoldPerCrystal`) belong in the Ledger, along with the new price of trade resources.
-Cities could not reach them where they are: a module cannot call another. This happens before Cities
-is built.
+Cities could not reach them where they are: a module cannot call another. The rules are in `GDD.md` §12
+and the steps in `docs/plans/crystal-prices-plan.md`: a static `CrystalPricing` beside the leveling curve
+holds the formulas, and callers ask the Ledger. The gold price uses the gold per hour the Ledger holds.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`
 is referenced *by* the modules; for the Ledger to hold a Trade calculator, `Systems` would need a
