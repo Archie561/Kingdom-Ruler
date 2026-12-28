@@ -1,7 +1,8 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1) and crystal
-prices (stage 2) are built. Next: stage 3, Cities. The device build check is on hold.
+prices (stage 2) are built. Now: stage 3, Cities. Its plan is `docs/plans/cities-plan.md`. The device
+build check is on hold.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each
@@ -57,12 +58,8 @@ The largest stage, and the one that gives every other mechanic its purpose.
 - Built with one or two placeholder regions. The rest is content (stage 8).
 - The app then launches on Kingdom instead of Laws.
 - **To settle:**
-  - how the player buys what is missing: one kind at a time is preferred (`GDD.md` §9);
-  - a city that costs more of a resource than the warehouse can hold. Bought units would not fit, so
-    either that city waits for a warehouse upgrade or no city may cost that much;
   - a requirement several levels away. The Laws buy-up sells one level at a time;
-  - whether a city's population and XP are one number;
-  - how many regions. Three cities for every spot is 15–21 illustrations per region.
+  - how many regions the finished game has.
 
 ## 4. Region bonuses
 
