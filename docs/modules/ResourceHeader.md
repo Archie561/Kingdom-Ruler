@@ -23,7 +23,7 @@ A View is given `ResourceHeaderView` in its `Construct` and calls it **in the sa
 // Gold or crystals, to the header's item. showAmount: false when the source already shows "+N".
 _header.Fly(HeaderItem.Gold, _presenter.Collect(id), row.CollectButton, showAmount: false);
 
-// A trade resource, to its own counter on the screen.
+// A trade resource, to its own counter on the screen. Without one: the header's own item.
 _header.FlyTradeResource(type, received.Units, row.ReceiveLine(i), tile);
 
 // Characteristic points, to and from their dial. Without a dial: the header's own item.
@@ -44,6 +44,7 @@ _header.DropCharacteristic(type, lost, dial);
 | Economy | the header's gold | the Collect button, on the row or in the panel |
 | Trade | the resource's warehouse tile | its line on the accepted offer |
 | Laws | the characteristic's dial | the card |
+| Kingdom | the header's gold and trade resources | the price button in the city window |
 
 ---
 
@@ -184,6 +185,7 @@ What flies is checked where it starts: `EconomyPresenterTests`, `TradePresenterT
   two flights at once, and while spending or losing in mid-air: the shown number never exceeds the Ledger's
   and always ends equal to it;
 - the four tooltips open, switch and close in every way, and agree with the counters in mid-flight;
+- each tooltip stays on the screen and under its item in all five shapes of `CLAUDE.md` §8;
 - a tap on the header while a popup is open closes the popup and opens nothing;
 - **an idle screen redraws only numbers that really change**: over 5 seconds the header redrew nothing on any
   screen, and Laws redrew nothing at all.

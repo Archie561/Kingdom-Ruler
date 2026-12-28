@@ -5,6 +5,7 @@ using KingdomRuler.Systems.Save;
 using KingdomRuler.Modules.Laws;
 using KingdomRuler.Modules.Trade;
 using KingdomRuler.Modules.Economy;
+using KingdomRuler.Modules.Cities;
 
 namespace KingdomRuler.Core
 {
@@ -24,6 +25,7 @@ namespace KingdomRuler.Core
         private readonly LawsManager             _laws;
         private readonly TradeManager            _trade;
         private readonly EconomyManager          _economy;
+        private readonly CitiesManager           _cities;
 
         private bool _isHydrated;
 
@@ -32,13 +34,15 @@ namespace KingdomRuler.Core
             KingdomLedger           ledger,
             LawsManager             laws,
             TradeManager            trade,
-            EconomyManager          economy)
+            EconomyManager          economy,
+            CitiesManager           cities)
         {
             _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
             _ledger      = ledger      ?? throw new ArgumentNullException(nameof(ledger));
             _laws        = laws        ?? throw new ArgumentNullException(nameof(laws));
             _trade       = trade       ?? throw new ArgumentNullException(nameof(trade));
             _economy     = economy     ?? throw new ArgumentNullException(nameof(economy));
+            _cities      = cities      ?? throw new ArgumentNullException(nameof(cities));
 
             Application.focusChanged += OnFocusChanged;
             Application.quitting     += OnQuitting;
@@ -66,6 +70,9 @@ namespace KingdomRuler.Core
             }
 
             _ledger.LoadFromDto(state.Ledger);
+
+            // Cities has no section of its own: what it needs is in the Ledger's.
+            _cities.ReconcileLoadedKingdom();
 
             // Each module settles its own offline progress inside LoadFromDto. Warehouse regen is
             // deliberately not settled here: Trade does it in its own load, once capacities are final.

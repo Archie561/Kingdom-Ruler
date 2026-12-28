@@ -61,7 +61,7 @@
   constructor-injected in Unity, so they get method injection via `[Inject]`, registered
   with `RegisterComponentInHierarchy`/`RegisterComponentInNewPrefab` as appropriate.
 - **Unity Localization** — every user-facing string goes through a String Table.
-  **Status: live for Laws, Trade, Economy and the bottom nav bar** (locales `en` + `uk`); the
+  **Status: live for Laws, Trade, Economy, Cities and the bottom nav bar** (locales `en` + `uk`); the
   other modules have no content or Views yet and adopt the same rules when they do.
 
   ### How it works, in short
@@ -101,7 +101,7 @@
   the id already is the key. Nothing to wire, nothing to mistype, nothing to drift. The cost
   is that a missing *table* entry only shows up at runtime, which is what the **content
   tests** exist to catch (§8): `LedgerDataTests` for anything Ledger-owned, `LawsContentTests`,
-  `TradeTextTests` and `EconomyContentTests` for each module's own keys, and
+  `TradeTextTests`, `EconomyContentTests` and `CitiesContentTests` for each module's own keys, and
   `ResourceHeaderTextTests` for the header's.
 
   **A table name and its key derivation are owned by the type whose text they address** —
@@ -157,6 +157,7 @@
   | `Systems/Localization/Tables/SharedTable` | characteristic names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
+  | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
   | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
@@ -184,7 +185,8 @@
   "show accepted state"; the View decides *how*, including which DOTween sequence plays.
   Presenters and Managers should never construct a `Tween` directly — that's presentation
   detail leaking into logic.
-- **UGUI + TextMeshPro** (no UI Toolkit). Split UI onto **separate Canvases by concern**:
+- **UGUI + TextMeshPro** (no UI Toolkit). **One layout serves every screen shape: phones, tablets and open
+  foldables. Every root canvas is scaled as in §4.8.** Split UI onto **separate Canvases by concern**:
   each of the 5 bottom-nav screens gets its own Canvas, and within a screen, anything that
   animates or updates frequently (a ticking currency counter, an animating law card) gets
   its own Canvas or nested sub-canvas so it doesn't force a rebuild of static sibling UI.
@@ -261,8 +263,10 @@ Assets/
           Gold/             # GoldChangedEvent — the rest of gold still lives in KingdomLedger
           Crystals/         # CrystalsChangedEvent — likewise — and CrystalPricing, what missing
                             # resources cost in crystals
-          Kingdom/          # NOT BUILT YET — the cities built per region, kingdom XP and the
-                            # level curve; written only by Cities, read by anyone (§4.3)
+          Costs/            # ResourceCost: gold, trade resources and characteristic levels asked for
+                            # at once, checked and paid as one (§4.3)
+          Kingdom/          # KingdomState: the cities standing, the furthest region and the XP;
+                            # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3)
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
         ScriptableObjects/  # mirrors Scripts/: one folder per resource
           Characteristics/  # the CharacteristicRegistry + one CharacteristicDefinition each
@@ -306,7 +310,8 @@ Assets/
     Shared/                 # assembly KingdomRuler.Shared
       Fonts/
       UI/                   # UI atoms: buttons, toasts, currency pips
-        Scripts/            # SafeAreaFitter — notch/gesture-bar insets (§4.6)
+        Scripts/            # SafeAreaFitter — notch/gesture-bar insets (§4.6);
+                            # GridColumnFitter — grid columns that share the whole width (§4.8)
         Prefabs/
       Text/                 # TimeFormat, NumberFormat (big numbers: 9,999 · 12.3K · 1.23M,
                             # truncated, never rounded up) — static formatting helpers. The
@@ -343,12 +348,14 @@ Assets/
                             # (EconomyManager + BusinessHolding, BusinessProduction, BusinessPricing),
                             # UI/ (one folder per component); ScriptableObjects/Config/ and
                             # Businesses/ (one asset per business) (docs/modules/Economy.md)
-      Cities/               # EMPTY until built (GDD §9) — the Kingdom screen: region map,
-                            # building and demolishing, region population and bonus. Each of
-                            # these three is a folder name only. A module takes Laws' shape
-                            # when it is built; content is one asset per region and per city
+      Cities/               # the Kingdom screen (GDD §9), docs/modules/Cities.md. Laws' shape:
+                            # Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/
+                            # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
+                            # UI/ (KingdomScreenView, one folder per component);
+                            # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
       RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
-                            # button View sits on the Kingdom screen (§4.6)
+                            # button View sits on the Kingdom screen (§4.6). A module takes Laws'
+                            # shape when it is built
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
       Bootstrap.unity        # loads first: root LifetimeScope, services, then loads Main
@@ -560,14 +567,16 @@ One class, `KingdomLedger`, owns:
   not — a collect leaves it in the storage. The load clamps to it, and `SetGold` refuses above it.
 - 6 `TradeResourceState` (whole-unit amount and capacity, and when the unit in progress started)
 - 6 `CharacteristicState` (level, points-into-current-level, permanent level floor)
-- **Kingdom progression** (not built yet, `GDD.md` §9). This is stored as a list of the
-  cities standing now, each with the spot it stands on. Any city can go on any spot of its region, so
-  without the spot the cities would change places after a reload. The furthest unlocked region is saved too, because an unlock
-  outlives a demolish that drops the population again. Next to them are the kingdom's XP (a
-  `long`, never decreasing) and the kingdom level curve. Cities is the only writer. Anyone may
-  read: Random Occurrences checks city ownership here (`GDD.md` §10). The level is calculated
-  from XP. XP itself is **stored, not calculated**, because rebuilding a city grants XP again,
-  so no list of standing cities can reproduce it.
+- **Kingdom progression**, one `KingdomState` (`GDD.md` §9). It holds a list of the cities standing now,
+  each with the spot it stands on. Any city can go on any spot of its region, so without the spot the
+  cities would change places after a reload. The furthest unlocked region is saved too, because an
+  unlock outlives a demolish that drops the population again. Next to them is the kingdom's XP (a
+  `long`, never decreasing). Cities is the only writer. Anyone may read: Random Occurrences checks city
+  ownership here (`GDD.md` §10). The level is calculated from XP by `KingdomLevelCurve`. XP itself is
+  **stored, not calculated**, because rebuilding a city grants XP again, so no list of standing cities
+  can reproduce it. `AddCity` places a city and grants its XP in one call, so neither can happen alone.
+  The Ledger knows cities and regions **only by id**: whether an id still exists, and which region is
+  further, is Cities' content.
 
 It also owns the **leveling math** — the points-required-per-level curve — even though today only
 Laws exercises it. Anything that mutates a characteristic (Laws now, Random Occurrences later per
@@ -655,8 +664,8 @@ and a stat must level at one rate.
 **What missing resources cost in crystals is Ledger-owned too** (`GDD.md` §12). Several screens sell the
 same thing, and it must cost the same on each of them. The static `CrystalPricing`
 (`Systems/Ledger/Scripts/Crystals/`) holds the formulas and their constants, as `CharacteristicLevelingCurve`
-does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfTradeResources` and
-`CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
+does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfLevel` for several levels at once,
+`CrystalPriceOfTradeResources` and `CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
 crystals in the same transaction as what they pay for.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`
@@ -669,15 +678,16 @@ Ledger; they never hand the Ledger a way to compute.
 Every module's Manager queries and mutates state through this one object — nobody holds a
 private copy.
 
-**Affordability is the Ledger's (not built yet).** A city's cost combines gold, several trade
+**Affordability is the Ledger's.** A city's cost combines gold, several trade
 resources and minimum characteristic levels (`GDD.md` §9), and a Decision option can cost
 several resources at once (§10). Each module could check those against the Ledger one resource at
 a time, but then each would also have to spend them one at a time, and two mechanics could
-disagree on what "affordable" means. Instead the Ledger takes a whole cost and:
-- reports, per resource, what is missing;
-- spends the whole cost **all or nothing**.
+disagree on what "affordable" means. Instead the Ledger takes a whole `ResourceCost`, which is also the block a
+designer fills in on the asset:
+- `MissingFrom` reports, per resource, what is missing;
+- `TrySpend` spends the whole cost **all or nothing**, and announces it only once everything is taken.
 
-It settles warehouse regen first (§4.5). Which cities a player may build, and how much a city is
+The caller settles warehouse regen first (§4.5), because the Ledger holds no clock. Which cities a player may build, and how much a city is
 worth to its region, stay in Cities: only Cities asks those questions.
 
 **Economy reports its total gold per hour to the Ledger** (`SetGoldPerHour`). The header's gold tooltip shows it
@@ -723,7 +733,7 @@ never hold the registry themselves, for the same reason they never hold a conten
 
 ### 4.4 Per-module Managers, Presenters, Views (`Modules/*`)
 
-Each module's Manager — `LawsManager`, `TradeManager` and `EconomyManager` today; Cities, Random
+Each module's Manager — `LawsManager`, `TradeManager`, `EconomyManager` and `CitiesManager` today; Random
 Occurrences and Shop get theirs when they are built — owns the behavior specific to its mechanic — card
 queueing, offer generation, business accrual — and calls into `KingdomLedger` to actually
 move resources. Modules don't call each other directly; coordination happens through the
@@ -801,8 +811,9 @@ The clock knows none of its subscribers, so no central list can forget a module.
 **Order between subscribers does not matter, and that is a rule rather than luck.** No tick reads
 another system's result: the offer refresh does not read amounts, and neither does law
 replenishment or a business storage. **Whoever decides from an accruing amount, or changes a rate,
-settles that accrual itself first** — `AcceptOffer`, both warehouse upgrades and
-`TradeManager.LoadFromDto` (the first moment capacities are final at load) for warehouse regen;
+settles that accrual itself first** — `AcceptOffer`, the warehouse upgrade,
+`TradeManager.LoadFromDto` (the first moment capacities are final at load), and building a city or buying
+its missing units for warehouse regen;
 buying units, the crystal top-up, collecting and `EconomyManager.LoadFromDto` for business storages,
 where `BusinessHolding` settles inside every mutation. Correctness therefore never depends on
 whether a tick happened to land first.
@@ -942,7 +953,7 @@ with `Bar`'s top** while its **bottom sits below the safe-area floor** — verif
 a profile with a genuine 102px inset. `SafeAreaFitter` has `_applyHorizontal` off here for the
 same reason: a full-bleed background must not be pulled in from the screen edges.
 
-**Every screen follows the same split, plus one extra inset.** Background full-bleed, UI inset —
+**Every screen follows the same split, plus one extra inset, and the same canvas scaling (§4.8).** Background full-bleed, UI inset —
 and because the nav bar sits on top of every screen, screen UI must also clear the bar or it ends
 up underneath it:
 
@@ -992,7 +1003,8 @@ at 220, so a tab switch or a closing popup cannot cut a flight.
 **A more detailed counter on the screen implements `IResourceCounter`**, and the resource flies to it instead of
 the header's item: `FlyTradeResource(type, amount, from, to)` flies to a warehouse tile. The tile reads its
 stock from `ResourceHeaderPresenter.GetStock`, and the header's total is the sum of the same six numbers, so
-the two always move together. Anything that decides something, such as a price or a popup, reads the Ledger.
+the two always move together. Without such a counter, as on the Kingdom screen, the resource flies to the header's
+item. Anything that decides something, such as a price or a popup, reads the Ledger.
 
 **Characteristics work the same way**, through `FlyCharacteristic` and `DropCharacteristic` with the points really
 gained or lost. Without a counter of its own on the screen, the effect plays on the header's item. A dial reads
@@ -1026,11 +1038,11 @@ the plain-C# layer owns feel hooks, the View owns only DOTween (§2, §4.4). It 
 behind the same early-out that gates the event, so "tapping the tab you are already on is
 silent" is covered by an EditMode test rather than by a guard each View could forget.
 
-`ScreenId` carries all five screens from `GDD.md` §13 while Laws, Trade and Economy are built; the
-other two tabs simply have no screen assigned, which dims them and switches their Button off,
+`ScreenId` carries all five screens from `GDD.md` §13 while the Shop is not built yet: its
+tab simply has no screen assigned, which dims it and switches its Button off,
 so the bar can never be asked for a screen that isn't there. **Active tab is
 not persisted** — no save DTO involvement, no `schemaVersion` bump. The launch screen is a const
-on `ScreenNavigator`, and should become `Kingdom` once that screen exists.
+on `ScreenNavigator`: `Kingdom`, the home screen.
 
 ### 4.7 Popups (`Systems/Popups`)
 
@@ -1066,6 +1078,41 @@ Rules that reach beyond this system:
   falls short does a confirmation appear, and that one is a crystal purchase.
 - **`UniTaskVoid` + `.Forget()`, never `async void`**, whose exceptions are unobservable. An
   awaited object that can be destroyed must release its awaiter when it is.
+
+### 4.8 Screen shapes: one layout for every device
+
+The game runs on phones, tablets and open foldables, all with **the same layout** (`GDD.md` §3). The rules for daily
+work and the list of shapes to check are in `CLAUDE.md` §8; this is how and why it works.
+
+**Every root canvas has a `CanvasScaler` with *Scale With Screen Size*, 1080 × 1920 and *Expand*.** Expand picks the
+scale at which 1080 × 1920 fits completely, and gives the canvas whatever is left over:
+
+| Device | Canvas, in units | What is extra |
+|---|---|---|
+| Phone, 16:9 | 1080 × 1920 | nothing |
+| Phone, 20:9 | 1080 × 2400 | height |
+| Tablet, 3:4 | 1440 × 1920 | width |
+| Open foldable, 5:6 | 1600 × 1920 | width |
+
+So **the canvas is never smaller than 1080 × 1920**, and a screen that fits there fits everywhere. All canvases must
+agree: the header, the nav bar and the popups lie on top of the screens, and with another scale on one of them they
+would no longer line up. `ScreenShapeTests` checks all of them, in the prefabs and in the scenes.
+
+**Why not the other ways:**
+- **Matching the width** (*Match Width Or Height* at 0) is the same on every phone, but a short screen loses its
+  height: popups run under the header, and parts of the map cannot be reached.
+- **Scrolling** helps only the screen that scrolls.
+- **A separate layout for tablets** means designing, testing and maintaining every screen twice.
+
+**What it asks of a screen:**
+- **Width is not fixed.** It is 1080 on every phone and up to about 1680 elsewhere. Lists, bars and plates stretch with
+  their anchors; popups keep their size in the middle. No code may take 1080 for the width of the canvas: read the
+  rect.
+- **A `GridLayoutGroup` has cells of a fixed size** and would stay a narrow block in the middle. `GridColumnFitter`
+  (`Shared/UI`) makes its columns share the width, as on Trade's warehouse tiles.
+- **Full-screen art is at least 1680 × 2400 units.** `RegionView` is the worked example: the art is centred, never
+  shrunk, and grows only on a screen larger than itself, together with everything placed on it. `MapView` stacks such
+  pictures by their own height, not the screen's, so two regions never overlap or leave a gap during a swipe.
 
 ## 5. Save system
 
@@ -1164,10 +1211,16 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   errors, so a logged warning shows in the console and the test output without failing.)
   `LocalizationCheck` in `Tests/EditMode/Systems/` implements that split for String Tables.
 
-  Every module with authored content or code-resolved text gets one — Cities and Random
-  Occurrences next. Cities' must also check the balance guarantees `GDD.md` §9 states as rules:
-  - every region's cheapest fill reaches the unlock threshold;
-  - every region lists as many cities of each tier as it has spots, and no city is in two regions.
+  Every module with authored content or code-resolved text gets one — Random Occurrences next.
+  `CitiesContentTests` also checks the balance guarantees `GDD.md` §9 states as rules:
+  - a region filled with its least populated cities reaches the unlock threshold;
+  - every region lists as many cities of each tier as it has spots, and no city is in two regions;
+  - a dearer tier costs and gives more, and no city asks for more than the largest warehouse holds;
+  - every spot is visible on every screen, clear of the screen's own parts and the other spots, and every
+    background is wide enough for a tablet (§4.8);
+  - no city asks for more things than its line in the city list has room for.
+
+  `ScreenShapeTests` checks the scaling of every canvas in the real prefabs and scenes (§4.8).
 
   Random Occurrences' must check that every city id an occurrence names exists. It names a city
   by **id string**, not by asset reference, because the two modules cannot reference each

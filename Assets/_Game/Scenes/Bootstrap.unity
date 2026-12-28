@@ -189,7 +189,7 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1080, y: 1920}
-  m_ScreenMatchMode: 0
+  m_ScreenMatchMode: 1
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
@@ -375,6 +375,7 @@ MonoBehaviour:
   _lawsConfig: {fileID: 11400000, guid: 91e175909c436974ab57bb45f3f44a33, type: 2}
   _tradeConfig: {fileID: 11400000, guid: 73e2f9f5a7e53384bb49ec0859a65de1, type: 2}
   _economyConfig: {fileID: 11400000, guid: 32d7518b8ea12604892ac2a5945ce788, type: 2}
+  _citiesConfig: {fileID: 11400000, guid: b856f3e95219b7e4780735441d475664, type: 2}
 --- !u!4 &1115017363
 Transform:
   m_ObjectHideFlags: 0

@@ -100,16 +100,18 @@ namespace KingdomRuler.Systems.ResourceHeader
         }
 
         /// <summary>
-        /// A trade resource the player just received flies to its own counter on the screen, which shows
+        /// A trade resource the player just received flies to its counter, which shows
         /// <see cref="ResourceHeaderPresenter.GetStock"/> and so grows together with the header's total.
         /// The counter shows the amount. Call it in the same frame the Ledger got it.
         /// </summary>
-        public void FlyTradeResource(TradeResourceType type, int amount, RectTransform from, IResourceCounter to)
+        /// <param name="to">The resource's own counter on the screen; the header's item when there is none.</param>
+        public void FlyTradeResource(TradeResourceType type, int amount, RectTransform from, IResourceCounter to = null)
         {
             if (amount <= 0) return;
 
             var icon = IconOr(_presenter.TradeResourceIcon(type), HeaderItem.TradeResources);
-            Play(_presenter.StartFlight(type, amount), icon, from, to, _presenter.GainText(amount));
+            Play(_presenter.StartFlight(type, amount), icon, from, to ?? FindItem(HeaderItem.TradeResources),
+                 _presenter.GainText(amount));
         }
 
         /// <summary>

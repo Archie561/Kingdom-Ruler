@@ -24,12 +24,8 @@ namespace KingdomRuler.Modules.Navigation
             public const string TabSelect = "sfx_nav_tab_select";
         }
 
-        /// <summary>The screen shown on launch.</summary>
-        /// <remarks>
-        /// Becomes <see cref="ScreenId.Kingdom"/>, the home screen per <c>GDD.md</c> §13, once that
-        /// screen exists; until then the app opens on a built one.
-        /// </remarks>
-        public const ScreenId DefaultScreen = ScreenId.Laws;
+        /// <summary>The screen shown on launch: the home screen (<c>GDD.md</c> §13).</summary>
+        public const ScreenId DefaultScreen = ScreenId.Kingdom;
 
         private readonly IAudioService  _audio;
         private readonly IHapticService _haptics;

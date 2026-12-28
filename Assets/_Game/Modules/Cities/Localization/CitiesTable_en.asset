@@ -1,0 +1,271 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: CitiesTable_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 53df3dc7d5879a543aeadcbf13ba5476, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1928364032
+    m_Localized: Green Valleys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2502983680
+    m_Localized: Millbrook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2502983681
+    m_Localized: Three water mills, one stream, and flour on every windowsill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2964357120
+    m_Localized: Appleford
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2964357121
+    m_Localized: In autumn the river itself smells of apples.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3429924864
+    m_Localized: Shepherd's Rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3429924865
+    m_Localized: More sheep than people, and everyone is happy with that.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3891298304
+    m_Localized: Clayhollow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3891298305
+    m_Localized: Every house is built of brick from its own garden.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4348477440
+    m_Localized: Beekeepers' Glade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4348477441
+    m_Localized: The bees do the work, the people do the bragging.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4809850880
+    m_Localized: Willow Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4809850881
+    m_Localized: A fair that was meant to last a week and never ended.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5275418624
+    m_Localized: Old Bridge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5275418625
+    m_Localized: The toll is one joke, and the guards have heard them all.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5757763584
+    m_Localized: Vineyard Hill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5757763585
+    m_Localized: The south slope makes the wine, the north slope makes the excuses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6219137024
+    m_Localized: Potters' Cross
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6219137025
+    m_Localized: Four roads meet here, and each one is lined with pots.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6672121856
+    m_Localized: Lakeside
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6672121857
+    m_Localized: Doctors send people here, and then come here themselves.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7129300992
+    m_Localized: Goldenfield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7129300993
+    m_Localized: Wheat to the horizon, and bread to match.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7590674432
+    m_Localized: Rosewall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7590674433
+    m_Localized: The walls have never been attacked. Nobody dares to hurt the roses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8060436480
+    m_Localized: Abbey Dale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8060436481
+    m_Localized: Quiet streets, loud bells and the best library in the valleys.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8551170048
+    m_Localized: King's Orchard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8551170049
+    m_Localized: Each king plants one tree. The gardeners remember every name.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9004154880
+    m_Localized: Sunspire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9004154881
+    m_Localized: Its golden tower is the first thing the morning touches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10178560000
+    m_Localized: Snowy Mountains
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10631544832
+    m_Localized: Woodcutters' Pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10631544833
+    m_Localized: The axes stop only for soup.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11092918272
+    m_Localized: Goat Ridge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11092918273
+    m_Localized: The streets are steep, and the goats give directions.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11537514496
+    m_Localized: Frostwell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11537514497
+    m_Localized: The water is so cold that people drink it in mittens.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12011470848
+    m_Localized: Lantern Camp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12011470849
+    m_Localized: A light in every window, so that no traveller is lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12481232896
+    m_Localized: Furriers' Rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12481232897
+    m_Localized: The warmest hats in the kingdom, and the coldest noses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12938412032
+    m_Localized: Ironvein
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12938412033
+    m_Localized: The mountain hums at night, and the miners hum back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13408174080
+    m_Localized: Hot Springs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13408174081
+    m_Localized: Snow on your head, warm water up to your chin.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13882130432
+    m_Localized: Pinegate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13882130433
+    m_Localized: Two giant pines have guarded the road since before the road.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14343503872
+    m_Localized: Cellar Rock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14343503873
+    m_Localized: A cheese ages here longer than most kings rule.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14809071616
+    m_Localized: Bell Pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14809071617
+    m_Localized: One bell for fog, two for snow, three for pie.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15245279232
+    m_Localized: Eagle's Crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15245279233
+    m_Localized: So high that the clouds knock before they come in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15710846976
+    m_Localized: Silverdeep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15715041280
+    m_Localized: Half of the city is underground, and it is the prettier half.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16168026112
+    m_Localized: Winter Palace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16168026113
+    m_Localized: A hundred fireplaces, and one very busy chimney sweep.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16646176768
+    m_Localized: Observatory Peak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16646176769
+    m_Localized: The scholars here know every star, but not what day it is.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17120133120
+    m_Localized: Dragonstair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17120133121
+    m_Localized: Nobody has seen the dragon. Somebody sweeps the stairs.
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

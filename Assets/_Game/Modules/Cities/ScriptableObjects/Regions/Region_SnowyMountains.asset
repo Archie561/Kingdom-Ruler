@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f51904793033751498e326325bcf8db6, type: 3}
+  m_Name: Region_SnowyMountains
+  m_EditorClassIdentifier: KingdomRuler.Modules.Cities::KingdomRuler.Modules.Cities.RegionDefinition
+  RegionId: region.snowy_mountains
+  Background: {fileID: 21300000, guid: cbb812b9d5fd37847b9890ea4656ef7f, type: 3}
+  SpotPositions:
+  - {x: 230, y: 410}
+  - {x: -270, y: 250}
+  - {x: 190, y: -20}
+  - {x: -240, y: -280}
+  - {x: 210, y: -450}
+  Cities:
+  - {fileID: 11400000, guid: 421e5d875e3f48f4c965aea44c1d009d, type: 2}
+  - {fileID: 11400000, guid: c7f7026742ecee84cb3659d209f38643, type: 2}
+  - {fileID: 11400000, guid: 9fa7b0a94f17905498dda30c1bbdf95f, type: 2}
+  - {fileID: 11400000, guid: c27a3a5fb5467ea4885cadee8bf6a6db, type: 2}
+  - {fileID: 11400000, guid: 7bc057b4ff1c74547bf2f44d0774cfe9, type: 2}
+  - {fileID: 11400000, guid: f86f1791076309645ae02ea904c086da, type: 2}
+  - {fileID: 11400000, guid: 75fdc93371332654fa2e8ea8a9bb78cc, type: 2}
+  - {fileID: 11400000, guid: 664aa15be43050545a2874e06ce5973d, type: 2}
+  - {fileID: 11400000, guid: b1b1e07837f0dcc4d940a06ef8e48128, type: 2}
+  - {fileID: 11400000, guid: c26ec5025783e624988d46d4b84874ae, type: 2}
+  - {fileID: 11400000, guid: b3729c817ecf8214a8520f2325987b25, type: 2}
+  - {fileID: 11400000, guid: cc0cda6c002fbfc4aa7b96924ffaf9fb, type: 2}
+  - {fileID: 11400000, guid: 1d2dd294d193d6e45974737767b2966b, type: 2}
+  - {fileID: 11400000, guid: bbfbc586103d8a046888ead572140b2f, type: 2}
+  - {fileID: 11400000, guid: 7e45bc27c24abab4098c03cc08d025c6, type: 2}

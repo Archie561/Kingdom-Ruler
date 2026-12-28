@@ -18,6 +18,8 @@ using KingdomRuler.Modules.Trade;
 using KingdomRuler.Modules.Trade.UI;
 using KingdomRuler.Modules.Economy;
 using KingdomRuler.Modules.Economy.UI;
+using KingdomRuler.Modules.Cities;
+using KingdomRuler.Modules.Cities.UI;
 
 namespace KingdomRuler.Core
 {
@@ -34,6 +36,7 @@ namespace KingdomRuler.Core
         [SerializeField] private LawsConfig    _lawsConfig;
         [SerializeField] private TradeConfig   _tradeConfig;
         [SerializeField] private EconomyConfig _economyConfig;
+        [SerializeField] private CitiesConfig  _citiesConfig;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -72,6 +75,11 @@ namespace KingdomRuler.Core
             builder.RegisterInstance(ResolveEconomyConfig());
             builder.Register<EconomyManager>(Lifetime.Singleton);
             builder.Register<EconomyPresenter>(Lifetime.Singleton);
+
+            // Cities module.
+            builder.RegisterInstance(ResolveCitiesConfig());
+            builder.Register<CitiesManager>(Lifetime.Singleton);
+            builder.Register<CitiesPresenter>(Lifetime.Singleton);
 
             // Services
             // Explicit factory: picks the persistentDataPath constructor over the test-only one.
@@ -126,6 +134,16 @@ namespace KingdomRuler.Core
                 "[GameBootstrapper] No EconomyConfig assigned — falling back to defaults, with no " +
                 "businesses. Assign the asset on the Bootstrap scene's GameBootstrapper.", this);
             return ScriptableObject.CreateInstance<EconomyConfig>();
+        }
+
+        private CitiesConfig ResolveCitiesConfig()
+        {
+            if (_citiesConfig != null) return _citiesConfig;
+
+            Debug.LogWarning(
+                "[GameBootstrapper] No CitiesConfig assigned — falling back to defaults, with no regions. " +
+                "Assign the asset on the Bootstrap scene's GameBootstrapper.", this);
+            return ScriptableObject.CreateInstance<CitiesConfig>();
         }
 
         private TradeResourceRegistry ResolveTradeResourceRegistry()

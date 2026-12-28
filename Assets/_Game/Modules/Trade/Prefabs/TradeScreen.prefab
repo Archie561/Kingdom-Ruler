@@ -81,7 +81,7 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1080, y: 1920}
-  m_ScreenMatchMode: 0
+  m_ScreenMatchMode: 1
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
@@ -1957,6 +1957,7 @@ GameObject:
   - component: {fileID: 7478773898776465631}
   - component: {fileID: 2566016569326272776}
   - component: {fileID: 6781821716941075423}
+  - component: {fileID: 4950998720678390646}
   m_Layer: 0
   m_Name: ResourceGrid
   m_TagString: Untagged
@@ -2043,8 +2044,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GridLayoutGroup
   m_Padding:
-    m_Left: 0
-    m_Right: 0
+    m_Left: 10
+    m_Right: 10
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 1
@@ -2054,6 +2055,19 @@ MonoBehaviour:
   m_Spacing: {x: 12, y: 12}
   m_Constraint: 2
   m_ConstraintCount: 2
+--- !u!114 &4950998720678390646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4068547597250747145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eaa886ec83c718409e46409b4651279, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: KingdomRuler.Shared::KingdomRuler.Shared.UI.GridColumnFitter
+  _columns: 3
 --- !u!1 &4618771185175005433
 GameObject:
   m_ObjectHideFlags: 0

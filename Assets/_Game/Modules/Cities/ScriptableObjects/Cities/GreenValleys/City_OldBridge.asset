@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 456c33e48dbccae4ba3b3e471421cb0a, type: 3}
+  m_Name: City_OldBridge
+  m_EditorClassIdentifier: KingdomRuler.Modules.Cities::KingdomRuler.Modules.Cities.CityDefinition
+  CityId: city.old_bridge
+  Tier: 2
+  Illustration: {fileID: 21300000, guid: 95769e72d5a6c8b47b577884dca0fd26, type: 3}
+  MapIcon: {fileID: 21300000, guid: c0f2fd2df9011ef4fa6dc69d8a82d659, type: 3}
+  Population: 830
+  Xp: 100
+  Cost:
+    _gold: 110000
+    _tradeResources:
+    - Type: 0
+      Units: 175
+    - Type: 2
+      Units: 175
+    _levels:
+    - Type: 2
+      Level: 5
