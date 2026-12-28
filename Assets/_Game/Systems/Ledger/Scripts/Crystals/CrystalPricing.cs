@@ -28,9 +28,16 @@ namespace KingdomRuler.Systems.Ledger
         public const double TradeResourcesBase  = 5;
         public const double TradeResourcesPower = 0.4;
 
-        /// <summary>Crystals for one hour of the player's income.</summary>
+        /// <summary>Crystals for one hour of the lowest income, <see cref="MinGoldPerHour"/>.</summary>
         public const double GoldBase  = 2;
         public const double GoldPower = 0.7;
+
+        /// <summary>
+        /// How much dearer an hour gets as the income grows. Bought gold buys businesses, which raise the income
+        /// and shorten the next wait. At one price for every hour, crystals would go several times further in
+        /// Economy than in Laws or Trade.
+        /// </summary>
+        public const double GoldIncomePower = 0.25;
 
         /// <summary>
         /// The lowest income gold is priced by: one unit of the cheapest business, which
@@ -44,12 +51,17 @@ namespace KingdomRuler.Systems.Ledger
         public static int TradeResources(int units) => (int)Price(TradeResourcesBase, units / 100.0, TradeResourcesPower);
 
         /// <summary>
-        /// Gold is priced by the hours it takes to earn, not by its amount: business prices grow 400,000
-        /// times over the game, which no curve by amount can follow.
+        /// Gold is priced by the hours it takes to earn, not by its amount: priced by amount, a small shortage
+        /// late in the game would cost a fortune. An hour costs more at a higher income, but the same gold still
+        /// gets cheaper as the income grows.
         /// </summary>
         /// <returns>A <c>long</c>: a large amount at a low income can cost more crystals than an <c>int</c> holds.</returns>
-        public static long Gold(long gold, long goldPerHour) =>
-            Price(GoldBase, (double)gold / Math.Max(goldPerHour, MinGoldPerHour), GoldPower);
+        public static long Gold(long gold, long goldPerHour)
+        {
+            double income   = Math.Max(goldPerHour, MinGoldPerHour);
+            double hourBase = GoldBase * Math.Pow(income / MinGoldPerHour, GoldIncomePower);
+            return Price(hourBase, gold / income, GoldPower);
+        }
 
         private static long Price(double basePrice, double amount, double power)
         {

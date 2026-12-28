@@ -410,8 +410,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
         /// <summary>The examples of <c>docs/plans/crystal-prices-plan.md</c> §2: the first unit of the next business, with no gold.</summary>
         [TestCase(100L,       35L,      1,  1_500L,      28L)]   // a tavern, owning a bakery
-        [TestCase(20_000L,    3_000L,   10, 250_000L,    9L)]    // a market, owning ten tailors
-        [TestCase(3_000_000L, 200_000L, 10, 40_000_000L, 17L)]   // a bank, owning ten jewellers
+        [TestCase(20_000L,    3_000L,   10, 250_000L,    48L)]   // a market, owning ten tailors
+        [TestCase(3_000_000L, 200_000L, 10, 40_000_000L, 252L)]  // a bank, owning ten jewellers
         public void CrystalTopUpCost_IsPricedByTheIncomeOfTheUnitsOwned(long ownedPrice, long perHour, int owned, long price, long crystals)
         {
             var manager = new EconomyManager(_ledger, _clock,
@@ -419,11 +419,11 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             var dto = new EconomyStateDto();
             dto.Businesses["business.owned"] = new BusinessStateDto { UnitsOwned = owned };
             manager.LoadFromDto(dto);
-            _ledger.AddCrystals(100);
+            _ledger.AddCrystals(1_000);
 
             Assert.AreEqual(crystals, manager.CrystalTopUpCost("business.next"));
             Assert.IsTrue(manager.TryBuyWithCrystalTopUp("business.next"));
-            Assert.AreEqual(100 - crystals, _ledger.Crystals);
+            Assert.AreEqual(1_000 - crystals, _ledger.Crystals);
         }
 
         [Test]
@@ -437,7 +437,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             long after = _manager.CrystalTopUpCost(Tavern);
 
             Assert.AreEqual(28, before);
-            Assert.AreEqual(4, after);
+            Assert.AreEqual(8, after);
             Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Tavern));
             Assert.AreEqual(100 - after, _ledger.Crystals);
         }

@@ -1,7 +1,7 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1) and crystal
-prices (stage 2) are built. Next: the device build check, then stage 3, Cities.
+prices (stage 2) are built. Next: stage 3, Cities. The device build check is on hold.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each
@@ -18,7 +18,7 @@ progress line.
 | 6 | Audio, haptics and Settings | systems | sound assets |
 | 7 | Shop | new module | 1, 4 for boosters |
 | 8 | Content, balance and release | — | all |
-| — | Device build check | verification | a phone; before stage 3 |
+| — | Device build check | verification | a phone; on hold |
 
 ## 1. Resource header ✔
 
@@ -95,10 +95,7 @@ Real sound, music and vibration behind the existing stubs, and the settings pane
 Crystal packs through the existing mock, rewarded ads, bundles and boosters.
 
 - Touches `IPurchasingService`, so every step needs explicit approval (`CLAUDE.md` §2).
-- **To settle:**
-  - what is sold, and which timers an ad can finish;
-  - the price of gold in crystals. Crystals go about 8 times further in Economy than in Laws, and further still
-    than in Trade (`docs/plans/crystal-prices-plan.md` §6).
+- **To settle:** what is sold, and which timers an ad can finish.
 
 ## 8. Content, balance and release
 

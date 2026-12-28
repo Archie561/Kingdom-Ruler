@@ -290,7 +290,8 @@ bundle would cost a different number of crystals than the same units one by one.
 count: do not add a ×10 without a rule for its crystal price.
 
 **The crystal price of the missing gold is the Ledger's** (`KingdomLedger.CrystalPriceOfGold`, GDD §12): hours of
-the player's income, counted as at least one bakery's, so the module has no crystal number of its own. Every
+the player's income, counted as at least one bakery's, and an hour costs more as the income grows. So the module has
+no crystal number of its own. Every
 purchase raises the income, so the price of the same shortfall falls after each one. That is why the open
 confirmation re-reads it.
 
@@ -447,7 +448,7 @@ real `EventSystem` raycast, verified:
   nothing; Confirm charges exactly that, buys the unit and closes only the confirmation; short of
   crystals the notice shows and Confirm is inactive and does nothing; a tap outside closes only the
   confirmation, a second tap closes the panel;
-- the top-up early (28 crystals for a tavern owning one bakery) and late (17 for
+- the top-up early (28 crystals for a tavern owning one bakery) and late (252 for
   a bank owning ten jewellers), in both languages; the price follows the income while the confirmation is open,
   and the price shown last is the one charged;
 - with 300 bakeries, "Maximum owned" stands in place of the Buy button;
@@ -474,7 +475,6 @@ that frame falls through to whatever is beneath. Wait a frame between opening a 
 | "0 / 0" on an unowned business | A business with no units shows its empty storage as "0 / 0". Hiding the bar and its text until the first unit would read better. **Deliberately not changed yet.** |
 | Disabled Collect looks enabled | In the panel, Collect is inactive while the storage is empty, but the default tint barely dims it. Greybox styling; the art pass replaces it. **Deliberately not changed yet.** |
 | No business artwork | Everything is wired; the six `BusinessDefinition`s have no sprite, so every slot is hidden. |
-| Crystals go furthest in Economy | Every business can be owned in a new game for about 175 crystals, because each unit bought makes the next one cheaper. The same stage costs about 1,470 in Laws and 3,300 in Trade. It follows from pricing gold by income (§6.3). To be decided with the Shop, when crystals get a real value (`docs/plans/roadmap.md` §7). |
 | Ukrainian plurals | Entries are plain `{0}` formats, not Smart Strings; the Economy lines are worded to avoid a number before a plural noun. |
 | SFX ids are strings in `EconomyPresenter` | Blocked on the audio system; `StubAudioService` logs them. |
 | Prefabs are greybox | Functional and re-styleable; no pixel art yet. |
