@@ -208,7 +208,10 @@ namespace KingdomRuler.Modules.Cities
         /// to be upgraded first, and crystals do not change that (GDD §9).
         /// </summary>
         public bool FitsWarehouse(CityDefinition city, TradeResourceType type) =>
-            city.Cost.UnitsOf(type) <= _ledger.GetTradeResource(type).Capacity;
+            city.Cost.UnitsOf(type) <= WarehouseCapacity(type);
+
+        /// <summary>How many units of a resource its warehouse holds at most.</summary>
+        public int WarehouseCapacity(TradeResourceType type) => _ledger.GetTradeResource(type).Capacity;
 
         /// <summary>Crystals for exactly the units a city still lacks; 0 when none is missing.</summary>
         public long MissingUnitsPrice(CityDefinition city, TradeResourceType type) =>

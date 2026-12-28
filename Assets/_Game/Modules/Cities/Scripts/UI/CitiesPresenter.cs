@@ -8,6 +8,7 @@ using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
+using KingdomRuler.Systems.Popups.Confirm;
 
 namespace KingdomRuler.Modules.Cities.UI
 {
@@ -29,6 +30,7 @@ namespace KingdomRuler.Modules.Cities.UI
         {
             public const string RegionChange = "sfx_cities_region_change";
             public const string Build        = "sfx_cities_build";
+            public const string BuyMissing   = "sfx_cities_buy_missing";
             public const string Refused      = "sfx_cities_refused";
         }
 
@@ -143,12 +145,80 @@ namespace KingdomRuler.Modules.Cities.UI
             while (list.IsOpen)
             {
                 int? city = await list.WaitForChoice();
-                if (!city.HasValue) continue;
-
-                // Re-read while open: warehouses go on filling, so what is missing shrinks.
-                var choice = await _popups.Create<CityPopup>().Ask(() => GetCity(city.Value));
-                if (choice == CityPopupChoice.Build && Build(spot, city.Value)) list.Close();
+                if (city.HasValue && await OfferCity(spot, city.Value)) list.Close();
             }
+        }
+
+        /// <summary>
+        /// The window stays open while the player buys what is missing, until they build the city or tap outside. True
+        /// when it was built.
+        /// </summary>
+        private async UniTask<bool> OfferCity(int spot, int city)
+        {
+            // Re-read while open: warehouses go on filling, so what is missing shrinks.
+            var window = _popups.Create<CityPopup>();
+            window.Show(() => GetCity(city));
+
+            while (window.IsOpen)
+            {
+                CityPopupChoice? choice = await window.WaitForChoice();
+                if (!choice.HasValue) continue;
+
+                if (choice.Value.Buy is { } item)
+                {
+                    if (await ConfirmPurchase(city, item)) window.PlayBought(item, BuyMissing(city, item));
+                }
+                else if (Build(spot, city))
+                {
+                    window.Close();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private async UniTask<bool> ConfirmPurchase(int city, CostItem item)
+        {
+            var definition = ShownRegion.Cities[city];
+            var choice = await _popups.Create<ConfirmPopup>().Ask(
+                () => new ConfirmPopupData(Resolve(CitiesUIText.BuyTitle), DescribePurchase(definition, item),
+                                           canConfirm: CanBuyMissing(definition, item)),
+                closeWhen: () => PriceOfMissing(definition, item) == 0);   // the warehouse filled up meanwhile
+
+            return choice == ConfirmPopupChoice.Confirm;
+        }
+
+        /// <summary>Buy the whole missing part of one line of a city's cost, at the price it has now.</summary>
+        /// <returns>The gold, units or levels received; 0 when refused.</returns>
+        public long BuyMissing(int city, CostItem item)
+        {
+            var definition = ShownRegion.Cities[city];
+
+            long received;
+            if (item.TradeResource is { } resource)
+            {
+                received = _manager.TryBuyMissingUnits(definition, resource);
+            }
+            else if (item.Characteristic is { } characteristic)
+            {
+                int before = _manager.LevelOf(characteristic);
+                _manager.TryBuyMissingLevels(definition, characteristic);
+                received = _manager.LevelOf(characteristic) - before;
+            }
+            else
+            {
+                received = _manager.TryBuyMissingGold(definition);
+            }
+
+            if (received == 0)
+            {
+                _audio.PlaySfx(Sfx.Refused);
+                return 0;
+            }
+
+            _audio.PlaySfx(Sfx.BuyMissing);
+            _haptics.TriggerLight();
+            return received;
         }
 
         /// <summary>Build a city of the region on screen, by its place in the list. False when it was refused.</summary>
@@ -236,24 +306,32 @@ namespace KingdomRuler.Modules.Cities.UI
             var missing = _manager.MissingFor(city);
             var lines   = new List<RequirementViewData>
             {
-                new(new CostLineViewData(null, Resolve(CitiesUIText.CostGold, Amount(city.Cost.Gold))), MissingText(missing.Gold))
+                new(CostItem.Gold, new CostLineViewData(null, Resolve(CitiesUIText.CostGold, Amount(city.Cost.Gold))),
+                    MissingText(missing.Gold), PriceText(city, CostItem.Gold))
             };
 
             foreach (var line in city.Cost.TradeResources)
             {
-                string name = _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(line.Type));
+                var item = new CostItem(line.Type);
                 lines.Add(new RequirementViewData(
+                    item,
                     new CostLineViewData(_tradeResources.IconFor(line.Type),
-                                         Resolve(CitiesUIText.CostUnits, name, Amount(line.Units))),
-                    MissingText(missing.UnitsOf(line.Type))));
+                                         Resolve(CitiesUIText.CostUnits, NameOf(line.Type), Amount(line.Units))),
+                    _manager.FitsWarehouse(city, line.Type)
+                        ? MissingText(missing.UnitsOf(line.Type))
+                        : Resolve(CitiesUIText.WarehouseTooSmall, InFull(_manager.WarehouseCapacity(line.Type))),
+                    PriceText(city, item)));
             }
 
             foreach (var line in city.Cost.Levels)
             {
-                string name = _localization.Resolve(CharacteristicDefinition.StringTable, _characteristics.NameKeyFor(line.Type));
+                var item = new CostItem(line.Type);
                 lines.Add(new RequirementViewData(
-                    new CostLineViewData(_characteristics.IconFor(line.Type), Resolve(CitiesUIText.CostLevel, name, line.Level)),
-                    missing.LevelOf(line.Type) > 0 ? Resolve(CitiesUIText.CurrentLevel, _manager.LevelOf(line.Type)) : null));
+                    item,
+                    new CostLineViewData(_characteristics.IconFor(line.Type),
+                                         Resolve(CitiesUIText.CostLevel, NameOf(line.Type), line.Level)),
+                    missing.LevelOf(line.Type) > 0 ? Resolve(CitiesUIText.CurrentLevel, _manager.LevelOf(line.Type)) : null,
+                    PriceText(city, item)));
             }
 
             return lines;
@@ -261,9 +339,57 @@ namespace KingdomRuler.Modules.Cities.UI
 
         private string MissingText(long amount) => amount > 0 ? Resolve(CitiesUIText.Missing, Amount(amount)) : null;
 
+        // ── Private: buying what is missing ───────────────────────────────────────
+
+        private long PriceOfMissing(CityDefinition city, CostItem item) =>
+            item.TradeResource is { } resource        ? _manager.MissingUnitsPrice(city, resource)
+            : item.Characteristic is { } characteristic ? _manager.MissingLevelsPrice(city, characteristic)
+            :                                             _manager.MissingGoldPrice(city);
+
+        private bool CanBuyMissing(CityDefinition city, CostItem item) =>
+            item.TradeResource is { } resource        ? _manager.CanBuyMissingUnits(city, resource)
+            : item.Characteristic is { } characteristic ? _manager.CanBuyMissingLevels(city, characteristic)
+            :                                             _manager.CanBuyMissingGold(city);
+
+        /// <summary>Null when there is nothing to buy, or when the warehouse could not hold it.</summary>
+        private string PriceText(CityDefinition city, CostItem item)
+        {
+            if (item.TradeResource is { } resource && !_manager.FitsWarehouse(city, resource)) return null;
+
+            long price = PriceOfMissing(city, item);
+            return price > 0 ? InFull(price) : null;
+        }
+
+        /// <summary>Every number in full: this is what the player agrees to.</summary>
+        private string DescribePurchase(CityDefinition city, CostItem item)
+        {
+            string price   = InFull(PriceOfMissing(city, item));
+            var    missing = _manager.MissingFor(city);
+
+            string offer =
+                item.TradeResource is { } resource
+                    ? Resolve(CitiesUIText.BuyUnits, InFull(missing.UnitsOf(resource)), NameOf(resource), price)
+                : item.Characteristic is { } characteristic
+                    ? Resolve(CitiesUIText.BuyLevels, NameOf(characteristic), city.Cost.LevelOf(characteristic), price)
+                    : Resolve(CitiesUIText.BuyGold, InFull(missing.Gold), price);
+
+            return CanBuyMissing(city, item) ? offer : offer + "\n" + Resolve(CitiesUIText.NotEnoughCrystals);
+        }
+
+        // ── Private: texts ────────────────────────────────────────────────────────
+
+        /// <summary>Every digit, grouped: "12,345".</summary>
+        private static string InFull(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
         private string XpText(CityDefinition city) => Resolve(CitiesUIText.CityXp, Amount(city.Xp));
 
         private string NameOf(CityDefinition city) => _localization.Resolve(CityDefinition.StringTable, city.NameKey);
+
+        private string NameOf(TradeResourceType type) =>
+            _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(type));
+
+        private string NameOf(CharacteristicType type) =>
+            _localization.Resolve(CharacteristicDefinition.StringTable, _characteristics.NameKeyFor(type));
 
         private string NameOf(RegionDefinition region) => _localization.Resolve(CityDefinition.StringTable, region.NameKey);
 

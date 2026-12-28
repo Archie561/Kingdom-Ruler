@@ -23,7 +23,7 @@ A View is given `ResourceHeaderView` in its `Construct` and calls it **in the sa
 // Gold or crystals, to the header's item. showAmount: false when the source already shows "+N".
 _header.Fly(HeaderItem.Gold, _presenter.Collect(id), row.CollectButton, showAmount: false);
 
-// A trade resource, to its own counter on the screen.
+// A trade resource, to its own counter on the screen. Without one: the header's own item.
 _header.FlyTradeResource(type, received.Units, row.ReceiveLine(i), tile);
 
 // Characteristic points, to and from their dial. Without a dial: the header's own item.
@@ -44,6 +44,7 @@ _header.DropCharacteristic(type, lost, dial);
 | Economy | the header's gold | the Collect button, on the row or in the panel |
 | Trade | the resource's warehouse tile | its line on the accepted offer |
 | Laws | the characteristic's dial | the card |
+| Kingdom | the header's gold and trade resources | the price button in the city window |
 
 ---
 

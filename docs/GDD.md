@@ -373,7 +373,7 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   opens after **Build**. Each line of the cost shows a check mark or how much is missing (for a characteristic, the
   level the player has now). Build is off while anything is missing. Closing the window leads back to the list.
 - **Anything missing can be bought with crystals**: gold, trade resources and characteristic
-  levels.
+  levels. Each missing line of the cost in the city's window has a button with its price.
   - **The same thing costs the same everywhere.** Gold costs what it costs in Economy (§8), and a
     characteristic level what the Laws buy-up charges (§6). All three prices follow the rules in §12.
   - **One type at a time**, each with its own price, so it is always clear what the crystals pay for. Every
@@ -382,7 +382,7 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
     Stopping halfway loses nothing: whatever was bought stays the player's.
   - **Never more of a trade resource than its warehouse holds.** A city that asks for more waits until the
     player upgrades that warehouse, and crystals do not change that (the same rule as for warehouse
-    pairs, §7).
+    pairs, §7). Its line then says how much the warehouse holds, and has no price.
   - Each is a crystal purchase, so each is confirmed, and with too few crystals Confirm stays
     inactive.
 - On confirm, the chosen city's icon appears on the spot, with the build animation, sound and

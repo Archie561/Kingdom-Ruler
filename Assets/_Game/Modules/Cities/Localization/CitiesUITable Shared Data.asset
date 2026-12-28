@@ -67,6 +67,30 @@ MonoBehaviour:
     m_Key: ui.city.build
     m_Metadata:
       m_Items: []
+  - m_Id: 25102996504576
+    m_Key: ui.cost.warehouse_too_small
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528000
+    m_Key: ui.buy.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528001
+    m_Key: ui.buy.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528002
+    m_Key: ui.buy.units
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528003
+    m_Key: ui.buy.levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528004
+    m_Key: ui.not_enough_crystals
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

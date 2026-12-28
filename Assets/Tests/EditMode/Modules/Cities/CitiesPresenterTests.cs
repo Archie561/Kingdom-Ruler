@@ -347,6 +347,73 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.AreNotEqual(before, _presenter.GetCity(0));
         }
 
+        // ── Buying what is missing ────────────────────────────────────────────────
+
+        [Test]
+        public void EachMissingLine_HasItsOwnPrice_AndAMetOneHasNone()
+        {
+            AskForEverything(_mill);
+            _ledger.AddGold(100);
+
+            var lines = _presenter.GetCity(0).Requirements;
+
+            Assert.IsNull(lines[0].PriceText, "The gold is there.");
+            Assert.AreEqual(Price(_manager.MissingUnitsPrice(_mill, TradeResourceType.Wood)), lines[1].PriceText);
+            Assert.AreEqual(Price(_manager.MissingLevelsPrice(_mill, CharacteristicType.Medicine)), lines[2].PriceText);
+        }
+
+        /// <summary>Crystals never buy more than a warehouse holds, so there is no price, only the reason.</summary>
+        [Test]
+        public void AWarehouseThatIsTooSmall_SaysSo_AndHasNoPrice()
+        {
+            int capacity = _manager.WarehouseCapacity(TradeResourceType.Wood);
+            _mill.Cost = new ResourceCost(1, new[] { new TradeResourceUnits(TradeResourceType.Wood, capacity + 1) });
+
+            var wood = _presenter.GetCity(0).Requirements[1];
+
+            Assert.AreEqual(Text(CitiesUIText.WarehouseTooSmall) + "(" + capacity + ")", wood.MissingText);
+            Assert.IsNull(wood.PriceText);
+            Assert.IsFalse(wood.IsMet);
+
+            _ledger.AddCrystals(1_000_000);
+            Assert.AreEqual(0, _presenter.BuyMissing(0, new CostItem(TradeResourceType.Wood)));
+            Assert.AreEqual(1_000_000, _ledger.Crystals);
+        }
+
+        [Test]
+        public void BuyingEveryMissingLine_MakesTheCityBuildable_ForThePricesShown()
+        {
+            AskForEverything(_mill);
+            _ledger.AddCrystals(100_000);
+            var items = _presenter.GetCity(0).Requirements.Select(r => r.Item).ToList();
+            var received = new List<long>();
+
+            foreach (var item in items)
+            {
+                string shown  = _presenter.GetCity(0).Requirements.Single(r => r.Item.Equals(item)).PriceText;
+                long   before = _ledger.Crystals;
+                received.Add(_presenter.BuyMissing(0, item));
+                Assert.AreEqual(shown, Price(before - _ledger.Crystals));
+            }
+
+            CollectionAssert.AreEqual(new long[] { 100, 30 - WoodAtNewGame, 1 }, received, "Gold, units and levels.");
+            Assert.IsTrue(_presenter.GetCity(0).CanBuild);
+            CollectionAssert.AreEqual(Enumerable.Repeat("sfx_cities_buy_missing", 3), _audio.PlayedSfxIds);
+            Assert.AreEqual(3, _haptics.LightTriggerCount);
+        }
+
+        [Test]
+        public void WithTooFewCrystals_NothingIsBought()
+        {
+            AskForEverything(_mill);
+
+            Assert.AreEqual(0, _presenter.BuyMissing(0, CostItem.Gold));
+
+            Assert.AreEqual(0, _ledger.Gold);
+            CollectionAssert.AreEqual(new[] { "sfx_cities_refused" }, _audio.PlayedSfxIds);
+            Assert.AreEqual(0, _haptics.LightTriggerCount);
+        }
+
         // ── Building ──────────────────────────────────────────────────────────────
 
         [Test]
@@ -478,6 +545,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _presenter = new CitiesPresenter(_manager, _audio, _haptics, _localization, Asset<CharacteristicRegistry>(),
                                              Asset<TradeResourceRegistry>(), _popups);
         }
+
+        private static string Price(long crystals) => crystals.ToString("N0");
+
+        private static int WoodAtNewGame => new KingdomLedger(new EventBus()).GetTradeResource(TradeResourceType.Wood).Amount;
 
         private int WoodAtStart => _ledger.GetTradeResource(TradeResourceType.Wood).Amount;
 

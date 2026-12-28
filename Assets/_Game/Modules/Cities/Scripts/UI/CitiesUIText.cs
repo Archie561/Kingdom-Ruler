@@ -45,11 +45,34 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>Beside a level that is not reached yet. {0} = the level the player has.</summary>
         public const string CurrentLevel = "ui.cost.current_level";
 
+        /// <summary>
+        /// Instead of what is missing, when crystals cannot help: the warehouse has to be upgraded first. {0} = the units
+        /// it holds.
+        /// </summary>
+        public const string WarehouseTooSmall = "ui.cost.warehouse_too_small";
+
+        // ── Buying what is missing ────────────────────────────────────────────────
+
+        public const string BuyTitle = "ui.buy.title";
+
+        /// <summary>{0} = gold, {1} = crystals.</summary>
+        public const string BuyGold = "ui.buy.gold";
+
+        /// <summary>{0} = units, {1} = a trade resource, {2} = crystals.</summary>
+        public const string BuyUnits = "ui.buy.units";
+
+        /// <summary>{0} = a characteristic, {1} = the level reached, {2} = crystals.</summary>
+        public const string BuyLevels = "ui.buy.levels";
+
+        /// <summary>Added to a confirmation the player cannot afford; Confirm is inactive.</summary>
+        public const string NotEnoughCrystals = "ui.not_enough_crystals";
+
         /// <summary>Every key above, for <c>CitiesContentTests</c>. A new code-resolved key goes here too.</summary>
         public static readonly string[] AllKeys =
         {
             NextRegion, PerfectGoal, Perfect, Locked,
-            CityXp, CostGold, CostUnits, CostLevel, Missing, CurrentLevel
+            CityXp, CostGold, CostUnits, CostLevel, Missing, CurrentLevel, WarehouseTooSmall,
+            BuyTitle, BuyGold, BuyUnits, BuyLevels, NotEnoughCrystals
         };
     }
 }

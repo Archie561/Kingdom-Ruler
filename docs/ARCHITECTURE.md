@@ -1003,7 +1003,8 @@ at 220, so a tab switch or a closing popup cannot cut a flight.
 **A more detailed counter on the screen implements `IResourceCounter`**, and the resource flies to it instead of
 the header's item: `FlyTradeResource(type, amount, from, to)` flies to a warehouse tile. The tile reads its
 stock from `ResourceHeaderPresenter.GetStock`, and the header's total is the sum of the same six numbers, so
-the two always move together. Anything that decides something, such as a price or a popup, reads the Ledger.
+the two always move together. Without such a counter, as on the Kingdom screen, the resource flies to the header's
+item. Anything that decides something, such as a price or a popup, reads the Ledger.
 
 **Characteristics work the same way**, through `FlyCharacteristic` and `DropCharacteristic` with the points really
 gained or lost. Without a counter of its own on the screen, the effect plays on the header's item. A dial reads

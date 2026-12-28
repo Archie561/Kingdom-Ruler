@@ -70,6 +70,30 @@ MonoBehaviour:
     m_Localized: Build
     m_Metadata:
       m_Items: []
+  - m_Id: 25102996504576
+    m_Localized: The warehouse holds only {0}. Upgrade it first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528000
+    m_Localized: Buy what is missing?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528001
+    m_Localized: Get {0} gold for crystals ({1})?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528002
+    m_Localized: Get {0} {1} for crystals ({2})?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528003
+    m_Localized: Raise {0} to level {1} for crystals ({2})?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25103126528004
+    m_Localized: Not enough crystals.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

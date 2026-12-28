@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–8 of 12 done. Next: step 9.
+**Progress:** steps 1–9 of 12 done. Next: step 10.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -388,8 +388,40 @@ animation, sound and a haptic, and the numbers on the screen rise.
 > The largest window in four shapes and the smallest on a 16:9 phone, in English on the tablet and in Ukrainian on the
 > others. The five cities were in the save file afterwards.
 
-### Step 9 — Buying what is missing
+### Step 9 — Buying what is missing ✔
 A button on each missing line, with a confirmation. Too small warehouses say so instead.
+
+> **Done 2026-12-28.** 890 EditMode tests pass (886 + 4 new).
+>
+> **What was built**
+> - **A price button on each missing line** of the city window (`RequirementView`). What is missing moved under the line's
+>   name to make room for it.
+> - **`CitiesPresenter.OfferCity`**: the window stays open while the player buys line by line, then builds.
+>   `BuyMissing` buys one line and says how much really came.
+> - **`CostItem`** names a line of a cost: the gold, one trade resource or one characteristic. The window's choice is either
+>   Build or such a line.
+> - **`ResourceHeaderView.FlyTradeResource`** flies to the header's own item when the screen has no counter for it.
+> - Six new texts in both languages, and `CitiesManager.WarehouseCapacity`.
+>
+> **How it behaves**
+> - A price opens a confirmation with the exact amount and price, both in full. With too few crystals it says so, and
+>   Confirm is off. The button itself always works, so the player can see the price against their balance.
+> - The price is read again on Confirm. If the warehouse fills up while the question is open, the question closes itself.
+> - Gold and trade resources fly from the button to the header. Levels do not (§3); the header counts them at once.
+> - A line whose warehouse is too small says "The warehouse holds only 100. Upgrade it first." and has no price. That is
+>   a little more than §3 planned: it also tells the player what to do.
+>
+> **What turned out differently:** the confirmations read "Get 199 gold for crystals (3)?" and not "Spend 3 crystals…".
+> Prices are often small here, and in Ukrainian the word for crystals changes with the number.
+>
+> **For step 11:** trade resources are very cheap in crystals next to gold. For Sunspire, 416 Stone cost 9 crystals and
+> 800,000 gold cost 784.
+>
+> **Checked in Play mode** from Bootstrap, with real touches: all three kinds of purchase for the first city and then Build,
+> each charged exactly the price shown; cancelling; both flights, with the header ending on the right number; a warehouse
+> that is too small; too few crystals. The largest window in the four other shapes of `CLAUDE.md` §8, each with a
+> confirmation, in English on the tablet and in Ukrainian on the others. **Not checked on screen:** a question that closes
+> by itself because the warehouse filled up.
 
 ### Step 10 — Living cities
 A tap on a built city opens its window with Demolish. The moments of unlocking a region, reaching 100% and gaining a
