@@ -1110,7 +1110,8 @@ would no longer line up. `ScreenShapeTests` checks all of them, in the prefabs a
 - **A `GridLayoutGroup` has cells of a fixed size** and would stay a narrow block in the middle. `GridColumnFitter`
   (`Shared/UI`) makes its columns share the width, as on Trade's warehouse tiles.
 - **Full-screen art is at least 1680 × 2400 units.** `RegionView` is the worked example: the art is centred, never
-  shrunk, and grows only on a screen larger than itself, together with everything placed on it.
+  shrunk, and grows only on a screen larger than itself, together with everything placed on it. `MapView` stacks such
+  pictures by their own height, not the screen's, so two regions never overlap or leave a gap during a swipe.
 
 ## 5. Save system
 

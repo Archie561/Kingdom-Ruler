@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–5 of 12 done. Next: step 6.
+**Progress:** steps 1–6 of 12 done. Next: step 7.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -253,7 +253,7 @@ total population. The tab becomes live and the game opens on it. **Before this s
 > - The Kingdom tab is live and **the game opens on Kingdom** instead of Laws.
 >
 > **How it behaves**
-> - The screen shows the furthest region unlocked. Until step 6 there is no way to look at another one.
+> - The screen opens on the furthest region unlocked. Step 6 added the swipes to the others.
 > - It is redrawn only when something changes. Nothing on it moves by itself, so it costs nothing while idle.
 > - The art is 1080 × 2400 units and centred. A shorter screen crops the top and bottom; on a taller one the art and its
 >   spots grow together, so a city never leaves its clearing.
@@ -277,8 +277,51 @@ user on 2026-12-28: the whole interface gets smaller there instead of being cut 
 >
 > **Checked in Play mode in all five shapes**: every screen, the characteristics and warehouse popups with their
 > buttons, all four tooltips, and gold flying to the header.
-### Step 6 — Moving around the map
+
+### Step 6 — Moving around the map ✔
 The swipe between regions with snapping, and the fog over locked ones with what unlocks them.
+
+> **Done 2026-12-28.** 875 EditMode tests pass (867 + 8 new).
+>
+> **What was built**
+> - **`MapView`** is the swipe: it follows the finger, decides whether the region changes, and animates the rest of the
+>   way. It uses two `RegionView`s for any number of regions, the one shown and the neighbour the drag uncovers, and they
+>   change places after a swipe.
+> - **`CitiesPresenter`** remembers which region is shown and describes it and its two neighbours (`GetRegion`, `Move`).
+> - **A locked region** has fog over its picture and no plus signs. The plate shows its name, a lock and "Reach 50%
+>   population in Green Valleys", without the percentage and the bar.
+> - **`RegionDotsView`** is the column of dots at the right edge. The dots only show the position; they are not buttons.
+> - Placeholder pictures for the dots and the lock, and one new text in both languages. The Ukrainian one puts the
+>   region's name in quotes after "в регіоні", so no name needs a case ending.
+>
+> **How it behaves**
+> - A drag of a fifth of the screen's height changes the region however slow it is. A shorter one does it when it is a
+>   quick flick. Anything less springs back. The numbers are on the `MapView` in the Kingdom screen's prefab.
+> - The region changes the moment the finger lets go: the plate, the dots and the sound do not wait for the map.
+> - At both ends the map follows 15% of the drag and springs back.
+> - The next swipe can start while the map is still arriving. A second finger is ignored.
+> - Leaving the tab in the middle of a swipe ends it: the player comes back to a region at rest.
+> - At rest the second region is switched off and nothing is animated, so an idle map still costs nothing.
+>
+> **What turned out differently**
+> - **Regions are a picture's height apart, not a screen's.** The art is 2400 units high and most screens are lower, so
+>   regions one screen apart would overlap. On a short screen a swipe therefore passes the part of the art that is
+>   cropped at rest.
+> - The dots need room, so the content test's right limit for spots moved from 430 to 390. All spots were inside it.
+>
+> **For step 7:** a spot that becomes a button needs nothing extra. A drag that starts on it moves the map and is not
+> counted as a tap. This was checked with a temporary button on a spot.
+>
+> **Checked in Play mode** from Bootstrap, with touches sent through the Input System:
+> - A tap, a long drag, a short one that springs back, flicks, both ends, a sideways drag, a drag from a spot, a second
+>   swipe before the first had settled, and switching tabs with the finger down and while the map was settling.
+> - An open and a locked region in all five shapes of `CLAUDE.md` §8, and the first region at 54% and at 100% after the
+>   second had opened. Both languages were seen, though not each in every shape.
+> - On every frame of the swipes the regions covered the screen and touched without overlapping. This was measured in
+>   the four shapes without a notch.
+>
+> **Not checked:** a finger on a real phone, so the feel of the distances and speeds is still open; two fingers at once;
+> and pulling past an end on a tall phone, where a narrow strip of the dark background should show under the header.
 
 ### Step 7 — The city list
 A tap on an empty spot opens the region's cities, cheapest first, each with its tier, cost, population and XP.

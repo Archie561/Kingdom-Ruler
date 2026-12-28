@@ -4,7 +4,10 @@ using UnityEngine.UI;
 
 namespace KingdomRuler.Modules.Cities.UI
 {
-    /// <summary>One region of the map: its background and its building spots. The same prefab draws every region.</summary>
+    /// <summary>
+    /// One region of the map: its background, its building spots, and fog while it is locked. The same prefab draws
+    /// every region.
+    /// </summary>
     /// <remarks>
     /// The art is centred and larger than any usual screen: a phone crops its sides, a short screen its top and bottom.
     /// The spots are children of the same object and measured from its middle, so they stay on the place painted for
@@ -15,17 +18,22 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>How high a region's art is, in canvas units. Its width follows from the picture's shape.</summary>
         private const float ArtHeight = 2400f;
 
-        [Tooltip("Holds the background and the spots, anchored to the middle of the screen.")]
+        [Tooltip("Holds the background, the fog and the spots, anchored to the middle of the screen.")]
         [SerializeField] private RectTransform    _art;
         [SerializeField] private Image            _background;
+        [SerializeField] private GameObject       _fog;
         [SerializeField] private BuildingSpotView _spotPrefab;
 
         private readonly List<BuildingSpotView> _spots = new();
+
+        /// <summary>How high the art is on this screen, in canvas units. Never less than the screen itself.</summary>
+        public float Height => _art.sizeDelta.y * _art.localScale.y;
 
         public void Render(RegionViewData data)
         {
             _background.sprite  = data.Background;
             _background.enabled = data.Background != null;
+            _fog.SetActive(data.IsLocked);
             FitArt();
 
             while (_spots.Count < data.Spots.Count) _spots.Add(Instantiate(_spotPrefab, _art));

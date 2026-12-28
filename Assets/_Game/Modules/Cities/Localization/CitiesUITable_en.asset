@@ -30,6 +30,10 @@ MonoBehaviour:
     m_Localized: A perfect region!
     m_Metadata:
       m_Items: []
+  - m_Id: 15084008013824
+    m_Localized: Reach {1}% population in {0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

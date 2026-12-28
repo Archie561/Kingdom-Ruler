@@ -186,13 +186,13 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         /// <summary>
         /// GDD §9: spots stay on the part of the art every phone shows, clear of each other and of the screen's own
-        /// parts: the header and the kingdom's level above, the region's plate and the tabs below. The canvas is
-        /// never less than 1080 × 1920 units (<c>ARCHITECTURE.md</c> §4.8).
+        /// parts: the header and the kingdom's level above, the region's plate and the tabs below, and the
+        /// column of dots on the right. The canvas is never less than 1080 × 1920 units (<c>ARCHITECTURE.md</c> §4.8).
         /// </summary>
         [Test]
         public void EverySpot_IsVisibleOnEveryScreen_AndApartFromTheOthers()
         {
-            const float left = -430f, right = 430f, bottom = -480f, top = 480f, apart = 240f;
+            const float left = -430f, right = 390f, bottom = -480f, top = 480f, apart = 240f;
 
             var problems = new List<string>();
             foreach (var region in Config.Regions)

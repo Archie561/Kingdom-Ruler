@@ -1,29 +1,42 @@
 using System;
 using System.Globalization;
 using KingdomRuler.Shared.Text;
+using KingdomRuler.Systems.Audio;
 using KingdomRuler.Systems.Localization;
 
 namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
     /// Mediates between <see cref="CitiesManager"/> and <see cref="KingdomScreenView"/>: turns the kingdom into
-    /// localized view data. Plain C#, no Unity UI types.
+    /// localized view data, and remembers which region the player is looking at. Plain C#, no Unity UI types.
     /// </summary>
     /// <remarks>
-    /// <b>Pushed, not polled.</b> Unlike a storage or a warehouse, nothing here changes by itself: cities, population
-    /// and XP move only when the player builds or demolishes.
+    /// <para><b>Pushed, not polled.</b> Unlike a storage or a warehouse, nothing here changes by itself: cities,
+    /// population and XP move only when the player builds or demolishes.</para>
+    ///
+    /// <para><b>Only the player moves the map.</b> The region they left is there when they come back to the tab, and a
+    /// region that unlocks waits for their swipe. It is not saved: a new launch starts at the furthest open one.</para>
     /// </remarks>
     public sealed class CitiesPresenter : IDisposable
     {
+        private static class Sfx
+        {
+            public const string RegionChange = "sfx_cities_region_change";
+        }
+
         private readonly CitiesManager        _manager;
+        private readonly IAudioService        _audio;
         private readonly ILocalizationService _localization;
+
+        private int? _shownRegionIndex;
 
         /// <summary>Something on the screen changed: read everything again.</summary>
         public event Action StateChanged;
 
-        public CitiesPresenter(CitiesManager manager, ILocalizationService localization)
+        public CitiesPresenter(CitiesManager manager, IAudioService audio, ILocalizationService localization)
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
+            _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             _localization.LocaleChanged += NotifyStateChanged;
@@ -37,24 +50,58 @@ namespace KingdomRuler.Modules.Cities.UI
             return new KingdomViewData(level.Number, (float)level.XpIntoLevel / level.XpRequired, Amount(_manager.TotalPopulation));
         }
 
-        /// <summary>
-        /// The region on screen: the furthest one unlocked (GDD §9). False when the game has no region at all, which
-        /// is a wiring mistake.
-        /// </summary>
-        public bool TryGetRegion(out RegionViewData data)
-        {
-            data = default;
-            if (_manager.Regions.Count == 0) return false;
+        // ── The map ───────────────────────────────────────────────────────────────
 
-            data = Describe(_manager.FurthestRegionIndex);
-            return true;
+        public int RegionCount => _manager.Regions.Count;
+
+        /// <summary>The place on the map of the region on screen, counted from 0.</summary>
+        /// <remarks>
+        /// Settled by the first read and not in the constructor: only then is the save certainly loaded.
+        /// </remarks>
+        public int ShownRegionIndex => _shownRegionIndex ??= _manager.FurthestRegionIndex;
+
+        /// <summary>
+        /// The region on screen for 0, the next one for 1, the previous one for -1. Null when there is none: past either
+        /// end of the map, or in a game with no regions at all, which is a wiring mistake.
+        /// </summary>
+        public RegionViewData? GetRegion(int step)
+        {
+            int index = ShownRegionIndex + step;
+            return IsOnMap(index) ? Describe(index) : null;
+        }
+
+        /// <summary>
+        /// The player swiped to the next region (1) or the previous one (-1). Locked ones can be visited too. Past
+        /// either end nothing happens.
+        /// </summary>
+        public void Move(int step)
+        {
+            int index = ShownRegionIndex + step;
+            if (!IsOnMap(index)) return;
+
+            _shownRegionIndex = index;
+            NotifyStateChanged();
+            _audio.PlaySfx(Sfx.RegionChange);
         }
 
         // ── Private ───────────────────────────────────────────────────────────────
 
+        private bool IsOnMap(int index) => index >= 0 && index < _manager.Regions.Count;
+
         private RegionViewData Describe(int index)
         {
-            var region  = _manager.Regions[index];
+            var region = _manager.Regions[index];
+            return _manager.IsUnlocked(region) ? DescribeOpen(region, index) : DescribeLocked(region, index);
+        }
+
+        /// <summary>Each region opens the one after it, so what opens this one is the region before.</summary>
+        private RegionViewData DescribeLocked(RegionDefinition region, int index) =>
+            new RegionViewData(region.Background, isLocked: true, Array.Empty<BuildingSpotViewData>(), NameOf(region),
+                               percent: 0, markPercent: 0,
+                               Resolve(CitiesUIText.Locked, NameOf(_manager.Regions[index - 1]), _manager.UnlockPercent));
+
+        private RegionViewData DescribeOpen(RegionDefinition region, int index)
+        {
             int percent = _manager.PopulationPercentOf(region);
 
             var spots = new BuildingSpotViewData[region.SpotCount];
@@ -69,7 +116,7 @@ namespace KingdomRuler.Modules.Cities.UI
                         : percent >= 100 ? Resolve(CitiesUIText.Perfect)
                         :                  Resolve(CitiesUIText.PerfectGoal);
 
-            return new RegionViewData(region.Background, spots, NameOf(region), percent,
+            return new RegionViewData(region.Background, isLocked: false, spots, NameOf(region), percent,
                                       markPercent: opensNext ? _manager.UnlockPercent : 0, goal);
         }
 

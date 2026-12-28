@@ -11,7 +11,10 @@ using KingdomRuler.Tests.EditMode.Systems;
 
 namespace KingdomRuler.Tests.EditMode.Modules.Cities
 {
-    /// <summary>What the Kingdom screen shows. The valley has two spots; two cheap cities open the mountains.</summary>
+    /// <summary>
+    /// What the Kingdom screen shows. The valley has two spots; two cheap cities open the mountains, and a keep there
+    /// opens the islands.
+    /// </summary>
     [TestFixture]
     public sealed class CitiesPresenterTests
     {
@@ -19,12 +22,13 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         private KingdomLedger           _ledger;
         private CitiesManager           _manager;
+        private FakeAudioService        _audio;
         private FakeLocalizationService _localization;
         private CitiesPresenter         _presenter;
         private CultureInfo             _culture;
 
-        private RegionDefinition _valley, _mountains;
-        private CityDefinition   _mill, _harbour, _palace, _abbey, _keep;
+        private RegionDefinition _valley, _mountains, _islands, _forest;
+        private CityDefinition   _mill, _harbour, _palace, _abbey, _keep, _port, _lodge;
 
         [SetUp]
         public void SetUp()
@@ -39,13 +43,19 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _abbey   = City("abbey",   CityTier.Expensive, 10_000);
             _keep    = City("keep",    CityTier.Expensive, 5_000);
 
+            _port    = City("port",    CityTier.Expensive, 5_000);
+            _lodge   = City("lodge",   CityTier.Expensive, 5_000);
+
             _valley    = Region("valley",    new[] { new Vector2(-100, 200), new Vector2(150, -50) }, _mill, _harbour, _palace, _abbey);
             _mountains = Region("mountains", new[] { new Vector2(0, 0) }, _keep);
+            _islands   = Region("islands",   new[] { new Vector2(0, 0) }, _port);
+            _forest    = Region("forest",    new[] { new Vector2(0, 0) }, _lodge);
 
             _ledger       = new KingdomLedger(new EventBus());
+            _audio        = new FakeAudioService();
             _localization = new FakeLocalizationService();
             _localization.Overrides[NumberSuffixes.StringTable + ":" + NumberSuffixes.ThousandKey] = "{0}K";
-            CreatePresenter(_valley, _mountains);
+            CreatePresenter(_valley, _mountains, _islands, _forest);
         }
 
         [TearDown]
@@ -126,13 +136,132 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         // ── Which region ──────────────────────────────────────────────────────────
 
         [Test]
-        public void TheScreen_ShowsTheFurthestRegionUnlocked()
+        public void ANewLaunch_ShowsTheFurthestRegionUnlocked()
         {
-            Assert.AreEqual(Content("valley.name"), Shown().Name);
+            Assert.AreEqual(0, _presenter.ShownRegionIndex);
 
+            _ledger.SetFurthestRegion("mountains");
+            CreatePresenter(_valley, _mountains, _islands, _forest);
+
+            Assert.AreEqual(1, _presenter.ShownRegionIndex);
+            Assert.AreEqual(Content("mountains.name"), Shown().Name);
+        }
+
+        /// <summary>The presenter is created before the save is read, so it must not settle on a region by then.</summary>
+        [Test]
+        public void ASaveLoadedAfterThePresenterIsCreated_StillDecidesTheFirstRegion()
+        {
             _ledger.SetFurthestRegion("mountains");
 
             Assert.AreEqual(Content("mountains.name"), Shown().Name);
+        }
+
+        [Test]
+        public void TheMap_MovesOneRegionAtATime_ToBothEnds_AndNoFurther()
+        {
+            Assert.AreEqual(4, _presenter.RegionCount);
+            Assert.IsNull(_presenter.GetRegion(-1), "Nothing is above the first region.");
+            _presenter.Move(-1);
+            Assert.AreEqual(0, _presenter.ShownRegionIndex);
+
+            for (int expected = 1; expected <= 3; expected++)
+            {
+                _presenter.Move(1);
+                Assert.AreEqual(expected, _presenter.ShownRegionIndex, "Locked regions can be visited too.");
+            }
+
+            Assert.IsNull(_presenter.GetRegion(1), "Nothing is below the last region.");
+            _presenter.Move(1);
+            Assert.AreEqual(3, _presenter.ShownRegionIndex);
+
+            _presenter.Move(-1);
+            Assert.AreEqual(2, _presenter.ShownRegionIndex);
+        }
+
+        [Test]
+        public void TheNeighbours_AreTheRegionsBeforeAndAfterTheOneOnScreen()
+        {
+            _presenter.Move(1);
+
+            Assert.AreEqual(Content("valley.name"),    _presenter.GetRegion(-1).Value.Name);
+            Assert.AreEqual(Content("mountains.name"), Shown().Name);
+            Assert.AreEqual(Content("islands.name"),   _presenter.GetRegion(1).Value.Name);
+        }
+
+        [Test]
+        public void AMove_RedrawsTheScreen_WithASound_AndAMoveThatGoesNowhereDoesNeither()
+        {
+            int changes = 0;
+            _presenter.StateChanged += () => changes++;
+
+            _presenter.Move(-1);
+            Assert.AreEqual(0, changes);
+            CollectionAssert.IsEmpty(_audio.PlayedSfxIds);
+
+            _presenter.Move(1);
+            Assert.AreEqual(1, changes);
+            CollectionAssert.AreEqual(new[] { "sfx_cities_region_change" }, _audio.PlayedSfxIds);
+        }
+
+        [Test]
+        public void AnUnlock_AndADemolish_LeaveTheMapWhereThePlayerLeftIt()
+        {
+            Assert.AreEqual(Content("valley.name"), Shown().Name);
+
+            Build(_valley, 0, _mill);
+            Build(_valley, 1, _harbour);
+            _ledger.SetFurthestRegion("mountains");
+            Assert.AreEqual(Content("valley.name"), Shown().Name);
+            Assert.IsFalse(_presenter.GetRegion(1).Value.IsLocked, "The new region is open, one swipe away.");
+
+            Assert.IsTrue(_manager.TryDemolish(_mill));
+            Assert.AreEqual(Content("valley.name"), Shown().Name);
+            Assert.IsFalse(_presenter.GetRegion(1).Value.IsLocked, "An unlock is permanent.");
+        }
+
+        // ── Locked and open regions ───────────────────────────────────────────────
+
+        [Test]
+        public void ALockedRegion_ShowsWhatOpensIt_AndNoSpots()
+        {
+            _presenter.Move(1);
+            var region = Shown();
+
+            Assert.IsTrue(region.IsLocked);
+            Assert.AreEqual(Content("mountains.name"), region.Name);
+            Assert.AreEqual(Text(CitiesUIText.Locked) + "(" + Content("valley.name") + ",50)", region.GoalText);
+            CollectionAssert.IsEmpty(region.Spots);
+            Assert.AreEqual(0, region.MarkPercent);
+        }
+
+        [Test]
+        public void ALockedRegionFurtherAway_NamesTheRegionRightBeforeIt()
+        {
+            _presenter.Move(1);
+            _presenter.Move(1);
+
+            Assert.IsTrue(Shown().IsLocked);
+            Assert.AreEqual(Text(CitiesUIText.Locked) + "(" + Content("mountains.name") + ",50)", Shown().GoalText);
+        }
+
+        /// <summary>The next region is open already, so an earlier one has only its own 100% left.</summary>
+        [Test]
+        public void AnOpenRegionBeforeTheFurthest_HeadsForPerfection_WithoutAMark()
+        {
+            Build(_valley, 0, _palace);
+            _ledger.SetFurthestRegion("mountains");
+            Assert.AreEqual(50, Shown().MarkPercent, "The furthest region still has one to open.");
+
+            _presenter.Move(-1);
+
+            Assert.IsFalse(Shown().IsLocked);
+            Assert.AreEqual(50, Shown().Percent);
+            Assert.AreEqual(2, Shown().Spots.Count);
+            Assert.AreEqual(0, Shown().MarkPercent);
+            Assert.AreEqual(Text(CitiesUIText.PerfectGoal), Shown().GoalText);
+
+            Build(_valley, 1, _abbey);
+            Assert.AreEqual(Text(CitiesUIText.Perfect), Shown().GoalText);
         }
 
         [Test]
@@ -140,7 +269,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         {
             CreatePresenter();
 
-            Assert.IsFalse(_presenter.TryGetRegion(out _));
+            Assert.AreEqual(0, _presenter.RegionCount);
+            Assert.IsNull(_presenter.GetRegion(0));
+            _presenter.Move(1);
             Assert.AreEqual(1, _presenter.GetKingdom().Level);
         }
 
@@ -150,8 +281,12 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             int changes = 0;
             _presenter.StateChanged += () => changes++;
 
+            _presenter.Move(1);
+            changes = 0;
+
             _localization.RaiseLocaleChanged();
             Assert.AreEqual(1, changes);
+            Assert.AreEqual(1, _presenter.ShownRegionIndex, "The map stays where it was.");
 
             _presenter.Dispose();
             _localization.RaiseLocaleChanged();
@@ -162,8 +297,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         private RegionViewData Shown()
         {
-            Assert.IsTrue(_presenter.TryGetRegion(out var region));
-            return region;
+            var region = _presenter.GetRegion(0);
+            Assert.IsNotNull(region);
+            return region.Value;
         }
 
         private static string Text(string key)    => CitiesUIText.StringTable + ":" + key;
@@ -177,7 +313,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _assets.Add(config);
 
             _manager   = new CitiesManager(_ledger, new FakeClock(), config);
-            _presenter = new CitiesPresenter(_manager, _localization);
+            _presenter = new CitiesPresenter(_manager, _audio, _localization);
         }
 
         /// <summary>Straight through the Ledger: what a city costs is not what these tests are about.</summary>

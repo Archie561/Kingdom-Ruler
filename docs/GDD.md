@@ -318,15 +318,20 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - The map is a vertical sequence of **regions**, each with its own setting (green valleys,
   snowy mountains, seas and islands, forests… — final list TBD in the content pass). A region is
   **one continuous background** with **5–7 building spots** painted into it.
-- **Moving between regions:** swipe up for the next region and down for the previous one,
-  snapping to one region at a time. The exact gesture and controls are settled when the screen
-  is built.
+- **Moving between regions:** swipe up for the next region and down for the previous one. One swipe moves one
+  region, never more, and the map follows the finger, so the neighbouring region comes into view during the
+  swipe. A long drag or a quick flick changes the region; anything less springs back. At the first and the last
+  region the map gives a little and springs back too. A region change has a sound and no haptic.
+- **Only the player moves the map.** Coming back to the tab shows the region they left, and a region that unlocks
+  waits for their swipe. A new launch shows the furthest region unlocked.
+- **A column of dots** at the right edge, one per region, shows where on the map the player is.
 - **Locked regions are visible but fogged**, showing what unlocks them ("Reach 50% population
-  in Green Valleys"). Seeing what comes next is part of the motivation.
+  in Green Valleys"). All of them can be visited, not only the next one, and each names the region right before it.
+  Their building spots are not marked. Seeing what comes next is part of the motivation.
 - **Region header:** each region shows its name, its population as a percentage, and the
   bonus it currently grants. It is a plate at the bottom of the screen, where the map is seen best. It also
   says what the region is heading for: the percentage that opens the next region, marked on its bar, and
-  after that 100%.
+  after that 100%. On a locked region it shows the name, a lock and what unlocks it instead.
 - **Art constraint.** The background is full-bleed and every device crops it differently (§3). It is painted
   **2400 units high and at least 1680 wide**: a phone shows only the middle 1080 of the width, a tablet or an
   open foldable almost all of it. Spots must be painted inside the middle part that every device shows, and

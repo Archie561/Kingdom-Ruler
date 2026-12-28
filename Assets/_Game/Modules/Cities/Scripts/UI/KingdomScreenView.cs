@@ -6,14 +6,16 @@ using VContainer;
 namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
-    /// The Kingdom screen, the game's home (GDD §9): the map over the whole screen, the kingdom's level and population
-    /// in the top corner, and a plate with the region's name and population at the bottom.
+    /// The Kingdom screen, the game's home (GDD §9): the map over the whole screen with a dot for each region at its
+    /// edge, the kingdom's level and population in the top corner, and a plate with the region's name and population at
+    /// the bottom.
     /// </summary>
     [RequireComponent(typeof(Canvas))]
     public sealed class KingdomScreenView : MonoBehaviour
     {
         [Header("Map")]
-        [SerializeField] private RegionView _region;
+        [SerializeField] private MapView        _map;
+        [SerializeField] private RegionDotsView _dots;
 
         [Header("Kingdom")]
         [SerializeField] private TextMeshProUGUI _levelLabel;
@@ -23,7 +25,10 @@ namespace KingdomRuler.Modules.Cities.UI
 
         [Header("Region plate")]
         [SerializeField] private TextMeshProUGUI _regionNameLabel;
+        [Tooltip("Shown instead of the percentage and the bar while the region is locked.")]
+        [SerializeField] private GameObject      _lockIcon;
         [SerializeField] private TextMeshProUGUI _percentLabel;
+        [SerializeField] private GameObject      _percentBar;
         [Tooltip("Image type Filled, fillMethod Horizontal, with a sprite — without one Unity draws a full bar.")]
         [SerializeField] private Image           _percentFill;
         [Tooltip("A child of the bar. Its anchors are moved to the percentage that opens the next region.")]
@@ -45,6 +50,7 @@ namespace KingdomRuler.Modules.Cities.UI
                 return;
             }
 
+            _map.Swiped             += _presenter.Move;
             _presenter.StateChanged += Refresh;
             Refresh();
         }
@@ -62,13 +68,24 @@ namespace KingdomRuler.Modules.Cities.UI
             _levelFill.fillAmount = kingdom.LevelFill;
             _populationLabel.SetText(kingdom.PopulationText);
 
-            if (!_presenter.TryGetRegion(out var region)) return;
+            var shown = _presenter.GetRegion(0);
+            if (shown == null) return;
 
-            _region.Render(region);
+            _map.Show(shown.Value, previous: _presenter.GetRegion(-1), next: _presenter.GetRegion(1));
+            _dots.Render(_presenter.RegionCount, _presenter.ShownRegionIndex);
+            RefreshPlate(shown.Value);
+        }
+
+        private void RefreshPlate(RegionViewData region)
+        {
             _regionNameLabel.SetText(region.Name);
+            _goalLabel.SetText(region.GoalText);
+
+            _lockIcon.SetActive(region.IsLocked);
+            _percentLabel.gameObject.SetActive(!region.IsLocked);
+            _percentBar.SetActive(!region.IsLocked);
             _percentLabel.SetText(region.Percent + "%");
             _percentFill.fillAmount = region.Percent / 100f;
-            _goalLabel.SetText(region.GoalText);
 
             _percentMark.gameObject.SetActive(region.MarkPercent > 0);
             float mark = region.MarkPercent / 100f;
