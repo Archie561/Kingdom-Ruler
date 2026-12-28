@@ -99,6 +99,9 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>A city was just built on a spot of the shown region.</summary>
         public void PlayBuilt(int spot) => _shown.PlayBuilt(spot);
 
+        /// <summary>A city was just demolished on a spot of the shown region.</summary>
+        public void PlayDemolished(int spot, Sprite city) => _shown.PlayDemolished(spot, city);
+
         // ── Drag gesture ──────────────────────────────────────────────────────────
 
         public void OnBeginDrag(PointerEventData eventData)

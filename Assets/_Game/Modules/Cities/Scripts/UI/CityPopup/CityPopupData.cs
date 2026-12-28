@@ -21,14 +21,17 @@ namespace KingdomRuler.Modules.Cities.UI
         public readonly string PopulationText;
         public readonly string XpText;
 
-        /// <summary>Gold first, then trade resources, then characteristic levels.</summary>
+        /// <summary>The city is on the map already: it can be demolished and not built.</summary>
+        public readonly bool IsStanding;
+
+        /// <summary>Gold first, then trade resources, then characteristic levels. None for a standing city.</summary>
         public readonly IReadOnlyList<RequirementViewData> Requirements;
 
         /// <summary>Nothing is missing.</summary>
         public bool CanBuild => Requirements.All(r => r.IsMet);
 
         public CityPopupData(Sprite illustration, CityTier tier, string name, string description, string populationText,
-                             string xpText, IReadOnlyList<RequirementViewData> requirements)
+                             string xpText, bool isStanding, IReadOnlyList<RequirementViewData> requirements)
         {
             Illustration   = illustration;
             Tier           = tier;
@@ -36,13 +39,14 @@ namespace KingdomRuler.Modules.Cities.UI
             Description    = description;
             PopulationText = populationText;
             XpText         = xpText;
+            IsStanding     = isStanding;
             Requirements   = requirements;
         }
 
         public bool Equals(CityPopupData other) =>
             Illustration == other.Illustration && Tier == other.Tier && Name == other.Name
             && Description == other.Description && PopulationText == other.PopulationText && XpText == other.XpText
-            && Requirements.SequenceEqual(other.Requirements);
+            && IsStanding == other.IsStanding && Requirements.SequenceEqual(other.Requirements);
 
         public override bool Equals(object obj) => obj is CityPopupData other && Equals(other);
 

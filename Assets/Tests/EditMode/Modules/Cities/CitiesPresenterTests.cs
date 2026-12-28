@@ -282,16 +282,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.IsFalse(_presenter.GetCityList().Cities.Any(c => c.IsBuilt));
         }
 
-        /// <summary>No popup registry exists here, so opening a popup throws, which tells the two spots apart.</summary>
-        [Test]
-        public void OnlyAnEmptySpot_OpensTheList()
-        {
-            Build(_valley, 0, _mill);
-
-            Assert.DoesNotThrow(() => _presenter.OpenCityList(0));
-            Assert.Throws<System.InvalidOperationException>(() => _presenter.OpenCityList(1));
-        }
-
         // ── The city window ───────────────────────────────────────────────────────
 
         [Test]
@@ -447,6 +437,116 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.AreEqual(0, _haptics.LightTriggerCount);
         }
 
+        // ── Moments to celebrate ──────────────────────────────────────────────────
+
+        [Test]
+        public void AnOrdinaryBuild_AnnouncesNothing()
+        {
+            CollectionAssert.IsEmpty(AnnouncedBy(() => _presenter.Build(0, 0)));
+        }
+
+        [Test]
+        public void ABuildThatRaisesTheKingdomLevel_AnnouncesIt()
+        {
+            _mill.Xp = 100;
+
+            CollectionAssert.AreEqual(new[] { Text(CitiesUIText.AnnounceLevel) + "(2)" },
+                                      AnnouncedBy(() => _presenter.Build(0, 0)));
+        }
+
+        [Test]
+        public void TheBuildThatOpensTheNextRegion_AnnouncesIt_Once()
+        {
+            Build(_valley, 0, _mill);
+
+            CollectionAssert.AreEqual(new[] { Text(CitiesUIText.AnnounceUnlocked) + "(" + Content("mountains.name") + ")" },
+                                      AnnouncedBy(() => _presenter.Build(1, 1)));
+            Assert.AreEqual(1, _presenter.FurthestRegionIndex);
+
+            _presenter.Demolish(1);
+            CollectionAssert.IsEmpty(AnnouncedBy(() => _presenter.Build(1, 1)), "It is open already.");
+        }
+
+        /// <summary>One city can bring everything at once: the level comes first, the perfect region last.</summary>
+        [Test]
+        public void SeveralMoments_AreAnnouncedInOrder()
+        {
+            CreatePresenter(_mountains, _islands);
+            _keep.Xp = 100;
+
+            CollectionAssert.AreEqual(new[]
+            {
+                Text(CitiesUIText.AnnounceLevel)    + "(2)",
+                Text(CitiesUIText.AnnounceUnlocked) + "(" + Content("islands.name") + ")",
+                Text(CitiesUIText.AnnouncePerfect)  + "(" + Content("mountains.name") + ")",
+            }, AnnouncedBy(() => _presenter.Build(0, 0)));
+            Assert.IsTrue(Shown().IsPerfect);
+        }
+
+        /// <summary>The banners wait for each other, so their sounds must not play with the build.</summary>
+        [Test]
+        public void AMoment_IsHeardWhenItsBannerAppears_AndOnlyALevelIsFelt()
+        {
+            _mill.Xp = 100;
+            AnnouncedBy(() => _presenter.Build(0, 0));
+            CollectionAssert.AreEqual(new[] { "sfx_cities_build" }, _audio.PlayedSfxIds);
+            _haptics.LightTriggerCount = 0;
+
+            _presenter.PlayAnnounced(AnnouncementKind.RegionUnlocked);
+            _presenter.PlayAnnounced(AnnouncementKind.RegionPerfect);
+            Assert.AreEqual(0, _haptics.LightTriggerCount);
+
+            _presenter.PlayAnnounced(AnnouncementKind.KingdomLevel);
+            Assert.AreEqual(1, _haptics.LightTriggerCount);
+            CollectionAssert.AreEqual(
+                new[] { "sfx_cities_build", "sfx_cities_region_unlocked", "sfx_cities_region_perfect", "sfx_cities_kingdom_level" },
+                _audio.PlayedSfxIds);
+        }
+
+        // ── A standing city ───────────────────────────────────────────────────────
+
+        [Test]
+        public void AStandingCity_HasAWindowWithoutACost()
+        {
+            Build(_valley, 1, _harbour);
+
+            var harbour = _presenter.GetStandingCity(1);
+
+            Assert.IsTrue(harbour.IsStanding);
+            Assert.AreEqual(Content("harbour.name"), harbour.Name);
+            Assert.AreEqual(Content("harbour.description"), harbour.Description);
+            Assert.AreEqual("6,000", harbour.PopulationText);
+            CollectionAssert.IsEmpty(harbour.Requirements);
+            Assert.IsFalse(_presenter.GetCity(0).IsStanding);
+        }
+
+        [Test]
+        public void Demolishing_FreesTheSpot_KeepsTheLevel_AndHandsOverThePictureForTheAnimation()
+        {
+            Build(_valley, 1, _harbour, xp: 100);
+            var demolished = new List<(int, Sprite)>();
+            _presenter.CityDemolished += (spot, city) => demolished.Add((spot, city));
+
+            Assert.IsTrue(_presenter.Demolish(1));
+
+            CollectionAssert.AreEqual(new[] { (1, _harbour.MapIcon) }, demolished);
+            Assert.IsFalse(Shown().Spots[1].HasCity);
+            Assert.AreEqual(0, Shown().Percent);
+            Assert.AreEqual(2, _presenter.GetKingdom().LevelProgress);
+            Assert.AreEqual(0, _presenter.GetKingdom().Population);
+            CollectionAssert.AreEqual(new[] { "sfx_cities_demolish" }, _audio.PlayedSfxIds);
+            Assert.AreEqual(0, _haptics.LightTriggerCount, "GDD §3 keeps haptics for other actions.");
+        }
+
+        [Test]
+        public void AnEmptySpot_CannotBeDemolished()
+        {
+            _presenter.CityDemolished += (_, _) => Assert.Fail("Nothing stands there.");
+
+            Assert.IsFalse(_presenter.Demolish(0));
+            CollectionAssert.IsEmpty(_audio.PlayedSfxIds);
+        }
+
         // ── Locked and open regions ───────────────────────────────────────────────
 
         [Test]
@@ -544,6 +644,19 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _manager   = new CitiesManager(_ledger, new FakeClock(), config);
             _presenter = new CitiesPresenter(_manager, _audio, _haptics, _localization, Asset<CharacteristicRegistry>(),
                                              Asset<TradeResourceRegistry>(), _popups);
+        }
+
+        /// <summary>The texts announced while <paramref name="build"/> runs. The gold for it is there.</summary>
+        private List<string> AnnouncedBy(System.Func<bool> build)
+        {
+            _ledger.AddGold(100);
+            var announced = new List<string>();
+            void Remember(AnnouncementViewData data) => announced.Add(data.Text);
+
+            _presenter.Announced += Remember;
+            Assert.IsTrue(build());
+            _presenter.Announced -= Remember;
+            return announced;
         }
 
         private static string Price(long crystals) => crystals.ToString("N0");

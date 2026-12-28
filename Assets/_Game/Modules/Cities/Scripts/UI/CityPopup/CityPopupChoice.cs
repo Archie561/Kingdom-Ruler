@@ -1,13 +1,27 @@
 namespace KingdomRuler.Modules.Cities.UI
 {
-    /// <summary>What was pressed in the city window: Build, or the price on one line of the cost.</summary>
+    public enum CityPopupAction
+    {
+        Build,
+
+        /// <summary>The price on one line of the cost was pressed.</summary>
+        BuyMissing,
+
+        Demolish
+    }
+
+    /// <summary>What was pressed in the city window.</summary>
     public readonly struct CityPopupChoice
     {
-        public static readonly CityPopupChoice Build = default;
+        public readonly CityPopupAction Action;
 
-        /// <summary>The line whose missing part the player wants to buy; null for Build.</summary>
-        public readonly CostItem? Buy;
+        /// <summary>The line whose missing part the player wants to buy. Only for <see cref="CityPopupAction.BuyMissing"/>.</summary>
+        public readonly CostItem Item;
 
-        public CityPopupChoice(CostItem buy) => Buy = buy;
+        public CityPopupChoice(CityPopupAction action, CostItem item = default)
+        {
+            Action = action;
+            Item   = item;
+        }
     }
 }

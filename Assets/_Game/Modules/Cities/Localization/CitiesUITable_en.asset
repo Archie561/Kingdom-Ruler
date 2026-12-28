@@ -94,6 +94,31 @@ MonoBehaviour:
     m_Localized: Not enough crystals.
     m_Metadata:
       m_Items: []
+  - m_Id: 28049495064576
+    m_Localized: Demolish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448128
+    m_Localized: Demolish the city?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448129
+    m_Localized: '{0} will be gone, together with its population ({1}). The XP and
+      the open regions stay. Nothing you spent comes back.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448130
+    m_Localized: Kingdom level {0}!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448131
+    m_Localized: 'New region: {0}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448132
+    m_Localized: 'Perfect region: {0}!'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

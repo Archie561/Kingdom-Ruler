@@ -16,26 +16,30 @@ namespace KingdomRuler.Modules.Cities.UI
         [Tooltip("On the root, over an invisible raycast-target image as large as the spot.")]
         [SerializeField] private Button     _button;
 
-        [Header("Animation of a new city")]
-        [Tooltip("Seconds before it rises, so that the windows over the map have closed.")]
+        [Header("Animation of a new and of a demolished city (seconds)")]
+        [Tooltip("Before it starts, so that the windows over the map have closed.")]
         [SerializeField] private float _riseDelay    = 0.25f;
         [SerializeField] private float _riseDuration = 0.5f;
+        [SerializeField] private float _fallDuration = 0.35f;
 
-        private Tween _riseTween;
+        private BuildingSpotViewData _data;
+        private Tween                _tween;
 
         public event Action Pressed;
 
         private void Awake() => _button.onClick.AddListener(() => Pressed?.Invoke());
 
-        // A tab switch or a swipe mid-animation must not leave a half-grown city behind.
-        private void OnDisable()
-        {
-            _riseTween?.Kill();
-            _cityIcon.transform.localScale = Vector3.one;
-        }
+        // A tab switch or a swipe mid-animation must not leave a half-grown or a demolished city behind.
+        private void OnDisable() => Render(_data);
 
+        /// <summary>Draw the spot as it is. Ends any animation on it.</summary>
         public void Render(BuildingSpotViewData data)
         {
+            _data = data;
+            _tween?.Kill();
+            _cityIcon.transform.localScale    = Vector3.one;
+            _emptyMarker.transform.localScale = Vector3.one;
+
             ((RectTransform)transform).anchoredPosition = data.Position;
 
             _emptyMarker.SetActive(!data.HasCity);
@@ -48,9 +52,27 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>The city on this spot was just built: it rises from the ground.</summary>
         public void PlayBuilt()
         {
-            _riseTween?.Kill();
             _cityIcon.transform.localScale = Vector3.zero;
-            _riseTween = _cityIcon.transform.DOScale(1f, _riseDuration).SetDelay(_riseDelay).SetEase(Ease.OutBack).SetUpdate(true);
+            _tween = _cityIcon.transform.DOScale(1f, _riseDuration).SetDelay(_riseDelay).SetEase(Ease.OutBack).SetUpdate(true);
+        }
+
+        /// <summary>
+        /// The city on this spot was just demolished: it is shown once more, sinks into the ground, and the marker of
+        /// the empty spot takes its place.
+        /// </summary>
+        /// <param name="city">The picture of the city that stood here; the spot itself is drawn as empty already.</param>
+        public void PlayDemolished(Sprite city)
+        {
+            _cityIcon.sprite  = city;
+            _cityIcon.enabled = city != null;
+            _emptyMarker.transform.localScale = Vector3.zero;
+
+            _tween = DOTween.Sequence()
+                .AppendInterval(_riseDelay)
+                .Append(_cityIcon.transform.DOScale(0f, _fallDuration).SetEase(Ease.InBack))
+                .Append(_emptyMarker.transform.DOScale(1f, _fallDuration).SetEase(Ease.OutBack))
+                .SetUpdate(true)
+                .OnComplete(() => Render(_data));
         }
     }
 }

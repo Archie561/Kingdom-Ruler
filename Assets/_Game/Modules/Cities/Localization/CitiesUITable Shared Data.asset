@@ -91,6 +91,30 @@ MonoBehaviour:
     m_Key: ui.not_enough_crystals
     m_Metadata:
       m_Items: []
+  - m_Id: 28049495064576
+    m_Key: ui.city.demolish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448128
+    m_Key: ui.demolish.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448129
+    m_Key: ui.demolish.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448130
+    m_Key: ui.announce.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448131
+    m_Key: ui.announce.unlocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28049654448132
+    m_Key: ui.announce.perfect
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

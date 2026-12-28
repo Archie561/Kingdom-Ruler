@@ -18,7 +18,11 @@ namespace KingdomRuler.Modules.Cities.UI
         [SerializeField] private MapView        _map;
         [SerializeField] private RegionDotsView _dots;
 
+        [Header("Banner")]
+        [SerializeField] private AnnouncementView _announcements;
+
         [Header("Kingdom")]
+        [SerializeField] private Transform       _levelBadge;
         [SerializeField] private TextMeshProUGUI _levelLabel;
         [Tooltip("Image type Filled, fillMethod Horizontal, with a sprite — without one Unity draws a full bar.")]
         [SerializeField] private Image           _levelFill;
@@ -29,6 +33,8 @@ namespace KingdomRuler.Modules.Cities.UI
         [Tooltip("Shown instead of the percentage and the bar while the region is locked.")]
         [SerializeField] private GameObject      _lockIcon;
         [SerializeField] private TextMeshProUGUI _percentLabel;
+        [Tooltip("Shown beside the percentage while the region is at 100%.")]
+        [SerializeField] private GameObject      _perfectBadge;
         [SerializeField] private GameObject      _percentBar;
         [Tooltip("Image type Filled, fillMethod Horizontal, with a sprite — without one Unity draws a full bar.")]
         [SerializeField] private Image           _percentFill;
@@ -36,10 +42,13 @@ namespace KingdomRuler.Modules.Cities.UI
         [SerializeField] private RectTransform   _percentMark;
         [SerializeField] private TextMeshProUGUI _goalLabel;
 
-        [Header("Counting up after a build")]
+        [Header("Counting after a build or a demolish")]
         [Tooltip("Seconds before the numbers move, so that the windows over the map have closed.")]
         [SerializeField] private float _countDelay    = 0.25f;
         [SerializeField] private float _countDuration = 0.8f;
+        [Tooltip("How far a badge swells at a new level or a perfect region.")]
+        [SerializeField] private float _punchScale    = 0.4f;
+        [SerializeField] private float _punchDuration = 0.5f;
 
         private CitiesPresenter _presenter;
 
@@ -47,6 +56,8 @@ namespace KingdomRuler.Modules.Cities.UI
         private KingdomViewData _kingdom;
         private float           _percent;
         private Tween           _countTween;
+        private Tween           _levelPunch;
+        private Tween           _perfectPunch;
 
         [Inject]
         public void Construct(CitiesPresenter presenter) => _presenter = presenter;
@@ -61,22 +72,32 @@ namespace KingdomRuler.Modules.Cities.UI
                 return;
             }
 
-            _map.Swiped             += _presenter.Move;
-            _map.SpotPressed        += _presenter.OpenCityList;
-            _presenter.StateChanged += Refresh;
-            _presenter.CityBuilt    += ShowBuilt;
+            _map.Swiped               += _presenter.Move;
+            _map.SpotPressed          += _presenter.OpenSpot;
+            _announcements.Shown      += Celebrate;
+            _presenter.StateChanged   += Refresh;
+            _presenter.CityBuilt      += ShowBuilt;
+            _presenter.CityDemolished += ShowDemolished;
+            _presenter.Announced      += _announcements.Announce;
             Refresh();
         }
 
         // A tab switch mid-count must not leave a number behind that is not true.
-        private void OnDisable() => _countTween?.Kill(complete: true);
+        private void OnDisable()
+        {
+            _countTween?.Kill(complete: true);
+            _levelPunch?.Kill(complete: true);
+            _perfectPunch?.Kill(complete: true);
+        }
 
         // The presenter outlives this view, so its events must be released.
         private void OnDestroy()
         {
             if (_presenter == null) return;
-            _presenter.StateChanged -= Refresh;
-            _presenter.CityBuilt    -= ShowBuilt;
+            _presenter.StateChanged   -= Refresh;
+            _presenter.CityBuilt      -= ShowBuilt;
+            _presenter.CityDemolished -= ShowDemolished;
+            _presenter.Announced      -= _announcements.Announce;
         }
 
         private void Refresh()
@@ -100,6 +121,7 @@ namespace KingdomRuler.Modules.Cities.UI
             _lockIcon.SetActive(region.IsLocked);
             _percentLabel.gameObject.SetActive(!region.IsLocked);
             _percentBar.SetActive(!region.IsLocked);
+            _perfectBadge.SetActive(region.IsPerfect);
             DrawPercent(region.Percent);
 
             _percentMark.gameObject.SetActive(region.MarkPercent > 0);
@@ -108,20 +130,31 @@ namespace KingdomRuler.Modules.Cities.UI
             _percentMark.anchorMax = new Vector2(mark, _percentMark.anchorMax.y);
         }
 
-        // ── A city was built ──────────────────────────────────────────────────────
+        // ── A city was built or demolished ────────────────────────────────────────
 
-        /// <summary>Everything is drawn as it is now; then the city rises, and the numbers count up from what they were.</summary>
         private void ShowBuilt(int spot)
+        {
+            RefreshCounting();
+            _map.PlayBuilt(spot);
+        }
+
+        private void ShowDemolished(int spot, Sprite city)
+        {
+            RefreshCounting();
+            _map.PlayDemolished(spot, city);
+        }
+
+        /// <summary>Everything is drawn as it is now, and the numbers count there from what they were.</summary>
+        private void RefreshCounting()
         {
             var   kingdomBefore = _kingdom;
             float percentBefore = _percent;
 
             Refresh();
-            _map.PlayBuilt(spot);
-            CountUp(kingdomBefore, _kingdom, percentBefore, _percent);
+            Count(kingdomBefore, _kingdom, percentBefore, _percent);
         }
 
-        private void CountUp(KingdomViewData fromKingdom, KingdomViewData toKingdom, float fromPercent, float toPercent)
+        private void Count(KingdomViewData fromKingdom, KingdomViewData toKingdom, float fromPercent, float toPercent)
         {
             DrawKingdom(fromKingdom);
             DrawPercent(fromPercent);
@@ -129,10 +162,12 @@ namespace KingdomRuler.Modules.Cities.UI
             _countTween = DOVirtual
                 .Float(0f, 1f, _countDuration, t =>
                 {
+                    int levelBefore = (int)_kingdom.LevelProgress;
                     DrawKingdom(new KingdomViewData(
                         fromKingdom.LevelProgress + (toKingdom.LevelProgress - fromKingdom.LevelProgress) * t,
                         fromKingdom.Population + (long)((toKingdom.Population - fromKingdom.Population) * (double)t)));
                     DrawPercent(Mathf.Lerp(fromPercent, toPercent, t));
+                    if ((int)_kingdom.LevelProgress > levelBefore) Punch(ref _levelPunch, _levelBadge);
                 })
                 .SetDelay(_countDelay)
                 .SetEase(Ease.OutQuad)
@@ -143,6 +178,19 @@ namespace KingdomRuler.Modules.Cities.UI
                     DrawKingdom(toKingdom);
                     DrawPercent(toPercent);
                 });
+        }
+
+        private void Celebrate(AnnouncementKind kind)
+        {
+            _presenter.PlayAnnounced(kind);
+            if (kind == AnnouncementKind.RegionPerfect)  Punch(ref _perfectPunch, _perfectBadge.transform);
+            if (kind == AnnouncementKind.RegionUnlocked) _dots.PlayUnlocked(_presenter.FurthestRegionIndex);
+        }
+
+        private void Punch(ref Tween tween, Transform badge)
+        {
+            tween?.Kill(complete: true);
+            tween = badge.DOPunchScale(Vector3.one * _punchScale, _punchDuration, 6, 0.4f).SetUpdate(true);
         }
 
         // ── Numbers ───────────────────────────────────────────────────────────────

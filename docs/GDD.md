@@ -390,6 +390,9 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **Tap a built city** to open its info: the illustration, the description, its tier,
   population and XP, and a **Demolish** button.
 
+- **Three moments are celebrated** with a banner over the map and a sound: a new kingdom level (with a haptic, §3), a
+  region that opens, and a region that becomes perfect. One city can bring several, and then they follow one another.
+
 ### Demolishing
 
 - A built city can be demolished, which frees its spot for **any** available city on the region's
@@ -427,7 +430,8 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **The bonus scales linearly with the region's current population percentage:** at 50%, a
   region whose full bonus is +3% grants +1.5%. It follows the percentage live, so demolishing
   lowers it until the spot is rebuilt.
-- **100% earns the region a badge** on the map, a visible mark of a perfect region.
+- **100% earns the region a badge**, a medal on its plate beside the percentage. It is there while the region is
+  perfect, so a demolish takes it away until the spot is rebuilt.
 - This, together with tier-styled art and larger XP, is what motivates building expensive
   cities: the cheapest fill progresses the game, but only tier 3 completes a region.
 

@@ -9,13 +9,12 @@ using KingdomRuler.Systems.ResourceHeader;
 namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
-    /// One city before it is built (GDD §9): its picture and description, what it gives, its whole cost with what is
-    /// missing, and Build. Each missing part has its price in crystals. Opened from the city list; a tap outside goes
-    /// back to the list.
+    /// One city (GDD §9): its picture, its description and what it gives. Before it is built, also its whole cost with
+    /// what is missing, a price in crystals for each missing part, and Build. Once it stands, Demolish instead.
     /// </summary>
     /// <remarks>
-    /// <para><b>This window is the confirmation</b>, so nothing opens after Build. The button is off while anything is
-    /// missing. A purchase is confirmed, and this window stays open under the question.</para>
+    /// <para><b>This window is the confirmation of a build</b>, so nothing opens after Build. The button is off while
+    /// anything is missing. A purchase and a demolish are confirmed, and this window stays open under the question.</para>
     ///
     /// <para>The Presenter that opened it calls <see cref="PlayBought"/> on it: by its numbers alone the window cannot
     /// tell a purchase from a warehouse filling up.</para>
@@ -28,9 +27,14 @@ namespace KingdomRuler.Modules.Cities.UI
         [SerializeField] private TextMeshProUGUI  _populationLabel;
         [SerializeField] private TextMeshProUGUI  _xpLabel;
 
+        [Header("Before it is built")]
+        [SerializeField] private GameObject        _cost;
         [Tooltip("As many as a city may ask for; the unused ones are hidden.")]
         [SerializeField] private RequirementView[] _requirements;
         [SerializeField] private Button            _buildButton;
+
+        [Header("Once it stands")]
+        [SerializeField] private Button _demolishButton;
 
         private ResourceHeaderView _header;
 
@@ -39,9 +43,10 @@ namespace KingdomRuler.Modules.Cities.UI
 
         private void Awake()
         {
-            _buildButton.onClick.AddListener(() => Choose(CityPopupChoice.Build));
+            _buildButton.onClick.AddListener(() => Choose(new CityPopupChoice(CityPopupAction.Build)));
+            _demolishButton.onClick.AddListener(() => Choose(new CityPopupChoice(CityPopupAction.Demolish)));
             foreach (var requirement in _requirements)
-                requirement.BuyPressed += item => Choose(new CityPopupChoice(item));
+                requirement.BuyPressed += item => Choose(new CityPopupChoice(CityPopupAction.BuyMissing, item));
         }
 
         protected override void Render(CityPopupData data)
@@ -51,6 +56,10 @@ namespace KingdomRuler.Modules.Cities.UI
             _descriptionLabel.SetText(data.Description);
             _populationLabel.SetText(data.PopulationText);
             _xpLabel.SetText(data.XpText);
+
+            _cost.SetActive(!data.IsStanding);
+            _buildButton.gameObject.SetActive(!data.IsStanding);
+            _demolishButton.gameObject.SetActive(data.IsStanding);
 
             for (int i = 0; i < _requirements.Length; i++)
             {

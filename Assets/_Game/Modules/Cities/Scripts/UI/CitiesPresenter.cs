@@ -9,6 +9,7 @@ using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
 using KingdomRuler.Systems.Popups.Confirm;
+using UnityEngine;
 
 namespace KingdomRuler.Modules.Cities.UI
 {
@@ -28,10 +29,14 @@ namespace KingdomRuler.Modules.Cities.UI
     {
         private static class Sfx
         {
-            public const string RegionChange = "sfx_cities_region_change";
-            public const string Build        = "sfx_cities_build";
-            public const string BuyMissing   = "sfx_cities_buy_missing";
-            public const string Refused      = "sfx_cities_refused";
+            public const string RegionChange   = "sfx_cities_region_change";
+            public const string Build          = "sfx_cities_build";
+            public const string BuyMissing     = "sfx_cities_buy_missing";
+            public const string Refused        = "sfx_cities_refused";
+            public const string Demolish       = "sfx_cities_demolish";
+            public const string KingdomLevel   = "sfx_cities_kingdom_level";
+            public const string RegionUnlocked = "sfx_cities_region_unlocked";
+            public const string RegionPerfect  = "sfx_cities_region_perfect";
         }
 
         private readonly CitiesManager          _manager;
@@ -53,6 +58,17 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <see cref="StateChanged"/>.
         /// </summary>
         public event Action<int> CityBuilt;
+
+        /// <summary>
+        /// The city on this spot of the region on screen was demolished; its picture comes along, because the spot has
+        /// none any more. Raised instead of <see cref="StateChanged"/>.
+        /// </summary>
+        public event Action<int, Sprite> CityDemolished;
+
+        /// <summary>
+        /// Something to celebrate, after <see cref="CityBuilt"/>. Its sound waits for <see cref="PlayAnnounced"/>.
+        /// </summary>
+        public event Action<AnnouncementViewData> Announced;
 
         public CitiesPresenter(
             CitiesManager          manager,
@@ -101,6 +117,9 @@ namespace KingdomRuler.Modules.Cities.UI
         /// </remarks>
         public int ShownRegionIndex => _shownRegionIndex ??= _manager.FurthestRegionIndex;
 
+        /// <summary>The place on the map of the last region that is open.</summary>
+        public int FurthestRegionIndex => _manager.FurthestRegionIndex;
+
         /// <summary>
         /// The region on screen for 0, the next one for 1, the previous one for -1. Null when there is none: past either
         /// end of the map, or in a game with no regions at all, which is a wiring mistake.
@@ -127,12 +146,11 @@ namespace KingdomRuler.Modules.Cities.UI
 
         // ── From a tap on a spot to a new city ────────────────────────────────────
 
-        /// <summary>The player tapped a spot of the region on screen. Only an empty one can be built on.</summary>
-        public void OpenCityList(int spot)
+        /// <summary>The player tapped a spot of the region on screen: the city on it, or what can be built there.</summary>
+        public void OpenSpot(int spot)
         {
-            if (_manager.CityOn(ShownRegion, spot) != null) return;
-
-            OfferCities(spot, _popups.Create<CityListPopup>()).Forget();
+            if (_manager.CityOn(ShownRegion, spot) != null) OfferDemolish(spot, _popups.Create<CityPopup>()).Forget();
+            else                                            OfferCities(spot, _popups.Create<CityListPopup>()).Forget();
         }
 
         /// <summary>
@@ -164,8 +182,9 @@ namespace KingdomRuler.Modules.Cities.UI
                 CityPopupChoice? choice = await window.WaitForChoice();
                 if (!choice.HasValue) continue;
 
-                if (choice.Value.Buy is { } item)
+                if (choice.Value.Action == CityPopupAction.BuyMissing)
                 {
+                    var item = choice.Value.Item;
                     if (await ConfirmPurchase(city, item)) window.PlayBought(item, BuyMissing(city, item));
                 }
                 else if (Build(spot, city))
@@ -225,7 +244,8 @@ namespace KingdomRuler.Modules.Cities.UI
         public bool Build(int spot, int city)
         {
             // The manager checks the spot and the cost now, not what the window showed.
-            if (!_manager.TryBuild(ShownRegion, spot, ShownRegion.Cities[city]).Built)
+            var result = _manager.TryBuild(ShownRegion, spot, ShownRegion.Cities[city]);
+            if (!result.Built)
             {
                 _audio.PlaySfx(Sfx.Refused);
                 return false;
@@ -234,8 +254,65 @@ namespace KingdomRuler.Modules.Cities.UI
             CityBuilt?.Invoke(spot);
             _audio.PlaySfx(Sfx.Build);
             _haptics.TriggerLight();
+
+            if (result.LeveledUp)
+                Announce(AnnouncementKind.KingdomLevel, CitiesUIText.AnnounceLevel, _manager.Level.Number);
+            if (result.UnlockedRegion != null)
+                Announce(AnnouncementKind.RegionUnlocked, CitiesUIText.AnnounceUnlocked, NameOf(result.UnlockedRegion));
+            if (result.PerfectedRegion)
+                Announce(AnnouncementKind.RegionPerfect, CitiesUIText.AnnouncePerfect, NameOf(ShownRegion));
             return true;
         }
+
+        /// <summary>
+        /// The banner is on screen now, so its sound plays now and not with the build. Only a level-up has a haptic
+        /// (GDD §3).
+        /// </summary>
+        public void PlayAnnounced(AnnouncementKind kind)
+        {
+            _audio.PlaySfx(kind switch
+            {
+                AnnouncementKind.KingdomLevel   => Sfx.KingdomLevel,
+                AnnouncementKind.RegionUnlocked => Sfx.RegionUnlocked,
+                _                               => Sfx.RegionPerfect
+            });
+            if (kind == AnnouncementKind.KingdomLevel) _haptics.TriggerLight();
+        }
+
+        // ── A standing city ───────────────────────────────────────────────────────
+
+        private async UniTaskVoid OfferDemolish(int spot, CityPopup window)
+        {
+            window.Show(GetStandingCity(spot));
+
+            // Demolish is the only button on a standing city, so any choice is that one.
+            while (window.IsOpen)
+                if ((await window.WaitForChoice()).HasValue && await ConfirmDemolish(spot) && Demolish(spot)) window.Close();
+        }
+
+        private async UniTask<bool> ConfirmDemolish(int spot)
+        {
+            var city   = _manager.CityOn(ShownRegion, spot);
+            var choice = await _popups.Create<ConfirmPopup>().Ask(new ConfirmPopupData(
+                Resolve(CitiesUIText.DemolishTitle),
+                Resolve(CitiesUIText.DemolishBody, NameOf(city), Amount(city.Population))));
+            return choice == ConfirmPopupChoice.Confirm;
+        }
+
+        /// <summary>Demolish the city on a spot of the region on screen. False when none stands there.</summary>
+        public bool Demolish(int spot)
+        {
+            var city = _manager.CityOn(ShownRegion, spot);
+            if (!_manager.TryDemolish(city)) return false;
+
+            CityDemolished?.Invoke(spot, city.MapIcon);
+            _audio.PlaySfx(Sfx.Demolish);
+            return true;
+        }
+
+        /// <summary>The city on a spot of the region on screen, for its window.</summary>
+        public CityPopupData GetStandingCity(int spot) =>
+            DescribeWindow(_manager.CityOn(ShownRegion, spot), isStanding: true, Array.Empty<RequirementViewData>());
 
         /// <summary>
         /// Every city of the region on screen, cheapest first, which is their order on its asset. One that stands
@@ -253,9 +330,7 @@ namespace KingdomRuler.Modules.Cities.UI
         public CityPopupData GetCity(int city)
         {
             var definition = ShownRegion.Cities[city];
-            return new CityPopupData(definition.Illustration, definition.Tier, NameOf(definition),
-                                     _localization.Resolve(CityDefinition.StringTable, definition.DescriptionKey),
-                                     Amount(definition.Population), XpText(definition), DescribeRequirements(definition));
+            return DescribeWindow(definition, isStanding: false, DescribeRequirements(definition));
         }
 
         // ── Private ───────────────────────────────────────────────────────────────
@@ -295,6 +370,14 @@ namespace KingdomRuler.Modules.Cities.UI
             return new RegionViewData(region.Background, isLocked: false, spots, NameOf(region), percent,
                                       markPercent: opensNext ? _manager.UnlockPercent : 0, goal);
         }
+
+        private void Announce(AnnouncementKind kind, string key, object argument) =>
+            Announced?.Invoke(new AnnouncementViewData(kind, Resolve(key, argument)));
+
+        private CityPopupData DescribeWindow(CityDefinition city, bool isStanding, IReadOnlyList<RequirementViewData> requirements) =>
+            new CityPopupData(city.Illustration, city.Tier, NameOf(city),
+                              _localization.Resolve(CityDefinition.StringTable, city.DescriptionKey),
+                              Amount(city.Population), XpText(city), isStanding, requirements);
 
         private CityRowViewData DescribeCity(CityDefinition city) =>
             new CityRowViewData(city.Illustration, NameOf(city), city.Tier, Amount(city.Population), XpText(city),

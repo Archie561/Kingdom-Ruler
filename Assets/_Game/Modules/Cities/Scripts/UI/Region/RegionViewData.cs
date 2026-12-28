@@ -20,6 +20,8 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>Population, 0..100.</summary>
         public readonly int Percent;
 
+        public bool IsPerfect => Percent >= 100;
+
         /// <summary>Where the mark on the bar stands: the percentage that opens the next region. 0 for no mark.</summary>
         public readonly int MarkPercent;
 

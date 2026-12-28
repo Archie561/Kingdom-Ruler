@@ -67,12 +67,32 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>Added to a confirmation the player cannot afford; Confirm is inactive.</summary>
         public const string NotEnoughCrystals = "ui.not_enough_crystals";
 
+        // ── Demolishing ───────────────────────────────────────────────────────────
+
+        public const string DemolishTitle = "ui.demolish.title";
+
+        /// <summary>{0} = the city, {1} = its population.</summary>
+        public const string DemolishBody = "ui.demolish.body";
+
+        // ── Banners ───────────────────────────────────────────────────────────────
+
+        /// <summary>{0} = the level reached.</summary>
+        public const string AnnounceLevel = "ui.announce.level";
+
+        /// <summary>{0} = the region that opened.</summary>
+        public const string AnnounceUnlocked = "ui.announce.unlocked";
+
+        /// <summary>{0} = the region that reached 100%.</summary>
+        public const string AnnouncePerfect = "ui.announce.perfect";
+
         /// <summary>Every key above, for <c>CitiesContentTests</c>. A new code-resolved key goes here too.</summary>
         public static readonly string[] AllKeys =
         {
             NextRegion, PerfectGoal, Perfect, Locked,
             CityXp, CostGold, CostUnits, CostLevel, Missing, CurrentLevel, WarehouseTooSmall,
-            BuyTitle, BuyGold, BuyUnits, BuyLevels, NotEnoughCrystals
+            BuyTitle, BuyGold, BuyUnits, BuyLevels, NotEnoughCrystals,
+            DemolishTitle, DemolishBody,
+            AnnounceLevel, AnnounceUnlocked, AnnouncePerfect
         };
     }
 }

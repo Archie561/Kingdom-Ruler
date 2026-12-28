@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–9 of 12 done. Next: step 10.
+**Progress:** steps 1–10 of 12 done. Next: step 11.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -423,9 +423,35 @@ A button on each missing line, with a confirmation. Too small warehouses say so 
 > confirmation, in English on the tablet and in Ukrainian on the others. **Not checked on screen:** a question that closes
 > by itself because the warehouse filled up.
 
-### Step 10 — Living cities
+### Step 10 — Living cities ✔
 A tap on a built city opens its window with Demolish. The moments of unlocking a region, reaching 100% and gaining a
 kingdom level get their animation and sound.
+
+> **Done 2026-12-28.** 897 EditMode tests pass (890 + 7 new).
+>
+> **What was built**
+> - **A tap on a standing city** opens the same `CityPopup` with Demolish instead of the cost and Build
+>   (`CitiesPresenter.OpenSpot`). Demolish asks for confirmation and says what goes and what stays.
+> - **`AnnouncementView`** is the banner over the map: a new kingdom level, a region that opened, a perfect region. It is on
+>   its own canvas and takes no taps.
+> - **The badge for 100%**: a medal on the region's plate. It was in the plan's scope (§1), but in no step.
+> - Six new texts in both languages, and placeholder pictures of a medal and an open padlock.
+>
+> **How it behaves**
+> - The demolished city sinks into the ground, the plus appears, and the population and percentage count down. There is a
+>   sound and no haptic, as GDD §3 keeps haptics for other actions.
+> - The first banner appears a second after the build, when the city stands and the numbers have counted. Several banners
+>   follow one another: the level, then the open region, then the perfect one. Each sound plays with its banner.
+> - The level badge swells when the number passes the new level, the medal with its banner, and the dot of a region that
+>   opened pulses. The map does not move on its own.
+> - Several levels at once are one banner with the level reached.
+> - Leaving the tab drops the banners still waiting. A demolish that brings a region below 100% and a rebuild celebrate
+>   the perfect region again.
+>
+> **Checked in Play mode** from Bootstrap, with real touches: the window of a standing city, cancelling, demolishing, and a
+> tap on the map while a banner is up. One build that brought all three banners was made through the presenter. A tab
+> switch during a banner, and leaving a region while a city sinks. The banner, the medal and the window in all five
+> shapes of `CLAUDE.md` §8, in English on the tablet and in Ukrainian on the others.
 
 ### Step 11 — Balance of the first two regions
 The simulation used for Laws, Trade and Economy, extended with cities, checks the pace in §7 and how far crystals go
