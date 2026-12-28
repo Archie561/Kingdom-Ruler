@@ -34,6 +34,30 @@ MonoBehaviour:
     m_Localized: Reach {1}% population in {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 18774647406592
+    m_Localized: What shall we build?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311040
+    m_Localized: Built
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311041
+    m_Localized: +{0} XP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311042
+    m_Localized: 'Gold: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775020699648
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775020699649
+    m_Localized: '{0}: level {1}'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

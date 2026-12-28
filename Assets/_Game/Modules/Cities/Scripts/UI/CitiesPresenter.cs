@@ -1,14 +1,18 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
+using KingdomRuler.Systems.Popups;
 
 namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
     /// Mediates between <see cref="CitiesManager"/> and <see cref="KingdomScreenView"/>: turns the kingdom into
-    /// localized view data, and remembers which region the player is looking at. Plain C#, no Unity UI types.
+    /// localized view data, remembers which region the player is looking at, and opens the city list. Plain C#, no
+    /// Unity UI types.
     /// </summary>
     /// <remarks>
     /// <para><b>Pushed, not polled.</b> Unlike a storage or a warehouse, nothing here changes by itself: cities,
@@ -24,20 +28,37 @@ namespace KingdomRuler.Modules.Cities.UI
             public const string RegionChange = "sfx_cities_region_change";
         }
 
-        private readonly CitiesManager        _manager;
-        private readonly IAudioService        _audio;
-        private readonly ILocalizationService _localization;
+        private readonly CitiesManager          _manager;
+        private readonly IAudioService          _audio;
+        private readonly ILocalizationService   _localization;
+        private readonly CharacteristicRegistry _characteristics;
+        private readonly TradeResourceRegistry  _tradeResources;
+        private readonly PopupSystem            _popups;
 
         private int? _shownRegionIndex;
 
         /// <summary>Something on the screen changed: read everything again.</summary>
         public event Action StateChanged;
 
-        public CitiesPresenter(CitiesManager manager, IAudioService audio, ILocalizationService localization)
+        public CitiesPresenter(
+            CitiesManager          manager,
+            IAudioService          audio,
+            ILocalizationService   localization,
+            CharacteristicRegistry characteristics,
+            TradeResourceRegistry  tradeResources,
+            PopupSystem            popups)
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
             _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
+
+            // UnityEngine.Objects: `??` bypasses Unity's null check and would let a destroyed object through.
+            if (characteristics == null) throw new ArgumentNullException(nameof(characteristics));
+            if (tradeResources == null)  throw new ArgumentNullException(nameof(tradeResources));
+            if (popups == null)          throw new ArgumentNullException(nameof(popups));
+            _characteristics = characteristics;
+            _tradeResources  = tradeResources;
+            _popups          = popups;
 
             _localization.LocaleChanged += NotifyStateChanged;
         }
@@ -84,6 +105,28 @@ namespace KingdomRuler.Modules.Cities.UI
             _audio.PlaySfx(Sfx.RegionChange);
         }
 
+        // ── The city list ─────────────────────────────────────────────────────────
+
+        /// <summary>The player tapped a spot of the region on screen. Only an empty one can be built on.</summary>
+        public void OpenCityList(int spot)
+        {
+            if (_manager.CityOn(_manager.Regions[ShownRegionIndex], spot) != null) return;
+
+            _popups.Create<CityListPopup>().Show(GetCityList());
+        }
+
+        /// <summary>
+        /// Every city of the region on screen, cheapest first, which is their order on its asset. One that stands
+        /// already stays in the list, marked as built.
+        /// </summary>
+        public CityListPopupData GetCityList()
+        {
+            var cities = _manager.Regions[ShownRegionIndex].Cities;
+            var rows   = new CityRowViewData[cities.Length];
+            for (int i = 0; i < rows.Length; i++) rows[i] = DescribeCity(cities[i]);
+            return new CityListPopupData(rows);
+        }
+
         // ── Private ───────────────────────────────────────────────────────────────
 
         private bool IsOnMap(int index) => index >= 0 && index < _manager.Regions.Count;
@@ -118,6 +161,30 @@ namespace KingdomRuler.Modules.Cities.UI
 
             return new RegionViewData(region.Background, isLocked: false, spots, NameOf(region), percent,
                                       markPercent: opensNext ? _manager.UnlockPercent : 0, goal);
+        }
+
+        private CityRowViewData DescribeCity(CityDefinition city) =>
+            new CityRowViewData(city.Illustration, _localization.Resolve(CityDefinition.StringTable, city.NameKey), city.Tier,
+                                Amount(city.Population), Resolve(CitiesUIText.CityXp, Amount(city.Xp)),
+                                _manager.IsStanding(city), DescribeCost(city.Cost));
+
+        private List<CostLineViewData> DescribeCost(ResourceCost cost)
+        {
+            var lines = new List<CostLineViewData> { new(null, Resolve(CitiesUIText.CostGold, Amount(cost.Gold))) };
+
+            foreach (var line in cost.TradeResources)
+                lines.Add(new CostLineViewData(_tradeResources.IconFor(line.Type),
+                    Resolve(CitiesUIText.CostUnits,
+                            _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(line.Type)),
+                            Amount(line.Units))));
+
+            foreach (var line in cost.Levels)
+                lines.Add(new CostLineViewData(_characteristics.IconFor(line.Type),
+                    Resolve(CitiesUIText.CostLevel,
+                            _localization.Resolve(CharacteristicDefinition.StringTable, _characteristics.NameKeyFor(line.Type)),
+                            line.Level)));
+
+            return lines;
         }
 
         private string NameOf(RegionDefinition region) => _localization.Resolve(CityDefinition.StringTable, region.NameKey);

@@ -157,7 +157,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         /// a warehouse holds.
         /// </summary>
         [Test]
-        public void EveryCost_CanBePaid()
+        public void EveryCost_CanBePaid_AndFitsTheCityList()
         {
             var trade   = ProjectAssets.TheOnly<TradeConfig>();
             int largest = WarehouseCurve.Capacity(trade, WarehouseCurve.TopLevel(trade));
@@ -175,6 +175,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
                         problems.Add($"{city.name}: {line.Units} {line.Type}, and the largest warehouse holds {largest}.");
                 foreach (var line in cost.Levels)
                     if (line.Level < 1) problems.Add($"{city.name}: {line.Type} level {line.Level}.");
+
+                int lines = 1 + cost.TradeResources.Count + cost.Levels.Count;
+                if (lines > CityRowView.CostLineCount)
+                    problems.Add($"{city.name} asks for {lines} things; the city list shows {CityRowView.CostLineCount}.");
 
                 if (cost.TradeResources.Select(l => l.Type).Distinct().Count() != cost.TradeResources.Count
                     || cost.Levels.Select(l => l.Type).Distinct().Count() != cost.Levels.Count)

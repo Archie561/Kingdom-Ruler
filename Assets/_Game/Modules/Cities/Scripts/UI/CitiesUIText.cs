@@ -25,7 +25,21 @@ namespace KingdomRuler.Modules.Cities.UI
         /// </summary>
         public const string Locked = "ui.region.locked";
 
+        // ── The city list ─────────────────────────────────────────────────────────
+
+        /// <summary>{0} = the XP a city grants.</summary>
+        public const string CityXp = "ui.city.xp";
+
+        /// <summary>{0} = an amount of gold.</summary>
+        public const string CostGold = "ui.cost.gold";
+
+        /// <summary>{0} = a trade resource, {1} = how many units of it.</summary>
+        public const string CostUnits = "ui.cost.units";
+
+        /// <summary>{0} = a characteristic, {1} = the level it must have reached.</summary>
+        public const string CostLevel = "ui.cost.level";
+
         /// <summary>Every key above, for <c>CitiesContentTests</c>. A new code-resolved key goes here too.</summary>
-        public static readonly string[] AllKeys = { NextRegion, PerfectGoal, Perfect, Locked };
+        public static readonly string[] AllKeys = { NextRegion, PerfectGoal, Perfect, Locked, CityXp, CostGold, CostUnits, CostLevel };
     }
 }

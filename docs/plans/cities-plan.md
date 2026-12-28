@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–6 of 12 done. Next: step 7.
+**Progress:** steps 1–7 of 12 done. Next: step 8.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -323,8 +323,35 @@ The swipe between regions with snapping, and the fog over locked ones with what 
 > **Not checked:** a finger on a real phone, so the feel of the distances and speeds is still open; two fingers at once;
 > and pulling past an end on a tall phone, where a narrow strip of the dark background should show under the header.
 
-### Step 7 — The city list
+### Step 7 — The city list ✔
 A tap on an empty spot opens the region's cities, cheapest first, each with its tier, cost, population and XP.
+
+> **Done 2026-12-28.** 880 EditMode tests pass (875 + 5 new).
+>
+> **What was built**
+> - **`CityListPopup`**: a window with a scrolling list of the region's cities, titled "What shall we build?". A tap
+>   outside closes it, as with every popup.
+> - **`CityRowView`** is one city: its picture, name, population, XP and whole cost. The tier is one to three stars and
+>   the color of the frame: bronze, silver, gold. A standing city is dimmed and marked "Built".
+> - **`CostLineView`** is one line of a cost, with its own prefab, so the city window can show the same lines.
+> - **Every spot is a button** of 200 × 200 units, larger than the plus on it. The tap goes from the spot through the
+>   region and the map to `CitiesPresenter.OpenCityList`, which ignores a spot with a city on it.
+> - Six new texts in both languages, and a placeholder picture of a star.
+>
+> **How it behaves**
+> - The list is read once, when it opens: nothing in it can change while it covers the screen.
+> - The cost is written with names, "Wood: 45" and "Medicine: level 3", because trade resources and characteristics have
+>   no icons yet. An icon assigned in their registries appears in front of the name by itself. "Name: amount" needs no
+>   Ukrainian case ending.
+> - A city may ask for six things at most, which is what a row has room for. The content test checks it.
+>
+> **Left for step 8:** a row cannot be tapped yet, because the window it opens does not exist. Nothing in the list shows
+> what the player can afford; that belongs to the city window.
+>
+> **Checked in Play mode** from Bootstrap, with real touches: a drag that starts on a spot moves the map and opens nothing,
+> a tap opens the list, scrolling, a tap outside, a tap on a built city, two built cities in the list, and the list of the
+> second region. In all five shapes of `CLAUDE.md` §8 in Ukrainian, and on a 16:9 phone in English. No text is cut off.
+> **Not checked:** how a row looks with icons, because there are none.
 
 ### Step 8 — Building a city
 The city window with its full cost and what is missing, and the Build button. The city appears on its spot with

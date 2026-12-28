@@ -37,6 +37,30 @@ MonoBehaviour:
       \u0432 \u0440\u0435\u0433\u0456\u043E\u043D\u0456 \xAB{0}\xBB"
     m_Metadata:
       m_Items: []
+  - m_Id: 18774647406592
+    m_Localized: "\u0429\u043E \u0437\u0431\u0443\u0434\u0443\u0454\u043C\u043E?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311040
+    m_Localized: "\u0417\u0431\u0443\u0434\u043E\u0432\u0430\u043D\u043E"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311041
+    m_Localized: "+{0} \u0434\u043E\u0441\u0432\u0456\u0434\u0443"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311042
+    m_Localized: "\u0417\u043E\u043B\u043E\u0442\u043E: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775020699648
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775020699649
+    m_Localized: "{0}: \u0440\u0456\u0432\u0435\u043D\u044C {1}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using KingdomRuler.Modules.Cities;
@@ -7,6 +8,7 @@ using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
+using KingdomRuler.Systems.Popups;
 using KingdomRuler.Tests.EditMode.Systems;
 
 namespace KingdomRuler.Tests.EditMode.Modules.Cities
@@ -24,6 +26,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         private CitiesManager           _manager;
         private FakeAudioService        _audio;
         private FakeLocalizationService _localization;
+        private PopupSystem             _popups;
         private CitiesPresenter         _presenter;
         private CultureInfo             _culture;
 
@@ -55,6 +58,11 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _audio        = new FakeAudioService();
             _localization = new FakeLocalizationService();
             _localization.Overrides[NumberSuffixes.StringTable + ":" + NumberSuffixes.ThousandKey] = "{0}K";
+
+            var popupHost = new GameObject("popups");
+            _assets.Add(popupHost);
+            _popups = popupHost.AddComponent<PopupSystem>();
+
             CreatePresenter(_valley, _mountains, _islands, _forest);
         }
 
@@ -219,6 +227,69 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.IsFalse(_presenter.GetRegion(1).Value.IsLocked, "An unlock is permanent.");
         }
 
+        // ── The city list ─────────────────────────────────────────────────────────
+
+        [Test]
+        public void TheCityList_HoldsEveryCityOfTheRegionOnScreen_InItsOrder()
+        {
+            CollectionAssert.AreEqual(
+                new[] { Content("mill.name"), Content("harbour.name"), Content("palace.name"), Content("abbey.name") },
+                _presenter.GetCityList().Cities.Select(c => c.Name));
+
+            _ledger.SetFurthestRegion("mountains");
+            _presenter.Move(1);
+
+            CollectionAssert.AreEqual(new[] { Content("keep.name") }, _presenter.GetCityList().Cities.Select(c => c.Name));
+        }
+
+        [Test]
+        public void ACityInTheList_ShowsWhatItGives_AndItsTier()
+        {
+            _palace.Xp = 12_000;
+
+            var palace = _presenter.GetCityList().Cities[2];
+
+            Assert.AreEqual(CityTier.Expensive, palace.Tier);
+            Assert.AreEqual("10K", palace.PopulationText);
+            Assert.AreEqual(Text(CitiesUIText.CityXp) + "(12K)", palace.XpText);
+        }
+
+        [Test]
+        public void ACityInTheList_ShowsItsWholeCost_GoldThenResourcesThenLevels()
+        {
+            _mill.Cost = new ResourceCost(15_000,
+                new[] { new TradeResourceUnits(TradeResourceType.Wood, 45), new TradeResourceUnits(TradeResourceType.Clay, 1_900) },
+                new[] { new RequiredLevel(CharacteristicType.Medicine, 3) });
+
+            CollectionAssert.AreEqual(new[]
+            {
+                Text(CitiesUIText.CostGold)  + "(15K)",
+                Text(CitiesUIText.CostUnits) + "(" + Shared(TradeResourceDefinition.BuildNameKey(TradeResourceType.Wood)) + ",45)",
+                Text(CitiesUIText.CostUnits) + "(" + Shared(TradeResourceDefinition.BuildNameKey(TradeResourceType.Clay)) + ",1,900)",
+                Text(CitiesUIText.CostLevel) + "(" + Shared(CharacteristicDefinition.BuildNameKey(CharacteristicType.Medicine)) + ",3)",
+            }, _presenter.GetCityList().Cities[0].Cost.Select(l => l.Text));
+        }
+
+        [Test]
+        public void AStandingCity_StaysInTheList_MarkedAsBuilt_UntilItIsDemolished()
+        {
+            Build(_valley, 0, _harbour);
+            CollectionAssert.AreEqual(new[] { false, true, false, false }, _presenter.GetCityList().Cities.Select(c => c.IsBuilt));
+
+            _manager.TryDemolish(_harbour);
+            Assert.IsFalse(_presenter.GetCityList().Cities.Any(c => c.IsBuilt));
+        }
+
+        /// <summary>No popup registry exists here, so opening a popup throws, which tells the two spots apart.</summary>
+        [Test]
+        public void OnlyAnEmptySpot_OpensTheList()
+        {
+            Build(_valley, 0, _mill);
+
+            Assert.DoesNotThrow(() => _presenter.OpenCityList(0));
+            Assert.Throws<System.InvalidOperationException>(() => _presenter.OpenCityList(1));
+        }
+
         // ── Locked and open regions ───────────────────────────────────────────────
 
         [Test]
@@ -303,6 +374,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         }
 
         private static string Text(string key)    => CitiesUIText.StringTable + ":" + key;
+        private static string Shared(string key)  => TradeResourceDefinition.StringTable + ":" + key;
         private static string Content(string key) => CityDefinition.StringTable + ":" + key;
 
         private void CreatePresenter(params RegionDefinition[] regions)
@@ -313,7 +385,15 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             _assets.Add(config);
 
             _manager   = new CitiesManager(_ledger, new FakeClock(), config);
-            _presenter = new CitiesPresenter(_manager, _audio, _localization);
+            _presenter = new CitiesPresenter(_manager, _audio, _localization, Asset<CharacteristicRegistry>(),
+                                             Asset<TradeResourceRegistry>(), _popups);
+        }
+
+        private T Asset<T>() where T : ScriptableObject
+        {
+            var asset = ScriptableObject.CreateInstance<T>();
+            _assets.Add(asset);
+            return asset;
         }
 
         /// <summary>Straight through the Ledger: what a city costs is not what these tests are about.</summary>

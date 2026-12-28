@@ -64,8 +64,17 @@ namespace KingdomRuler.Modules.Cities.UI
         /// <summary>The player moved to another region: 1 for the next, -1 for the previous one.</summary>
         public event Action<int> Swiped;
 
+        /// <summary>The player tapped a spot of the shown region.</summary>
+        public event Action<int> SpotPressed;
+
         /// <summary>Half of each picture, because they are placed by their middles.</summary>
         private float Distance => (_shown.Height + _neighbour.Height) / 2f;
+
+        private void Awake()
+        {
+            ForwardTaps(_shown);
+            ForwardTaps(_neighbour);
+        }
 
         // The screen can be hidden mid-swipe (a tab switch); never come back between two regions.
         private void OnDisable()
@@ -127,6 +136,13 @@ namespace KingdomRuler.Modules.Cities.UI
         }
 
         // ── Private ───────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Both regions are on screen while the map settles, and the two change places, so which one is shown is
+        /// decided at the tap.
+        /// </summary>
+        private void ForwardTaps(RegionView region) =>
+            region.SpotPressed += spot => { if (region == _shown) SpotPressed?.Invoke(spot); };
 
         private bool HasNeighbour(int step) => step > 0 ? _next.HasValue : step < 0 && _previous.HasValue;
 

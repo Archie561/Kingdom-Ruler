@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,6 +27,9 @@ namespace KingdomRuler.Modules.Cities.UI
 
         private readonly List<BuildingSpotView> _spots = new();
 
+        /// <summary>The player tapped a spot, by its place in the region's list of spots.</summary>
+        public event Action<int> SpotPressed;
+
         /// <summary>How high the art is on this screen, in canvas units. Never less than the screen itself.</summary>
         public float Height => _art.sizeDelta.y * _art.localScale.y;
 
@@ -36,13 +40,21 @@ namespace KingdomRuler.Modules.Cities.UI
             _fog.SetActive(data.IsLocked);
             FitArt();
 
-            while (_spots.Count < data.Spots.Count) _spots.Add(Instantiate(_spotPrefab, _art));
+            while (_spots.Count < data.Spots.Count) AddSpot();
             for (int i = 0; i < _spots.Count; i++)
             {
                 bool used = i < data.Spots.Count;
                 _spots[i].gameObject.SetActive(used);
                 if (used) _spots[i].Render(data.Spots[i]);
             }
+        }
+
+        private void AddSpot()
+        {
+            int place = _spots.Count;
+            var spot  = Instantiate(_spotPrefab, _art);
+            spot.Pressed += () => SpotPressed?.Invoke(place);
+            _spots.Add(spot);
         }
 
         private void OnRectTransformDimensionsChange() => FitArt();

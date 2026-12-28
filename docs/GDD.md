@@ -357,8 +357,9 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 
 ### Building a city
 
-- **Tap an empty spot** to open the region's city list. Each city shows its tier, cost, population
-  and XP.
+- **Tap an empty spot** to open the region's city list, cheapest first. Each city shows its picture, tier, cost,
+  population and XP. The tier is shown as one to three stars and by the color of the picture's frame. A city that
+  stands already stays in the list, dimmed and marked "Built".
 - **Cost:**
   1. a minimum **level** in one or more characteristics: a gate check, never spent;
   2. an amount of one or more **trade resources**: spent;

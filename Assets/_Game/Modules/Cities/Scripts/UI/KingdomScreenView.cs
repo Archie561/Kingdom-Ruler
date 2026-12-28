@@ -51,6 +51,7 @@ namespace KingdomRuler.Modules.Cities.UI
             }
 
             _map.Swiped             += _presenter.Move;
+            _map.SpotPressed        += _presenter.OpenCityList;
             _presenter.StateChanged += Refresh;
             Refresh();
         }

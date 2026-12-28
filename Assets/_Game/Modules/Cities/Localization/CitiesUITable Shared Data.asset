@@ -31,6 +31,30 @@ MonoBehaviour:
     m_Key: ui.region.locked
     m_Metadata:
       m_Items: []
+  - m_Id: 18774647406592
+    m_Key: ui.city_list.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311040
+    m_Key: ui.city.built
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311041
+    m_Key: ui.city.xp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775012311042
+    m_Key: ui.cost.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775020699648
+    m_Key: ui.cost.units
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18775020699649
+    m_Key: ui.cost.level
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
