@@ -348,8 +348,8 @@ Assets/
                             # (EconomyManager + BusinessHolding, BusinessProduction, BusinessPricing),
                             # UI/ (one folder per component); ScriptableObjects/Config/ and
                             # Businesses/ (one asset per business) (docs/modules/Economy.md)
-      Cities/               # the Kingdom screen (GDD §9), being built (docs/plans/cities-plan.md). Laws'
-                            # shape: Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/
+      Cities/               # the Kingdom screen (GDD §9), docs/modules/Cities.md. Laws' shape:
+                            # Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/
                             # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
                             # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
@@ -1216,8 +1216,9 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   - a region filled with its least populated cities reaches the unlock threshold;
   - every region lists as many cities of each tier as it has spots, and no city is in two regions;
   - a dearer tier costs and gives more, and no city asks for more than the largest warehouse holds;
-  - every spot is visible on every screen, clear of the header, the tabs and the other spots, and every
-    background is wide enough for a tablet (§4.8).
+  - every spot is visible on every screen, clear of the screen's own parts and the other spots, and every
+    background is wide enough for a tablet (§4.8);
+  - no city asks for more things than its line in the city list has room for.
 
   `ScreenShapeTests` checks the scaling of every canvas in the real prefabs and scenes (§4.8).
 

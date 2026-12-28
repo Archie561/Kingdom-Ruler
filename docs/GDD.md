@@ -603,6 +603,7 @@ crystal. **[ASSUMED — CONFIRM numbers]**
 - **An hour of income costs more as the income grows.** Bought gold buys businesses, which raise the income and
   shorten the next wait. At one price for every hour, crystals would go several times further in Economy than
   in Laws or Trade.
+- **The same thing must cost the same everywhere.** For gold this is not true yet, see §16.
 - **Prices never depend on the kingdom level**: it does not say how much the player has.
 - **Laws, Trade and Economy are meant to grow at about the same pace**, and the three prices to stay close
   for what one city needs. The reasoning and the numbers are in `docs/plans/crystal-prices-plan.md`.
@@ -664,7 +665,8 @@ animates on selection. See `ARCHITECTURE.md` §4.6; re-adding a screen transitio
 isolated change if it turns out to be missed.
 
 **Build status.** The bar is built and all five tabs are drawn. Laws is the only complete screen;
-Trade and Economy are complete but greybox; Kingdom is being built (`docs/plans/cities-plan.md`). Shop is
+Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets its region bonuses, and the
+Random Occurrences and Settings buttons. Shop is
 rendered dimmed and is not tappable until its screen exists. The app launches on **Kingdom**.
 
 ## 14. Settings
@@ -698,6 +700,10 @@ never touches the save.
 - Whether "watch an ad" actions exist at launch or are a fast-follow, and which timers an ad
   can finish (decided with the Shop, §11).
 - Whether random occurrences need the DDA layer (§10) or ship as pure RNG indefinitely.
+
+- **Gold has to cost the same everywhere** (§12). Today it does not: bigger amounts cost less per coin, a city's window
+  sells all the missing gold at once, and Economy sells one unit of a business at a time. Gold bought for a city can be
+  spent on businesses, and is then about 30% cheaper than in Economy.
 
 ### Revisit later
 

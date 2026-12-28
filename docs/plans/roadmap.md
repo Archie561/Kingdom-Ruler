@@ -1,8 +1,12 @@
 # Roadmap
 
-**Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1) and crystal
-prices (stage 2) are built. Now: stage 3, Cities. Its plan is `docs/plans/cities-plan.md`. The device
-build check is on hold.
+**Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
+(stage 2) and Cities (stage 3) are built. Next: stage 4, region bonuses. The device build check is on hold.
+
+**To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
+less per coin, so the missing gold for a city, bought at once, is about 30% cheaper than the same businesses bought one
+by one in Economy, and bought gold can be spent on anything. It has to be solved **before the Shop** (stage 7) sells
+crystals. Measured in `docs/plans/cities-plan.md`, step 11.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each
@@ -13,7 +17,7 @@ progress line.
 |---|---|---|---|
 | 1 | Resource header ✔ | new system | — |
 | 2 | Crystal prices ✔ | Ledger change | — |
-| 3 | Cities | new module + Ledger state | 1, 2 |
+| 3 | Cities ✔ | new module + Ledger state | 1, 2 |
 | 4 | Region bonuses | new shared piece | 3 |
 | 5 | Random Occurrences | new module | 2, 3 |
 | 6 | Audio, haptics and Settings | systems | sound assets |
@@ -50,7 +54,9 @@ One place in the Ledger for what crystals buy.
 - Also makes each further unit of a business cost more, so that Laws, Trade and Economy grow at about the
   same pace.
 
-## 3. Cities
+## 3. Cities ✔
+
+Done 2026-12-28: `docs/modules/Cities.md`, plan in `docs/plans/cities-plan.md`.
 
 The Kingdom screen, the region map, building and demolishing, region population, the kingdom level.
 The largest stage, and the one that gives every other mechanic its purpose.

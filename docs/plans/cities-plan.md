@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–11 of 12 done. Next: step 12.
+**Progress:** all 12 steps done. The module's reference is now `docs/modules/Cities.md`.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -508,13 +508,26 @@ here. Approximate values are enough: exact ones come with playtests.
 > already the dearest path (`crystal-prices-plan.md` §3). Raising it from 5 to 8 moves the 27 only to 36.
 >
 > **Left open:** gold bought through a city window can be spent on businesses. One large purchase is about 30% cheaper than
-> buying the same businesses one by one in Economy, because bigger amounts cost less per coin.
+> buying the same businesses one by one in Economy, because bigger amounts cost less per coin. The user decided on
+> 2026-12-28 to leave it for now, and that gold must cost the same everywhere in the end (`roadmap.md`).
 >
 > **Not checked:** real play. The pace depends on how often the player opens the game, and the simulated player decides
 > well. No Play-mode check: only numbers on the assets changed.
 
-### Step 12 — Full pass and documentation
+### Step 12 — Full pass and documentation ✔
 All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and roadmap. Pull request and merge.
+
+> **Done 2026-12-28.** 897 EditMode tests pass. No code changed: the full pass found nothing to fix in Cities.
+> - **A new game** played from the first tap: the first city without crystals, then bought line by line, built, and still
+>   there after a restart.
+> - **What earlier steps had left unchecked:** a second finger does not move the map; pulling past an end of the map on a
+>   tall phone shows a narrow strip under the header and springs back; a question closes by itself when its warehouse
+>   fills up.
+> - **All four screens in five shapes and both languages:** 2,160 texts, none cut off or missing.
+> - **Still open:** a real phone, and how costs look with icons.
+>
+> **Seen on the way:** a new game starts without a single law card, so Laws is empty for the first two minutes. That is how
+> Laws was built, and the simulation of step 11 assumes 8 cards on the first visit.
 
 ---
 
