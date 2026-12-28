@@ -72,7 +72,7 @@ also earns kingdom XP toward a level with no cap.
 
 | Resource | Type | Source | Sink |
 |---|---|---|---|
-| **Crystals** | Premium (real-money eventually, see §12) | Shop (mock IAP for now), ads. **Never** from occurrences (§10). | Law refill, characteristic level buy-up (§6), instant trade refresh, warehouse capacity upgrade (alt path), covering a gold shortfall when buying a business (§8), covering whatever is missing when building a city: gold, trade resources or characteristic levels (§9) |
+| **Crystals** | Premium (real-money eventually, see §12) | Shop (mock IAP for now), ads. **Never** from occurrences (§10). | Law refill, characteristic level buy-up (§6), instant trade refresh, covering a shortage in a warehouse upgrade (§7), covering a gold shortfall when buying a business (§8), covering whatever is missing when building a city: gold, trade resources or characteristic levels (§9) |
 | **Gold** | Soft | Businesses (Economy screen), collected by hand; a new game starts with the cheapest business's price; crystals covering a shortfall (§8, §9); positive occurrences (§10) | Business purchases, city building, negative occurrences and decision options (§10) |
 | **Characteristics (×6):** Medicine, Education, Army, Science, Infrastructure, Welfare | Soft, leveled stat | Law decisions, occurrences | City building requirements (never spent down, only gate checks); occurrences can reduce progress within a level |
 | **Trade resources (×6):** Stone, Wood, Metal, Minerals, Leather, Clay | Soft, stored in whole units up to a warehouse capacity | Passive regen, trade offers, positive occurrences | Trade offers, warehouse upgrades (cross-resource cost), city building, negative occurrences and decision options |
@@ -102,11 +102,24 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   every card has appeared once (a "shuffle bag") — then the pool reshuffles and the cycle
   continues. Plain sequential or fixed-order cycling is explicitly not the intended feel.
 - Accepting or rejecting a law both apply *some* effect (this is the point — every law
-  matters, there's no "safe" choice) to 1–3 of the 6 characteristics.
+  matters, there's no "safe" choice) to 1–3 of the 6 characteristics. One decision can raise some and
+  lower others.
+- **Every decision is worth the same in total: 25 points**, losses included **[ASSUMED — CONFIRM]**. So
+  neither side of a card is simply better; they differ in *which* characteristics move. A player who
+  reads well can steer toward the characteristic the next city needs.
+
+  | Characteristics | Points, for example |
+  |---|---|
+  | 1 | +25 |
+  | 2 | +15 +10, or +35 −10 |
+  | 3 | +15 +5 +5, or +30 +10 −15 |
+
+  About half of the decisions include a loss. The total is chosen so that Laws grows at the pace of Trade
+  and Economy (`docs/plans/crystal-prices-plan.md` §3).
 - Characteristics level up via an accumulating point total. **Points are always whole numbers** —
   card effects, the total and each level's requirement. **Level floor is permanent** —
   once a characteristic reaches level *N*, no card can ever push it back below *N*'s
-  threshold, only slow further gain or (rarely) reduce progress *within* the current level.
+  threshold, only slow further gain or reduce progress *within* the current level.
 - **Points required to reach level *N* is a formula, not a lookup table:**
   `required(N) = round(base × growth^(N-1) / roundTo) × roundTo`, with
   **[ASSUMED — CONFIRM]** `base = 100`, `growth = 1.35`, `roundTo = 10`. The three coefficients are
@@ -143,7 +156,7 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   Clay), so the paired upgrade below reads at a glance.
 - **The warehouse popup.** Tapping anywhere on a tile opens that resource's own popup: its level,
   stock / capacity, how regeneration is going (progress toward the next unit, the rate per hour,
-  and how long until the warehouse is full), and both upgrade options with their prices. It
+  and how long until the warehouse is full), and the upgrade with its price. It
   stays open after an upgrade and redraws at the new level.
 - **The offer list's header** holds the countdown to the next refresh and the instant-refresh
   button.
@@ -157,21 +170,21 @@ The rules:
   fill *time*). Regenerated units go straight into the warehouse — there is nothing to collect,
   which keeps Trade distinct from Economy's manual collection (§8). A full warehouse stops
   regenerating until something is spent.
-- **Warehouse upgrade**, two payment paths:
-  1. Crystals: what the resources of the second path would cost in crystals (§12), so both ways to
-     pay are always worth about the same.
-  2. Spend the *paired* resource: **80% of the current capacity of the warehouse being
-     upgraded**, rounded up to a whole unit, paid from the paired resource's **stored amount**.
-     **[ASSUMED — CONFIRM pairing]:** Stone↔Wood, Metal↔Minerals, Leather↔Clay.
-     Upgrading a 2,000-unit Wood warehouse therefore costs 1,600 Stone. The price rises with the
-     warehouse it buys, and it keeps a pair in step: the Stone stock can never exceed the Stone
-     warehouse, so Stone must be at least 80% of Wood's size. With capacity growing ×1.5 a level,
-     a warehouse can be at most **one level ahead of its pair** on this path; crystals are the way
-     past that. (Pricing it off a stored amount instead would make it cheapest exactly when the
-     player has least.)
+- **Warehouse upgrade.** One button. It costs the *paired* resource: **80% of the current capacity of
+  the warehouse being upgraded**, rounded up to a whole unit, paid from the paired resource's
+  **stored amount**. **[ASSUMED — CONFIRM pairing]:** Stone↔Wood, Metal↔Minerals, Leather↔Clay.
+  - Upgrading a 2,000-unit Wood warehouse therefore costs 1,600 Stone. (Pricing it off a stored amount
+    instead would make it cheapest exactly when the player has least.)
+  - **Not enough of the paired resource → cover it with crystals**, as with gold in Economy (§8): the
+    confirmation offers to cover exactly the missing units (§12). It spends the crystals and the stock
+    the player has, in one step. The missing units never enter the warehouse, so it works even when the
+    paired warehouse is too small to hold the whole price.
+  - The price keeps a pair in step: the Stone stock can never exceed the Stone warehouse, so without
+    crystals Stone must be at least 80% of Wood's size. With capacity growing ×1.5 a level, a warehouse
+    can be at most **one level ahead of its pair** that way.
   - Each subsequent upgrade costs more than the last. Capacity is a **formula**, not a per-level table:
     `capacity(L) = round(base × growth^L / roundTo) × roundTo`, coefficients on `TradeConfig`, and
-    both prices follow from it.
+    the price follows from it.
     Same style as §6 and for the same reason §6 gives — a formula keeps every level defined,
     including ones no designer has reached. Per-resource coefficient overrides can be layered on
     later if a resource needs to differ.
@@ -180,7 +193,7 @@ The rules:
   - Upgrade levels are capped at **20**, as the player sees them — 19 upgrades
     (`TradeConfig.MaxWarehouseLevel`, which may be raised later). A warehouse at the cap shows
     *Fully upgraded*. A saved level above the cap is clamped to it on load.
-- **Every purchase is confirmed** — accepting an offer, the instant refresh and both upgrades.
+- **Every purchase is confirmed** — accepting an offer, the instant refresh and the upgrade.
   The confirmation shows the price; if the player cannot pay, it says so and its confirm button
   stays inactive. Confirming closes only the confirmation; a popup underneath (the warehouse
   popup) stays open and redraws.
@@ -333,6 +346,8 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   1. a minimum **level** in one or more characteristics: a gate check, never spent;
   2. an amount of one or more **trade resources**: spent;
   3. an amount of **gold**: spent.
+- **The first cities ask for one characteristic and one trade resource. Dearer ones ask for higher
+  levels, and for more characteristics and resources**, up to three of each **[ASSUMED — CONFIRM]**.
 - **Every build is confirmed.** It is rare, large and lasting. The confirmation shows the full
   cost.
 - **Anything missing can be bought with crystals**: gold, trade resources and characteristic
@@ -533,8 +548,8 @@ finish this timer"), and boosters (content TBD, e.g. temporary production multip
   no anti-cheat validation of currency yet. Acceptable while there's no real money in the
   loop. **Revisit this before real IAP ships** — a local save that can be edited to spawn
   crystals is a non-issue today and a real problem the day crystals cost money.
-- Crystal *sinks* already defined by the brief: law refill, instant trade refresh, warehouse
-  upgrade (alt path), level buy-up, covering a gold shortfall when buying a business, covering
+- Crystal *sinks* already defined by the brief: law refill, instant trade refresh, covering a
+  shortage in a warehouse upgrade, level buy-up, covering a gold shortfall when buying a business, covering
   missing gold, trade resources or characteristic levels when building a city. Crystal *sources* today: Shop (mock)
   and rewarded ads. Occurrences never grant crystals (§10). Keep sinks and sources
   roughly matched as content grows — this is a balance concern for playtesting, not

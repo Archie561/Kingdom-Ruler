@@ -42,7 +42,8 @@ One place in the Ledger for what crystals buy.
 
 - **Why here:** Cities sells gold and characteristic levels for crystals. Those prices sit inside
   Economy and Laws today, where Cities cannot reach them (`ARCHITECTURE.md` §4.3).
-- Covers gold, trade resources and characteristic points (`GDD.md` §12), and the warehouse upgrade.
+- Covers gold, trade resources and characteristic points (`GDD.md` §12). The warehouse upgrade becomes one
+  button, where crystals cover only what is missing.
 - Also makes each further unit of a business cost more, so that Laws, Trade and Economy grow at about the
   same pace.
 
