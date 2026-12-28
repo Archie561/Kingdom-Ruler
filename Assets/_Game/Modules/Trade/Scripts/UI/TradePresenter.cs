@@ -162,7 +162,8 @@ namespace KingdomRuler.Modules.Trade.UI
             var  state      = _ledger.GetTradeResource(type);
             int  level      = _manager.WarehouseLevel(type) + 1;
             bool full       = state.Amount >= state.Capacity;
-            bool canUpgrade = _manager.CanUpgradeFurther(type);
+            bool maxed      = !_manager.CanUpgradeFurther(type);
+            var  paired     = TradeResourcePair.PairedWith(type);
 
             return new WarehousePopupData(
                 type, _resources.IconFor(type),
@@ -175,12 +176,12 @@ namespace KingdomRuler.Modules.Trade.UI
                 fullText: full
                     ? Resolve(TradeUIText.WarehouseFull)
                     : Resolve(TradeUIText.WarehouseFullIn, TimeFormat.HoursMinutesSeconds(Mathf.CeilToInt(_manager.SecondsUntilFull(type)))),
-                canUpgrade: canUpgrade,
-                crystalPrice: canUpgrade ? Resolve(TradeUIText.UpgradeCostCrystals, Number(_manager.CrystalUpgradeCost(type))) : null,
-                pairedPrice: canUpgrade
-                    ? Resolve(TradeUIText.UpgradeCostPaired, Number(_manager.PairedUpgradeCost(type)), ResourceName(TradeResourcePair.PairedWith(type)))
-                    : null,
-                maxedText: canUpgrade ? null : Resolve(TradeUIText.UpgradeMaxed));
+                upgradePrice: maxed
+                    ? null
+                    : Resolve(TradeUIText.UpgradeCostPaired, Number(_manager.UpgradeCost(type)), ResourceName(paired)),
+                blockedText: maxed                                  ? Resolve(TradeUIText.UpgradeMaxed)
+                           : !_manager.CanPairHoldUpgradeCost(type) ? Resolve(TradeUIText.UpgradePairTooSmall, ResourceName(paired))
+                           :                                          null);
         }
 
         // ── Player actions ────────────────────────────────────────────────────────
@@ -234,7 +235,7 @@ namespace KingdomRuler.Modules.Trade.UI
 
         /// <summary>
         /// Open one resource's warehouse popup and keep it open until the player taps outside it.
-        /// Each upgrade asks for confirmation on top; confirming closes only the confirmation.
+        /// The upgrade asks for confirmation on top; confirming closes only the confirmation.
         /// </summary>
         public async UniTaskVoid OpenWarehouse(TradeResourceType type)
         {
@@ -242,8 +243,7 @@ namespace KingdomRuler.Modules.Trade.UI
 
             while (popup.IsOpen)
             {
-                WarehousePayment? payment = await popup.WaitForChoice();
-                if (payment.HasValue) await ConfirmUpgrade(type, payment.Value);
+                if (await popup.WaitForChoice() == WarehousePopupChoice.Upgrade) await ConfirmUpgrade(type);
             }
         }
 
@@ -258,49 +258,35 @@ namespace KingdomRuler.Modules.Trade.UI
 
         // ── Private ───────────────────────────────────────────────────────────────
 
-        private async UniTask ConfirmUpgrade(TradeResourceType type, WarehousePayment payment)
+        private async UniTask ConfirmUpgrade(TradeResourceType type)
         {
             var choice = await _popups.Create<ConfirmPopup>().Ask(
-                () => new ConfirmPopupData(Resolve(TradeUIText.UpgradeTitle), DescribeUpgrade(type, payment),
-                                           canConfirm: CanAffordUpgrade(type, payment)),
+                () => new ConfirmPopupData(Resolve(TradeUIText.UpgradeTitle), DescribeUpgrade(type),
+                                           canConfirm: _manager.CanAffordUpgrade(type)),
                 closeWhen: () => !_manager.CanUpgradeFurther(type));
 
-            if (choice != ConfirmPopupChoice.Confirm) return;
-
             // The manager re-reads the price now, not from what the popup showed.
-            bool upgraded = payment == WarehousePayment.Crystals
-                ? _manager.TryUpgradeWithCrystals(type)
-                : _manager.TryUpgradeWithPairedResource(type);
-            if (!upgraded) return;
+            if (choice != ConfirmPopupChoice.Confirm || !_manager.TryUpgrade(type)) return;
 
             _audio.PlaySfx(Sfx.WarehouseUpgrade);
             _haptics.TriggerLight();
             WarehouseUpgraded?.Invoke(type);
         }
 
-        private bool CanAffordUpgrade(TradeResourceType type, WarehousePayment payment) =>
-            payment == WarehousePayment.Crystals
-                ? _manager.CanAffordCrystalUpgrade(type)
-                : _manager.CanAffordPairedUpgrade(type);
-
-        private string DescribeUpgrade(TradeResourceType type, WarehousePayment payment)
+        private string DescribeUpgrade(TradeResourceType type)
         {
-            int    nextLevel = _manager.WarehouseLevel(type) + 2;   // displayed from 1, one level up
-            string capacity  = Number(_manager.CapacityAfterUpgrade(type));
-            string name      = ResourceName(type);
+            int    nextLevel  = _manager.WarehouseLevel(type) + 2;   // displayed from 1, one level up
+            string capacity   = Number(_manager.CapacityAfterUpgrade(type));
+            string name       = ResourceName(type);
+            string pairedName = ResourceName(TradeResourcePair.PairedWith(type));
 
-            if (payment == WarehousePayment.Crystals)
-            {
-                string offer = Resolve(TradeUIText.UpgradeBodyCrystals, Number(_manager.CrystalUpgradeCost(type)), name, nextLevel, capacity);
-                return _manager.CanAffordCrystalUpgrade(type) ? offer : offer + "\n" + Resolve(TradeUIText.NotEnoughCrystals);
-            }
+            int missing = _manager.UpgradeShortfall(type);
+            if (missing == 0)
+                return Resolve(TradeUIText.UpgradeBodyPaired, Number(_manager.UpgradeCost(type)), pairedName, name, nextLevel, capacity);
 
-            var    paired     = TradeResourcePair.PairedWith(type);
-            string pairedName = ResourceName(paired);
-            string body = Resolve(TradeUIText.UpgradeBodyPaired, Number(_manager.PairedUpgradeCost(type)), pairedName, name, nextLevel, capacity);
-            return _manager.CanAffordPairedUpgrade(type)
-                ? body
-                : body + "\n" + Resolve(TradeUIText.NotEnoughPaired, pairedName, Number(_ledger.GetTradeResource(paired).Amount));
+            string offer = Resolve(TradeUIText.UpgradeBodyTopUp, Number(missing), pairedName, name, nextLevel, capacity,
+                                   Number(_manager.UpgradeTopUpCost(type)));
+            return _manager.CanAffordUpgrade(type) ? offer : offer + "\n" + Resolve(TradeUIText.NotEnoughCrystals);
         }
 
         private string DescribeRefresh()

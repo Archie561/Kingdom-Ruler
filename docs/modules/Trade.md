@@ -10,8 +10,8 @@
 
 Six resources sit in warehouses that refill one whole unit at a time, from empty to full in 24 hours
 whatever their size. Six tiles at the top of the screen show every warehouse at all times; tapping
-one opens that resource's warehouse popup, where it can be upgraded for crystals or for 80% of its
-own capacity, paid from the paired resource's stock. Below the tiles, ten offers each trade
+one opens that resource's warehouse popup, where it can be upgraded for 80% of its own capacity, paid
+from the paired resource's stock; crystals can cover what is missing. Below the tiles, ten offers each trade
 2–3 resources for 2–3 others, sized to the warehouses they touch, and are replaced every 20 minutes
 or at once for crystals. Every offer opens a confirmation: a shortfall blocks it, a full warehouse
 only warns, and the receipt afterwards shows what was received and what was lost.
@@ -34,7 +34,7 @@ Modules/Trade/
       TradeOfferSizing.cs               how big an offer is, and its split across resources
       TradeOfferAllocator.cs            whole-number splits: stochastic and largest-remainder
       OfferRefreshTimer.cs              the 20-minute refresh, as a deadline
-      WarehouseCurve.cs                 capacity and crystal price per level, and the cap
+      WarehouseCurve.cs                 capacity per level, and the cap
       TradeResourcePair.cs              which resource pays for which upgrade
       TradeIssue.cs, TradeIssueKind.cs  one thing wrong with an offer
       TradeOfferEvaluation.cs           every issue with an offer, found without changing anything
@@ -48,7 +48,7 @@ Modules/Trade/
       OfferList/                        OfferListView — the scrolling list
       OfferRow/                         OfferRowView, OfferRowViewData — one offer
       TradeOfferPopup/                  TradeOfferPopup, …Data, …Choice — the offer confirmation
-      WarehousePopup/                   WarehousePopup, …Data, WarehousePayment — one warehouse
+      WarehousePopup/                   WarehousePopup, …Data, …Choice — one warehouse
       Receipt/                          TradeReceiptView, …ViewData, …LineViewData — after an accept
   ScriptableObjects/
     Config/TradeConfig.asset
@@ -100,13 +100,13 @@ both are Ledger-owned display data that other mechanics share (`ARCHITECTURE.md`
 
 | Class | Responsibility |
 |---|---|
-| `TradeManager` | The mechanic's entry point and **the only class in the module that touches the Ledger or the clock** (§6.1). Lifecycle (`InitializeNewGame`, `LoadFromDto`, `ToDto`), the clock subscription, and every transaction: accepting an offer, the instant refresh, both upgrades. Each price sits beside the transaction that charges it. Owns the warehouse levels. |
+| `TradeManager` | The mechanic's entry point and **the only class in the module that touches the Ledger or the clock** (§6.1). Lifecycle (`InitializeNewGame`, `LoadFromDto`, `ToDto`), the clock subscription, and every transaction: accepting an offer, the instant refresh, the upgrade. Each price sits beside the transaction that charges it. Owns the warehouse levels. |
 | `TradeOffer` | Immutable terms: id, give and receive amounts, profitability band, totals. Validates itself — no empty side, every amount ≥ 1, no resource twice or on both sides. `TryCreate` for loading a save. |
 | `TradeOfferGenerator` | A batch: the 30/45/25 band mix (§6.7), two or three resources a side from one shuffled list (so the sides never overlap), the band's multiplier, then `TradeOfferSizing`. Takes a `System.Random` so tests can seed it. |
 | `TradeOfferSizing` | `GiveTotal`, `ReceiveTotal` and `Split` (§4). Static and pure. |
 | `TradeOfferAllocator` | Two ways to split a whole number into whole parts that sum exactly: `ApportionStochastic` (a ratio over many batches) and `ApportionLargestRemainder` (one offer's amounts). |
 | `OfferRefreshTimer` | When the list is next replaced. Stores a **deadline** (§6.4). Pure — handed `now`. |
-| `WarehouseCurve` | `Capacity(config, level)`, `CrystalCost(config, level)` and `TopLevel(config)`. Clamps every level to `0..TopLevel` and every result to a safe range, whatever the asset or the save holds. |
+| `WarehouseCurve` | `Capacity(config, level)` and `TopLevel(config)`. Clamps every level to `0..TopLevel` and every result to a safe range, whatever the asset or the save holds. |
 | `TradeResourcePair` | Stone↔Wood, Metal↔Minerals, Leather↔Clay. |
 | `TradeIssue`, `TradeIssueKind` | One problem: `InsufficientResource` and `OfferUnavailable` block; `WouldOverflowWarehouse` does not (§6.2). Carries the resource and the units short or lost. |
 | `TradeOfferEvaluation` | Every issue with one offer right now, in line order. `CanAccept` counts only blocking ones. |
@@ -124,8 +124,9 @@ bool TryGetOffer(id, out TradeOffer);   TradeOfferEvaluation Evaluate(id);   Tra
 int InstantRefreshCost;            bool CanAffordInstantRefresh;          bool TryInstantRefresh();
 
 int  WarehouseLevel(type);         bool CanUpgradeFurther(type);          int CapacityAfterUpgrade(type);
-int  CrystalUpgradeCost(type);     bool CanAffordCrystalUpgrade(type);    bool TryUpgradeWithCrystals(type);
-int  PairedUpgradeCost(type);      bool CanAffordPairedUpgrade(type);     bool TryUpgradeWithPairedResource(type);
+int  UpgradeCost(type);            bool CanPairHoldUpgradeCost(type);     // in units of the paired resource
+int  UpgradeShortfall(type);       int  UpgradeTopUpCost(type);           // missing units, and crystals for them
+bool CanAffordUpgrade(type);       bool TryUpgrade(type);
 
 float NextUnitProgress(type), SecondsPerUnit(type), SecondsUntilFull(type);   int UnitsPerHour(type);
 ```
@@ -144,7 +145,7 @@ and one taking a `System.Random` for tests.
 | `OfferRowView` | One offer: three give and three receive slots, one button over the whole row. Never marked or disabled (§6.2). |
 | `ResourceAmountView` | One "12 Stone" line — icon, amount, name. Shared by the rows and the offer confirmation; `ShowAll` fills a set of slots and hides the rest. |
 | `TradeOfferPopup` | `Popup<TradeOfferPopupData, TradeOfferPopupChoice>`: the terms, a blocker line per resource short (Accept inactive), a warning line per resource that will lose units (Accept active). |
-| `WarehousePopup` | `Popup<WarehousePopupData, WarehousePayment>`: one warehouse — level, stock, the regen read-outs and both upgrades. Its choice is the payment pressed (§6.14). |
+| `WarehousePopup` | `Popup<WarehousePopupData, WarehousePopupChoice>`: one warehouse — level, stock, the regen read-outs and the upgrade (§6.14). |
 | `TradeReceiptView` | The strip shown after an accept (§6.15). |
 | `…ViewData`, `…PopupData` | Exactly what each view draws, already localized; views never see a `TradeOffer`. `ResourceTileViewData` carries no strings, because it is read every frame. Both popup data types compare field by field, arrays element by element, because popups re-read them at 4 Hz. |
 
@@ -271,14 +272,16 @@ Refresh button → TradePresenter.RequestInstantRefresh()
             └─ haptic; the sound comes from OffersChanged, as for every refresh
 ```
 
-### A warehouse popup and its upgrades
+### A warehouse popup and its upgrade
 ```
 Tap anywhere on a tile → TradePresenter.OpenWarehouse(type)
   └─ WarehousePopup.Show(() => GetWarehouse(type))          stays open, re-reads at 4 Hz
-       loop: an upgrade button → ConfirmPopup.Ask(price, level reached, capacity then, canConfirm,
-                                                  closeWhen: !CanUpgradeFurther)
-               └─ Confirm → TryUpgradeWithCrystals / TryUpgradeWithPairedResource(type)
-                    accrue regen → re-read the price → charge → level + 1 → SetWarehouseCapacity
+       loop: the upgrade button → ConfirmPopup.Ask(price — or what is missing and its price in crystals —
+                                                   level reached, capacity then, canConfirm,
+                                                   closeWhen: !CanUpgradeFurther)
+               └─ Confirm → TryUpgrade(type)
+                    accrue regen → re-read the price → charge the stock, and crystals for the rest
+                    → level + 1 → SetWarehouseCapacity
                     └─ upgrade sound + haptic → WarehouseUpgraded → the tile's level punches;
                        the popup redraws at the new level and punches its own
        tap outside → closes the top popup only: the confirmation first, then the warehouse popup
@@ -336,14 +339,16 @@ The row in the list carries no hint either way: affordability and overflow are t
 Every price and its affordability check sit on the manager beside the `Try…` that charges it; the
 presenter only reads them. A confirmation re-reads its price four times a second while open, and the
 `Try…` re-reads it again at the moment it charges. Tests assert **quoted == charged** at every level,
-for both upgrade paths. The paired price is `⌈capacity × 4/5⌉` of the warehouse **being upgraded**,
-computed exactly in integers as `(capacity × 4 + 4) / 5`, and paid from the **paired** stock.
+for the stock and the crystals alike. An upgrade costs `⌈capacity × 4/5⌉` of the warehouse **being upgraded**,
+computed exactly in integers as `(capacity × 4 + 4) / 5`, and paid from the **paired** stock. Crystals cover
+exactly the missing units, at the Ledger's price for trade resources (GDD §12), so an upgrade has no crystal
+price of its own that could become a cheaper way around.
 
-**The paired path keeps a pair in step.** The paired stock can never exceed the paired capacity, so
-an upgrade needs the pair to be at least 80% of the upgraded warehouse's size. Capacity grows ×1.5 a
-level and 1.5 × 0.8 > 1, so a warehouse can run at most one level ahead of its pair this way (tested);
-crystals are the way past it. Lowering the 80% or the growth would loosen that, so retune them
-together.
+**A pair grows in step, and crystals must never change that.** `CanPairHoldUpgradeCost` asks for a paired
+warehouse big enough to hold the whole price, whoever pays it. Without this check the player could grow one
+resource with crystals alone, and trade offers would become lopsided. Capacity grows ×1.5 a level and
+1.5 × 0.8 > 1, so a warehouse can be at most one level ahead of its pair (tested). Lowering the 80% or the
+growth would loosen that, so retune them together.
 
 ### 6.4 The refresh timer stores a deadline
 A wall-clock deadline needs nothing running to count it down. Whenever the timer is advanced it
@@ -441,7 +446,7 @@ with real `EventSystem` raycasts, not by invoking `onClick`, which bypasses the 
 | Instant refresh confirmed | `sfx_trade_offers_refreshed`, from `OffersChanged` | 1 |
 | Automatic refresh, screen visible | `sfx_trade_offers_refreshed` | — (passive) |
 | Automatic refresh, screen hidden | — | — |
-| Upgrade confirmed, either payment | `sfx_trade_warehouse_upgrade` | 1 |
+| Upgrade confirmed | `sfx_trade_warehouse_upgrade` | 1 |
 | Opening or closing any popup | `PopupSystem`'s | — |
 
 The instant refresh plays its sound from the same `OffersChanged` handler as every refresh, so it
@@ -465,14 +470,17 @@ half-faded.
 
 ### 6.14 The warehouse popup
 - **One popup per resource**, opened from its tile: level, `stock / capacity` with a bar, the progress
-  toward the next unit, the rate per hour, the time until full (or "Full"), and both upgrades with
-  their prices. The next-unit bar is hidden while full, and when a unit lands in under a second,
+  toward the next unit, the rate per hour, the time until full (or "Full"), and the upgrade with
+  its price. The next-unit bar is hidden while full, and when a unit lands in under a second,
   where it would only flicker.
-- **It is a panel**: `Show` + a `WaitForChoice` loop (`Popups.md` §1). Each upgrade asks for
+- **It is a panel**: `Show` + a `WaitForChoice` loop (`Popups.md` §1). The upgrade asks for
   confirmation on top; confirming closes only the confirmation, and the panel redraws at the new level.
-- **Both buttons are always tappable below the cap.** Affordability is in the confirmation: the
-  price, the level and capacity it buys, and — when short — a notice with Confirm inactive. At the cap
-  both buttons are inactive and "Fully upgraded" replaces the prices.
+- **The button is inactive only when there is no upgrade to buy**, and a line under it says why: "Fully
+  upgraded" at the cap, or that the paired warehouse is too small and has to be upgraded first. In the second
+  case the price stays, to show why.
+- **Affordability is in the confirmation.** With enough stock it shows the price, the level and the capacity it
+  buys. When short, it says how much is missing and offers to cover it with crystals; with too few of those,
+  Confirm is inactive.
 - **No close button.** A tap outside closes the topmost popup.
 - **No collect button.** Regenerated units go straight into the warehouse (GDD §7). Collecting is
   Economy's mechanic (GDD §8); giving Trade one too would blur the two and add a chore.
@@ -533,15 +541,15 @@ popups and the receipt all pick it up.
 
 | File | Covers |
 |---|---|
-| `TradeManagerTests` (56) | Lifecycle, the clock subscription, `OffersChanged` (once per accept, only on replacement), sizing from current capacities and never resizing, the accept transaction (shortfall, stale id, regen first, received and forfeited equal to the warned excess), the instant refresh, both upgrades (**quoted == charged** at every level, rounding up, at the cap), the regen read-outs, save/load (exact terms, remaining time kept, levels authoritative and clamped, damaged names, timestamps and offers, a schema-7 decimal file, a real JSON round trip) |
-| `TradePresenterTests` (34) | Tile data (level from 1, no strings, an external Ledger change seen with no event), offer rows, both popups' data (blockers, every loss, a missing offer, the cap shown as 20, rate and time to full, equality), prices are the manager's, refresh sound and haptic gating, `OffersArrived` only on a refresh, an accept returning exactly what each warehouse took, its sound and haptic, the tile waiting for flying units, locale and visibility re-renders, opening any popup spends nothing |
+| `TradeManagerTests` (59) | Lifecycle, the clock subscription, `OffersChanged` (once per accept, only on replacement), sizing from current capacities and never resizing, the accept transaction (shortfall, stale id, regen first, received and forfeited equal to the warned excess), the instant refresh, the upgrade (**quoted == charged** at every level, crystals for exactly the missing units, never more than one level ahead of the pair, rounding up, at the cap), the regen read-outs, save/load (exact terms, remaining time kept, levels authoritative and clamped, damaged names, timestamps and offers, a schema-7 decimal file, a real JSON round trip) |
+| `TradePresenterTests` (35) | Tile data (level from 1, no strings, an external Ledger change seen with no event), offer rows, both popups' data (blockers, every loss, a missing offer, the cap shown as 20, rate and time to full, equality), prices are the manager's, refresh sound and haptic gating, `OffersArrived` only on a refresh, an accept returning exactly what each warehouse took, its sound and haptic, the tile waiting for flying units, locale and visibility re-renders, opening any popup spends nothing |
 | `TradeOfferGeneratorTests` (14) | The 30/45/25 mix across 2,000 seeded batches and at uneven capacities, per-batch floors, sides never overlapping, 2–3 types a side, every amount within its bound of its own warehouse at the maximum share, offers growing with capacity, the bands, unique ids |
 | `TradeOfferSizingTests` (8) | The worked totals, the smaller side, the minimum, halves rounding up, distinct bands at the minimum, an exact proportional split |
 | `TradeOfferAllocatorTests` (4) | Both splits sum exactly on every call; the stochastic one hits its targets in expectation; no targets give no parts |
 | `TradeOfferTests` (9) | Totals, immutability, damaged terms refused, overflow warning but not blocking |
 | `OfferRefreshTimerTests` (13) | One refresh per settle, phase kept, backwards clocks, restore, the one-interval pull-in |
-| `WarehouseCurveTests` (13) | `TopLevel`, the pinned banker's rounding (`100 × 1.5² → 220`), worked capacities and prices, the clamp, never zero, never past the Ledger ceiling or `int` |
-| `TradeConfigContentTests` (3) | The real asset: the top capacity under the Ledger ceiling, strictly rising curves, the largest offer inside `int` |
+| `WarehouseCurveTests` (9) | `TopLevel`, the pinned banker's rounding (`100 × 1.5² → 220`), worked capacities, the clamp, never zero, never past the Ledger ceiling |
+| `TradeConfigContentTests` (3) | The real asset: the top capacity under the Ledger ceiling, strictly rising capacity, the largest offer inside `int` |
 | `TradeResourcePairTests`, `TradeTextTests` | The GDD pairing, symmetric and never self; every `TradeUIText.AllKeys` entry in every locale |
 
 Also `Systems/Ledger/TradeResourceRegenTests` (whole-unit regen: exactly 24 h at every capacity, many
@@ -555,11 +563,12 @@ MonoBehaviour + DOTween. **Play mode**, always from `Bootstrap`, with every tap 
 raycast, verified:
 - the existing save loads; tiles show names, levels from 1 and grouped numbers, with the icon slots
   hidden;
-- a tile tap opens that resource's popup with the correct rate, time to full and prices; the crystal
-  and paired upgrades charge exactly the quoted price, close only the confirmation and redraw the
-  popup and tile; short funds show the notice with Confirm inactive and charge nothing; an upgrade into
-  the top level shows "Level 20" and "Fully upgraded" with both buttons inactive and no next-unit bar;
-  outside taps close the confirmation, then the popup;
+- a tile tap opens that resource's popup with the correct rate, time to full and price; an upgrade charges
+  exactly what the confirmation says, from the stock alone or with crystals for the missing units, closes only
+  the confirmation and redraws the popup and tile; too few crystals show the notice with Confirm inactive and
+  charge nothing; a paired warehouse too small names itself under the inactive button, with any number of
+  crystals; the top level shows "Level 20" and "Fully upgraded" and no next-unit bar; outside taps close the
+  confirmation, then the popup;
 - a short offer shows its shortfall with Accept inactive; an overflowing offer lists every loss and
   accepts, leaving those warehouses exactly full; the receipt shows gains and losses and never blocks
   a tap; the accepted row fades out and the deadline stays;

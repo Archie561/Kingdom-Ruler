@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** steps 1–2 of 6 done. Next: step 3.
+**Progress:** steps 1–3 of 6 done. Next: step 4.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -186,7 +186,16 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
   three different characteristics and is worth 25 points in total, or is one side of a rare strong law.
 - **Check in Play mode:** the popup shows and charges the new price.
 
-### Step 3 — One warehouse upgrade in Trade
+### Step 3 — One warehouse upgrade in Trade ✔
+
+> **Done 2026-12-28.** 769 EditMode tests pass (771, minus the tests of the removed price curve and second way
+> to pay, plus the new ones). Checked in Play mode from Bootstrap with real taps: an upgrade from stock, one
+> covered with crystals, one with too few crystals, a pair too small, and the level cap; in Ukrainian on 9:16
+> and in English on 3:4.
+> - **A too small pair is shown in the warehouse popup itself**, under the inactive button, so the player does
+>   not have to tap to find out. The price stays visible, to show why.
+> - **Older saves can hold a warehouse more than one level ahead of its pair.** It keeps its level and cannot be
+>   upgraded until the pair catches up.
 
 - The warehouse popup has one Upgrade button with the price in the paired resource.
 - With enough in stock, the confirmation shows the price as today. With too little, it offers to cover exactly

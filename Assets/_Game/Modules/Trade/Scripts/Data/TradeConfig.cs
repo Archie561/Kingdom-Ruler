@@ -11,10 +11,10 @@ namespace KingdomRuler.Modules.Trade
     /// authored one-asset-each, so this module has only <c>ScriptableObjects/Config/</c>
     /// (<c>ARCHITECTURE.md</c> §7).</para>
     ///
-    /// <para><b>Curves are formulas, not per-level tables</b> — the same style as the
+    /// <para><b>Capacity is a formula, not a per-level table</b> — the same style as the
     /// characteristic leveling curve (<c>GDD.md</c> §6–§7), so every level up to the cap is
-    /// defined and capacity and price cannot diverge past the end of a table. Only the
-    /// coefficients live here; <see cref="WarehouseCurve"/> evaluates them.</para>
+    /// defined. Only the coefficients live here; <see cref="WarehouseCurve"/> evaluates them. An
+    /// upgrade has no price here: it follows from the capacity (<see cref="TradeManager.UpgradeCost"/>).</para>
     ///
     /// <para><b>Module-owned, not Ledger-owned.</b> Only Trade upgrades warehouses, so nothing
     /// else has to agree on these numbers (<c>ARCHITECTURE.md</c> §4.3): Trade computes a
@@ -55,10 +55,6 @@ namespace KingdomRuler.Modules.Trade
         [Min(1.01f)] public float CapacityGrowth    = 1.5f;
         [Min(1f)]   public float CapacityRoundTo    = 10f;
 
-        [Header("Warehouse crystal price — cost(L) = round(base × growth^L)")]
-        [Min(1f)]   public float CrystalCostBase    = 5f;
-        [Min(1.01f)] public float CrystalCostGrowth = 1.5f;
-
         /// <summary>Bounds of <see cref="OfferCapacityShare"/>; above the maximum a single amount could exceed its own warehouse.</summary>
         public const float MinOfferCapacityShare = 0.01f;
         public const float MaxOfferCapacityShare = 0.40f;
@@ -78,9 +74,6 @@ namespace KingdomRuler.Modules.Trade
             if (CapacityBase    < 1f)    CapacityBase    = 1f;
             if (CapacityGrowth  <= 1f)   CapacityGrowth  = 1.01f;
             if (CapacityRoundTo < 1f)    CapacityRoundTo = 1f;
-
-            if (CrystalCostBase   < 1f)  CrystalCostBase   = 1f;
-            if (CrystalCostGrowth <= 1f) CrystalCostGrowth = 1.01f;
         }
     }
 }

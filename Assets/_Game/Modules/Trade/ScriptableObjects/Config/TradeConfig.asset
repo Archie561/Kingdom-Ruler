@@ -20,5 +20,3 @@ MonoBehaviour:
   CapacityBase: 100
   CapacityGrowth: 1.5
   CapacityRoundTo: 10
-  CrystalCostBase: 5
-  CrystalCostGrowth: 1.5

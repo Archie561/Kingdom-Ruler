@@ -315,7 +315,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         {
             _manager.InitializeNewGame();
             _ledger.AddCrystals(100);
-            _manager.TryUpgradeWithCrystals(Stone);
+            _manager.TryUpgrade(Stone);
 
             var popup = _presenter.GetWarehouse(Stone);
 
@@ -325,16 +325,29 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         }
 
         [Test]
-        public void WarehousePopup_PricesAreTheManagers_AndThePairedOneNamesThePairedResource()
+        public void WarehousePopup_ShowsTheUpgradePriceInThePairedResource()
         {
             _manager.InitializeNewGame();
 
             var popup = _presenter.GetWarehouse(Stone);
 
-            Assert.AreEqual(Text(TradeUIText.UpgradeCostCrystals) + "(" + _manager.CrystalUpgradeCost(Stone) + ")", popup.CrystalPrice);
-            Assert.AreEqual(Text(TradeUIText.UpgradeCostPaired) + "(80," + Name(Wood) + ")", popup.PairedPrice);
-            Assert.IsTrue(popup.CanUpgrade);
-            Assert.IsNull(popup.MaxedText);
+            Assert.AreEqual(Text(TradeUIText.UpgradeCostPaired) + "(80," + Name(Wood) + ")", popup.UpgradePrice);
+            Assert.IsTrue(popup.CanUpgrade, "Being short is the confirmation's job.");
+            Assert.IsNull(popup.BlockedText);
+        }
+
+        [Test]
+        public void WarehousePopup_WhenThePairIsTooSmall_SaysWhichToUpgradeFirst()
+        {
+            _manager.InitializeNewGame();
+            _ledger.AddCrystals(1_000);
+            _manager.TryUpgrade(Stone);
+
+            var popup = _presenter.GetWarehouse(Stone);
+
+            Assert.IsFalse(popup.CanUpgrade);
+            Assert.AreEqual(Text(TradeUIText.UpgradePairTooSmall) + "(" + Name(Wood) + ")", popup.BlockedText);
+            Assert.AreEqual(Text(TradeUIText.UpgradeCostPaired) + "(120," + Name(Wood) + ")", popup.UpgradePrice, "The price stays, to show why.");
         }
 
         [Test]
@@ -349,8 +362,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
 
             Assert.AreEqual(_config.MaxWarehouseLevel, popup.DisplayedLevel, "The top level is shown as the configured cap.");
             Assert.IsFalse(popup.CanUpgrade);
-            Assert.AreEqual(Text(TradeUIText.UpgradeMaxed), popup.MaxedText);
-            Assert.IsNull(popup.CrystalPrice);
+            Assert.AreEqual(Text(TradeUIText.UpgradeMaxed), popup.BlockedText);
+            Assert.IsNull(popup.UpgradePrice);
         }
 
         [Test]

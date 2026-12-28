@@ -4,8 +4,8 @@ using KingdomRuler.Systems.Ledger;
 namespace KingdomRuler.Modules.Trade
 {
     /// <summary>
-    /// A warehouse's capacity at a level, and the crystal price of the upgrade out of it (GDD §7).
-    /// Formulas, not tables, so every level up to the cap is defined; the coefficients are on
+    /// A warehouse's capacity at a level (GDD §7). A formula, not a table, so every level up to the cap is
+    /// defined; the price of an upgrade follows from the capacity. The coefficients are on
     /// <see cref="TradeConfig"/>.
     /// </summary>
     /// <remarks>
@@ -19,10 +19,9 @@ namespace KingdomRuler.Modules.Trade
     /// does that arithmetic.</para>
     ///
     /// <para>Every result is safe whatever the asset or the save holds: the level is clamped to
-    /// <c>0..TopLevel</c>, every coefficient is held to a positive minimum, capacity stays
-    /// within <c>[roundTo, KingdomLedger.MaxWarehouseCapacity]</c> and a price within
-    /// <c>[1, int.MaxValue]</c> — never zero (a free upgrade, or a warehouse that never refills)
-    /// and never wrapped negative.</para>
+    /// <c>0..TopLevel</c>, every coefficient is held to a positive minimum, and capacity stays within
+    /// <c>[roundTo, KingdomLedger.MaxWarehouseCapacity]</c> — never zero, which would be a warehouse
+    /// that never refills.</para>
     ///
     /// <para><b>The rounding is <c>Math.Round</c>'s banker's rounding</b>, the same expression as
     /// <c>CharacteristicLevelingCurve</c>: <c>100 × 1.5² = 225</c> gives <b>220</b>, not 230. A test
@@ -46,16 +45,6 @@ namespace KingdomRuler.Modules.Trade
             double raw     = Grow(config.CapacityBase, config.CapacityGrowth, ClampLevel(config, level));
             double rounded = Math.Round(raw / roundTo) * roundTo;
             return (int)Math.Min(Math.Max(rounded, roundTo), KingdomLedger.MaxWarehouseCapacity);
-        }
-
-        /// <summary>Crystals for the upgrade out of <paramref name="level"/>, so the first upgrade is <c>CrystalCost(config, 0)</c>.</summary>
-        public static int CrystalCost(TradeConfig config, int level)
-        {
-            if (config == null) throw new ArgumentNullException(nameof(config));
-
-            double rounded = Math.Round(Grow(config.CrystalCostBase, config.CrystalCostGrowth, ClampLevel(config, level)));
-            if (rounded >= int.MaxValue) return int.MaxValue;
-            return Math.Max(1, (int)rounded);
         }
 
         private static int ClampLevel(TradeConfig config, int level) => Math.Clamp(level, 0, TopLevel(config));

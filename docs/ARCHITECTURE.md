@@ -657,9 +657,8 @@ same thing, and it must cost the same on each of them. The static `CrystalPricin
 (`Systems/Ledger/Scripts/Crystals/`) holds the formulas and their constants, as `CharacteristicLevelingCurve`
 does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfTradeResources` and
 `CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
-crystals in the same transaction as what they pay for. **Trade and Economy still use prices of their own**
-(`TradeConfig`'s crystal price, `EconomyConfig.GoldPerCrystal`) until
-`docs/plans/crystal-prices-plan.md` has moved each of them.
+crystals in the same transaction as what they pay for. **Economy still uses a price of its own**
+(`EconomyConfig.GoldPerCrystal`) until `docs/plans/crystal-prices-plan.md` has moved it.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`
 is referenced *by* the modules; for the Ledger to hold a Trade calculator, `Systems` would need a
