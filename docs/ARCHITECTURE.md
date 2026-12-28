@@ -185,7 +185,8 @@
   "show accepted state"; the View decides *how*, including which DOTween sequence plays.
   Presenters and Managers should never construct a `Tween` directly — that's presentation
   detail leaking into logic.
-- **UGUI + TextMeshPro** (no UI Toolkit). Split UI onto **separate Canvases by concern**:
+- **UGUI + TextMeshPro** (no UI Toolkit). **One layout serves every screen shape: phones, tablets and open
+  foldables. Every root canvas is scaled as in §4.8.** Split UI onto **separate Canvases by concern**:
   each of the 5 bottom-nav screens gets its own Canvas, and within a screen, anything that
   animates or updates frequently (a ticking currency counter, an animating law card) gets
   its own Canvas or nested sub-canvas so it doesn't force a rebuild of static sibling UI.
@@ -309,7 +310,8 @@ Assets/
     Shared/                 # assembly KingdomRuler.Shared
       Fonts/
       UI/                   # UI atoms: buttons, toasts, currency pips
-        Scripts/            # SafeAreaFitter — notch/gesture-bar insets (§4.6)
+        Scripts/            # SafeAreaFitter — notch/gesture-bar insets (§4.6);
+                            # GridColumnFitter — grid columns that share the whole width (§4.8)
         Prefabs/
       Text/                 # TimeFormat, NumberFormat (big numbers: 9,999 · 12.3K · 1.23M,
                             # truncated, never rounded up) — static formatting helpers. The
@@ -951,7 +953,7 @@ with `Bar`'s top** while its **bottom sits below the safe-area floor** — verif
 a profile with a genuine 102px inset. `SafeAreaFitter` has `_applyHorizontal` off here for the
 same reason: a full-bleed background must not be pulled in from the screen edges.
 
-**Every screen follows the same split, plus one extra inset.** Background full-bleed, UI inset —
+**Every screen follows the same split, plus one extra inset, and the same canvas scaling (§4.8).** Background full-bleed, UI inset —
 and because the nav bar sits on top of every screen, screen UI must also clear the bar or it ends
 up underneath it:
 
@@ -1076,6 +1078,40 @@ Rules that reach beyond this system:
 - **`UniTaskVoid` + `.Forget()`, never `async void`**, whose exceptions are unobservable. An
   awaited object that can be destroyed must release its awaiter when it is.
 
+### 4.8 Screen shapes: one layout for every device
+
+The game runs on phones, tablets and open foldables, all with **the same layout** (`GDD.md` §3). The rules for daily
+work and the list of shapes to check are in `CLAUDE.md` §8; this is how and why it works.
+
+**Every root canvas has a `CanvasScaler` with *Scale With Screen Size*, 1080 × 1920 and *Expand*.** Expand picks the
+scale at which 1080 × 1920 fits completely, and gives the canvas whatever is left over:
+
+| Device | Canvas, in units | What is extra |
+|---|---|---|
+| Phone, 16:9 | 1080 × 1920 | nothing |
+| Phone, 20:9 | 1080 × 2400 | height |
+| Tablet, 3:4 | 1440 × 1920 | width |
+| Open foldable, 5:6 | 1600 × 1920 | width |
+
+So **the canvas is never smaller than 1080 × 1920**, and a screen that fits there fits everywhere. All canvases must
+agree: the header, the nav bar and the popups lie on top of the screens, and with another scale on one of them they
+would no longer line up. `ScreenShapeTests` checks all of them, in the prefabs and in the scenes.
+
+**Why not the other ways:**
+- **Matching the width** (*Match Width Or Height* at 0) is the same on every phone, but a short screen loses its
+  height: popups run under the header, and parts of the map cannot be reached.
+- **Scrolling** helps only the screen that scrolls.
+- **A separate layout for tablets** means designing, testing and maintaining every screen twice.
+
+**What it asks of a screen:**
+- **Width is not fixed.** It is 1080 on every phone and up to about 1680 elsewhere. Lists, bars and plates stretch with
+  their anchors; popups keep their size in the middle. No code may take 1080 for the width of the canvas: read the
+  rect.
+- **A `GridLayoutGroup` has cells of a fixed size** and would stay a narrow block in the middle. `GridColumnFitter`
+  (`Shared/UI`) makes its columns share the width, as on Trade's warehouse tiles.
+- **Full-screen art is at least 1680 × 2400 units.** `RegionView` is the worked example: the art is centred, never
+  shrunk, and grows only on a screen larger than itself, together with everything placed on it.
+
 ## 5. Save system
 
 - `ISaveService` with `Save(GameStateDto)` / `Load() -> GameStateDto?`.
@@ -1178,7 +1214,10 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   - a region filled with its least populated cities reaches the unlock threshold;
   - every region lists as many cities of each tier as it has spots, and no city is in two regions;
   - a dearer tier costs and gives more, and no city asks for more than the largest warehouse holds;
-  - every spot is visible on a 16:9 screen, clear of the header, the tabs and the other spots.
+  - every spot is visible on every screen, clear of the header, the tabs and the other spots, and every
+    background is wide enough for a tablet (§4.8).
+
+  `ScreenShapeTests` checks the scaling of every canvas in the real prefabs and scenes (§4.8).
 
   Random Occurrences' must check that every city id an occurrence names exists. It names a city
   by **id string**, not by asset reference, because the two modules cannot reference each

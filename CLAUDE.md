@@ -10,6 +10,10 @@ Treat both as living references, not one-time context. If a task seems to requir
 mechanic or a system not described in either document, stop and flag it rather than
 inventing one — see §3.
 
+> **⚠ Anything on screen must work on every screen shape: phones, tablets and open foldables.**
+> Read §8 before you add or change a screen, a popup, a canvas or a full-screen picture. A screen that was only
+> checked on a phone shape is not done.
+
 ## 1. What this project cares about, in priority order
 
 1. **Correctness of the resource ledger.** Gold, crystals, characteristics, and trade
@@ -153,6 +157,7 @@ A task isn't complete until:
       cross-cutting, under `Systems/` (it has behaviour and is injected) or `Shared/` (a passive
       building block), not invented as a new top-level folder. `Core/` is the composition root
       only.
+- [ ] Anything on screen was **checked in all five screen shapes** of §8, not only on a phone.
 - [ ] Any new user-facing text goes through a String Table, never a hardcoded display string:
       fixed chrome via a `LocalizeStringEvent` on the prefab, text built in code via the module's
       `<X>UIText` keys, data-derived text via a key **derived** from the data (no key fields on
@@ -186,6 +191,8 @@ A task isn't complete until:
   beyond the root scope without a concrete need, see §2 above.)
 - Never use UI Toolkit for gameplay UI — this project is UGUI + TextMeshPro only, by
   explicit decision.
+- Never add a root canvas whose `CanvasScaler` is not set as in §8, and never build a separate layout
+  for tablets.
 - Never construct a `Tween` or animation directly inside a Manager or Presenter — DOTween
   usage belongs in the View layer only (`ARCHITECTURE.md` §2, §4.4).
 - Never use `JsonUtility` for save data — this project standardizes on Newtonsoft.Json (see
@@ -198,3 +205,30 @@ A task isn't complete until:
 - Never write comments or docs that record how things used to be. Comments explain the *why* (and
   the *how* of non-obvious logic) of the code as it is now — see `ARCHITECTURE.md` §10, "Comments
   and documentation".
+
+## 8. Screen shapes — read before touching anything on screen
+
+**One layout for every device.** The canvas is never smaller than **1080 × 1920** units, whatever the device. A
+phone is exactly 1080 wide and gets extra height. A tablet or an open foldable is exactly 1920 high and gets extra
+**width**, so everything looks a little smaller there and nothing is cut off. The reasoning is in
+`ARCHITECTURE.md` §4.8.
+
+**When you build or change something on screen:**
+- **Every root canvas** has a `CanvasScaler` with *Scale With Screen Size*, 1080 × 1920 and *Expand*. That includes
+  a new screen, and any canvas placed directly in a scene. `ScreenShapeTests` fails otherwise.
+- **Everything has to fit into 1080 × 1920**, minus the header (150) and the nav bar (160). A popup is at most 1080
+  wide and 1500 high, or it scrolls.
+- **Never assume the canvas is 1080 wide.** It can be up to about 1680. Stretch with anchors. Something that belongs to
+  another element (a tooltip, an arrow) is placed from that element, not from the edge of the screen. Popups stay a fixed
+  size in the middle. A `GridLayoutGroup` that should fill the width needs a `GridColumnFitter` (`Shared/UI`).
+- **A full-screen picture is at least 1680 × 2400 units**, with everything important in its middle 1080 × 1920.
+
+**Check every screen or popup you touch in Play mode, in all five shapes:**
+
+| Shape | Game view | What goes wrong there |
+|---|---|---|
+| Phone, 16:9 | 1080 × 1920 | the least height a phone has |
+| Tall phone, 20:9 | 1080 × 2400 | gaps, art too short |
+| Phone with a notch | the Device Simulator | content under the notch or the gesture bar |
+| Tablet, 3:4 | 1080 × 1440 | narrow blocks in the middle, art too narrow |
+| Open foldable, 5:6 | 1080 × 1296 | the same, stronger |

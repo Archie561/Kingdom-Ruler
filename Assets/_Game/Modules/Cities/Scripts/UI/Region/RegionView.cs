@@ -6,12 +6,15 @@ namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>One region of the map: its background and its building spots. The same prefab draws every region.</summary>
     /// <remarks>
-    /// The background is as wide as the screen and centred, so a shorter screen crops its top and bottom. The spots are
-    /// children of the same object and measured from its middle, so they stay on the place painted for them. On a
-    /// screen taller than the art, both grow together until the art covers it.
+    /// The art is centred and larger than any usual screen: a phone crops its sides, a short screen its top and bottom.
+    /// The spots are children of the same object and measured from its middle, so they stay on the place painted for
+    /// them. On a screen even larger than the art, both grow together until the art covers it.
     /// </remarks>
     public sealed class RegionView : MonoBehaviour
     {
+        /// <summary>How high a region's art is, in canvas units. Its width follows from the picture's shape.</summary>
+        private const float ArtHeight = 2400f;
+
         [Tooltip("Holds the background and the spots, anchored to the middle of the screen.")]
         [SerializeField] private RectTransform    _art;
         [SerializeField] private Image            _background;
@@ -41,13 +44,11 @@ namespace KingdomRuler.Modules.Cities.UI
             var sprite = _background != null ? _background.sprite : null;
             if (sprite == null) return;
 
-            // The canvas is always as wide as the art, whatever the phone (CanvasScaler matches the width).
-            float width  = _art.sizeDelta.x;
-            float height = width * sprite.rect.height / sprite.rect.width;
-            _art.sizeDelta = new Vector2(width, height);
+            float artWidth = ArtHeight * sprite.rect.width / sprite.rect.height;
+            _art.sizeDelta = new Vector2(artWidth, ArtHeight);
 
-            float screenHeight = ((RectTransform)transform).rect.height;
-            _art.localScale = Vector3.one * Mathf.Max(1f, screenHeight / height);
+            var screen = ((RectTransform)transform).rect;
+            _art.localScale = Vector3.one * Mathf.Max(1f, screen.width / artWidth, screen.height / ArtHeight);
         }
     }
 }

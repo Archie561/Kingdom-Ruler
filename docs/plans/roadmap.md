@@ -96,7 +96,7 @@ Crystal packs through the existing mock, rewarded ads, bundles and boosters.
 
 The remaining regions, cities, law cards and occurrences; final art; a tutorial; a balance pass over
 the whole game against the ~80-hour target. Real store billing and the save-security question
-(`GDD.md` §12) belong here too.
+(`GDD.md` §12) belong here too. Every screen is checked once more in all shapes of `CLAUDE.md` §8.
 
 ## Device build check
 

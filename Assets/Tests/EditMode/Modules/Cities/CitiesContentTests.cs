@@ -186,11 +186,11 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         /// <summary>
         /// GDD §9: spots stay on the part of the art every phone shows, clear of each other and of the screen's own
-        /// parts: the header and the kingdom's level above, the region's plate and the tabs below. The shortest phone
-        /// is 16:9, which is 1920 canvas units high.
+        /// parts: the header and the kingdom's level above, the region's plate and the tabs below. The canvas is
+        /// never less than 1080 × 1920 units (<c>ARCHITECTURE.md</c> §4.8).
         /// </summary>
         [Test]
-        public void EverySpot_IsVisibleOnTheShortestPhone_AndApartFromTheOthers()
+        public void EverySpot_IsVisibleOnEveryScreen_AndApartFromTheOthers()
         {
             const float left = -430f, right = 430f, bottom = -480f, top = 480f, apart = 240f;
 
@@ -208,6 +208,20 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             }
 
             AssertNone(problems);
+        }
+
+        /// <summary>
+        /// The canvas of a tablet or an open foldable is up to about 1680 wide (<c>ARCHITECTURE.md</c> §4.8). Narrower art
+        /// would have to grow to cover it, and push the outer spots off the screen.
+        /// </summary>
+        [Test]
+        public void EveryBackground_IsWideEnoughForATablet()
+        {
+            foreach (var region in Config.Regions.Where(r => r.Background != null))
+            {
+                var size = region.Background.rect.size;
+                Assert.GreaterOrEqual(size.x / size.y, 1680f / 2400f, $"{region.name}'s background is {size.x} × {size.y}.");
+            }
         }
 
         /// <summary>Missing art is normal mid-project: one grouped warning, never a failure.</summary>

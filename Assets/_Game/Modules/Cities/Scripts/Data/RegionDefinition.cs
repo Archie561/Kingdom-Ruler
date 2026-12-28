@@ -18,11 +18,12 @@ namespace KingdomRuler.Modules.Cities
                  "CitiesTable. Renaming it loses every city the player has built in this region.")]
         public string RegionId;
 
-        [Tooltip("Fills the whole screen. A phone shows its full width; the top and bottom are cropped on shorter ones.")]
+        [Tooltip("Fills the whole screen: 2400 canvas units high and at least 1680 wide. A phone shows the middle 1080 " +
+                 "of the width, a tablet or an open foldable more of it.")]
         public Sprite Background;
 
-        [Tooltip("Where each building spot is, from the middle of the background, in canvas units: the screen is 1080 " +
-                 "wide. A city is saved with its spot's place in this list, so add new spots at the end.")]
+        [Tooltip("Where each building spot is, from the middle of the background, in canvas units. Keep them inside " +
+                 "the middle 1080, which every phone shows. A city is saved with its spot's place in this list, so add new spots at the end.")]
         public Vector2[] SpotPositions = new Vector2[0];
 
         [Tooltip("Every city that can be built here, in the order the player sees them: cheapest first.")]

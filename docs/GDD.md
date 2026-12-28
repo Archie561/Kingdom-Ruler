@@ -36,8 +36,11 @@ it to expand your kingdom on a region map. ~80 hours to fully complete.
 ## 3. Platform & technical targets
 
 - **Orientation:** Portrait only.
-- **Aspect ratios:** Design and test against 19.5:9 (modern iPhone) down to 16:9 (older
-  Android) — safe area must be respected for notches and gesture bars. Concretely: a screen's
+- **Screen shapes:** every screen works on **phones** (16:9 to 21:9 and taller), **tablets** (3:4) and
+  **open foldables** (about 5:6). There is one layout for all of them. It is designed for a 16:9 phone; a taller
+  phone shows more height, and a tablet or a foldable shows the whole phone layout a little smaller, with more
+  width. Nothing is ever cut off, and there are no separate tablet layouts. See `ARCHITECTURE.md` §4.8.
+- **Safe area** must be respected for notches and gesture bars. Concretely: a screen's
   **background is full-bleed** and its **UI is inset**, never both the same. Screen UI is also
   inset above the bottom nav bar. See `ARCHITECTURE.md` §4.6 for the structure every screen
   follows.
@@ -324,9 +327,10 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   bonus it currently grants. It is a plate at the bottom of the screen, where the map is seen best. It also
   says what the region is heading for: the percentage that opens the next region, marked on its bar, and
   after that 100%.
-- **Art constraint.** The background is full-bleed and is cropped differently between 16:9
-  and 19.5:9 (§3). Spots must be painted inside the part of the art that stays visible at
-  every supported aspect ratio, and clear of the screen's own UI and the nav bar.
+- **Art constraint.** The background is full-bleed and every device crops it differently (§3). It is painted
+  **2400 units high and at least 1680 wide**: a phone shows only the middle 1080 of the width, a tablet or an
+  open foldable almost all of it. Spots must be painted inside the middle part that every device shows, and
+  clear of the screen's own UI and the nav bar.
 
 ### Cities and tiers
 

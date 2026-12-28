@@ -40,6 +40,8 @@ namespace KingdomRuler.Systems.ResourceHeader
         [SerializeField] private float _narrowWidth = 690f;
         [Tooltip("Gap between the panel and the right edge of the screen.")]
         [SerializeField] private float _rightMargin = 35f;
+        [Tooltip("The least distance between the arrow and the panel's left edge.")]
+        [SerializeField] private float _arrowInset  = 90f;
 
         [Header("Animation")]
         [SerializeField] private float _openDuration    = 0.18f;
@@ -111,14 +113,15 @@ namespace KingdomRuler.Systems.ResourceHeader
         }
 
         /// <summary>
-        /// Every tooltip ends at the right margin. Its pivot is put under the item, so that the arrow points
-        /// at the item and the panel grows out of it.
+        /// A tooltip ends at the right margin, or further left when it could not reach its item from there, as on the
+        /// wide canvas of a tablet. Its pivot is put under the item, so that the arrow points at the item and the
+        /// panel grows out of it.
         /// </summary>
         private void PlaceUnder(Vector3 itemPosition, float width)
         {
             var   area      = (RectTransform)_panel.parent;
             float fromRight = area.rect.xMax - _rightMargin - area.InverseTransformPoint(itemPosition).x;
-            float pivot     = 1f - fromRight / width;
+            float pivot     = Mathf.Max(1f - fromRight / width, _arrowInset / width);
 
             _panel.sizeDelta        = new Vector2(width, _panel.sizeDelta.y);
             _panel.pivot            = new Vector2(pivot, 1f);

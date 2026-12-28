@@ -84,6 +84,8 @@ Modules/Cities/
 ```
 
 **Decisions behind it**
+- **A region always fits on one screen**, on every device, so the map moves by single swipes and the plate always
+  describes the region in view.
 - **Population is calculated, never stored.** It follows from the cities standing and their assets, so retuned
   numbers reach existing saves. XP is stored, because a rebuilt city grants it again.
 - **The Ledger knows cities only by id.** Names, costs and population stay in the module's assets.
@@ -110,8 +112,7 @@ Three kinds of ScriptableObject, each pointing at the next:
 - **What follows from the content is never typed in**: the number of spots, a region's maximum population, and the
   keys of the texts, which come from the ids as everywhere else.
 - **One region prefab draws any region**, so a new region is one region asset, its city assets, texts and pictures,
-  with no prefab or code. Spot positions are measured from the middle of the art: every phone shows the full width,
-  and only the top and bottom are cropped.
+  with no prefab or code. Spot positions are measured from the middle of the art, which every device shows.
 - **City assets are grouped in a folder per region**, because the finished game will have over a hundred.
 - **Not one big table**: with separate assets, two cities can be edited without touching the same file. If changing
   many numbers by hand becomes slow, a small Editor tool can be added then.
@@ -259,9 +260,23 @@ total population. The tab becomes live and the game opens on it. **Before this s
 > - Spots have to stay clear of the panel and the plate, so the content test's lower limit moved up.
 >
 > **Checked in Play mode** from Bootstrap, in both languages: an empty kingdom, four cities at 45%, the second region, and
-> switching tabs; on 9:16, a very tall 22:9 and a phone with a notch. On a 3:4 tablet the lowest spot is hidden behind
-> the plate (§5).
+> switching tabs; on 9:16, a very tall 22:9 and a phone with a notch.
 
+### Before step 6 — Every screen fits every device ✔
+Tablets and open foldables lost part of every screen: on the Kingdom screen most spots were out of reach. Decided by the
+user on 2026-12-28: the whole interface gets smaller there instead of being cut off, in the whole game.
+
+> **Done 2026-12-28.** 867 EditMode tests pass (864 + 3 new).
+> - **Seven canvases** got the same scaling: the four screens, the nav bar, the header and the popups. On a phone nothing
+>   changed. The rule is in `CLAUDE.md` §8, the reasoning in `ARCHITECTURE.md` §4.8.
+> - **`ScreenShapeTests`** checks every canvas in the game's prefabs and scenes, so a new screen cannot miss it.
+> - **The region pictures are wider**, 1680 × 2400 units instead of 1080 × 2400. The middle, which phones show, is the same.
+> - **Trade's warehouse tiles** share the whole width, through the new `GridColumnFitter`.
+> - **The header's tooltips** stay under their item. On a wide canvas the characteristics one had ended up far to the
+>   right of it.
+>
+> **Checked in Play mode in all five shapes**: every screen, the characteristics and warehouse popups with their
+> buttons, all four tooltips, and gold flying to the header.
 ### Step 6 — Moving around the map
 The swipe between regions with snapping, and the fog over locked ones with what unlocks them.
 
@@ -295,9 +310,8 @@ All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and r
   17 on day 240. So the levels cities ask for are the main brake late in the game. This needs all regions to judge.
 - **Regions 1 and 2 compete for the same income from day 5 to 10.** Region 1 at 100% in 7 to 10 days is the pace of a
   player who finishes it first. One who moves on at once will finish it later. Step 11 checks both.
-- **Art.** Spots must stay visible on the shortest phone, 16:9, below the header and above the plate. Tablets are
-  shorter than that and are not a target (GDD §3): on a 3:4 screen the lowest spot hides behind the plate, so a player
-  there could not build on it. If the game is ever released for tablets, the map has to shrink or scroll there.
+- **Art.** A region's background is 2400 units high and at least 1680 wide, with the spots in the middle 1080, so that
+  it also fills a tablet and an open foldable (`ARCHITECTURE.md` §4.8).
 - **Cheap cities as an XP source.** Rebuilding is allowed by design. XP grows with a city's cost and each level needs
   more than the last, so rebuilding a first-region city late in the game gives almost nothing.
 - **Retuning content.** A city removed from the game disappears from a save with a warning. City and region ids are

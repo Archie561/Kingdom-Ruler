@@ -9,6 +9,7 @@
         "KingdomRuler.Modules.Economy",
         "KingdomRuler.Modules.Cities",
         "KingdomRuler.Modules.Navigation",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "VContainer",
