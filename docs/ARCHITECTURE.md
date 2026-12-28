@@ -261,6 +261,8 @@ Assets/
           Gold/             # GoldChangedEvent — the rest of gold still lives in KingdomLedger
           Crystals/         # CrystalsChangedEvent — likewise — and CrystalPricing, what missing
                             # resources cost in crystals
+          Costs/            # ResourceCost: gold, trade resources and characteristic levels asked for
+                            # at once, checked and paid as one (§4.3)
           Kingdom/          # KingdomState: the cities standing, the furthest region and the XP;
                             # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3)
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
@@ -657,8 +659,8 @@ and a stat must level at one rate.
 **What missing resources cost in crystals is Ledger-owned too** (`GDD.md` §12). Several screens sell the
 same thing, and it must cost the same on each of them. The static `CrystalPricing`
 (`Systems/Ledger/Scripts/Crystals/`) holds the formulas and their constants, as `CharacteristicLevelingCurve`
-does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfTradeResources` and
-`CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
+does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfLevel` for several levels at once,
+`CrystalPriceOfTradeResources` and `CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
 crystals in the same transaction as what they pay for.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`
@@ -671,15 +673,16 @@ Ledger; they never hand the Ledger a way to compute.
 Every module's Manager queries and mutates state through this one object — nobody holds a
 private copy.
 
-**Affordability is the Ledger's (not built yet).** A city's cost combines gold, several trade
+**Affordability is the Ledger's.** A city's cost combines gold, several trade
 resources and minimum characteristic levels (`GDD.md` §9), and a Decision option can cost
 several resources at once (§10). Each module could check those against the Ledger one resource at
 a time, but then each would also have to spend them one at a time, and two mechanics could
-disagree on what "affordable" means. Instead the Ledger takes a whole cost and:
-- reports, per resource, what is missing;
-- spends the whole cost **all or nothing**.
+disagree on what "affordable" means. Instead the Ledger takes a whole `ResourceCost`, which is also the block a
+designer fills in on the asset:
+- `MissingFrom` reports, per resource, what is missing;
+- `TrySpend` spends the whole cost **all or nothing**, and announces it only once everything is taken.
 
-It settles warehouse regen first (§4.5). Which cities a player may build, and how much a city is
+The caller settles warehouse regen first (§4.5), because the Ledger holds no clock. Which cities a player may build, and how much a city is
 worth to its region, stay in Cities: only Cities asks those questions.
 
 **Economy reports its total gold per hour to the Ledger** (`SetGoldPerHour`). The header's gold tooltip shows it

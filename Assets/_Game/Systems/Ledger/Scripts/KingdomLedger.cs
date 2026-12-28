@@ -154,6 +154,24 @@ namespace KingdomRuler.Systems.Ledger
         /// <summary>Crystals for <paramref name="points"/> points of any characteristic; 0 for none.</summary>
         public int CrystalPriceOfPoints(int points) => CrystalPricing.Points(points);
 
+        /// <summary>
+        /// Crystals to bring a characteristic from where it is now to <paramref name="level"/>; 0 when it is there
+        /// already.
+        /// </summary>
+        /// <remarks>
+        /// The sum of what each level costs on its own, not one price for all the points: that would be cheaper, and
+        /// the same levels must cost the same whether they are bought one by one or together (GDD §9).
+        /// </remarks>
+        public long CrystalPriceOfLevel(CharacteristicType type, int level)
+        {
+            int current = _characteristics[type].Level;
+            if (level <= current) return 0;
+
+            long price = CrystalPriceOfPoints(PointsRemainingForNextLevel(type));
+            for (int next = current + 1; next < level; next++) price += CrystalPriceOfPoints(PointsRequiredForLevel(next));
+            return price;
+        }
+
         /// <summary>Crystals for <paramref name="units"/> units of any one trade resource; 0 for none.</summary>
         public int CrystalPriceOfTradeResources(int units) => CrystalPricing.TradeResources(units);
 
@@ -290,6 +308,59 @@ namespace KingdomRuler.Systems.Ledger
         public bool MeetsCharacteristicLevel(CharacteristicType type, int requiredLevel)
         {
             return _characteristics[type].Level >= requiredLevel;
+        }
+
+        // --- A whole cost ---
+
+        /// <summary>
+        /// What the player is short of right now: the missing gold, the missing units of each trade resource, and
+        /// every level not reached yet, with the level it has to reach. Empty when the cost can be paid.
+        /// </summary>
+        /// <remarks>Settle warehouse regeneration first (<see cref="AccruePassiveResourceRegen"/>) when deciding from it.</remarks>
+        public ResourceCost MissingFrom(ResourceCost cost)
+        {
+            if (cost == null) throw new ArgumentNullException(nameof(cost));
+
+            var units = new List<TradeResourceUnits>();
+            foreach (var pair in _tradeResources)
+            {
+                int missing = cost.UnitsOf(pair.Key) - pair.Value.Amount;
+                if (missing > 0) units.Add(new TradeResourceUnits(pair.Key, missing));
+            }
+
+            var levels = new List<RequiredLevel>();
+            foreach (var pair in _characteristics)
+            {
+                int required = cost.LevelOf(pair.Key);
+                if (required > pair.Value.Level) levels.Add(new RequiredLevel(pair.Key, required));
+            }
+
+            return new ResourceCost(Math.Max(0L, cost.Gold - _gold), units.ToArray(), levels.ToArray());
+        }
+
+        /// <summary>
+        /// Pay a whole cost: its gold and all its trade resources, or nothing at all when anything is missing.
+        /// Characteristic levels are checked and never spent.
+        /// </summary>
+        /// <remarks>
+        /// Everything is taken before anything is announced: the bus is synchronous, and a subscriber must not see
+        /// the gold gone with the resources still there. The caller settles warehouse regeneration first, because
+        /// the Ledger holds no clock.
+        /// </remarks>
+        public bool TrySpend(ResourceCost cost)
+        {
+            if (!MissingFrom(cost).IsEmpty) return false;
+
+            _gold -= cost.Gold;
+            foreach (var pair in _tradeResources) pair.Value.Amount -= cost.UnitsOf(pair.Key);
+
+            if (cost.Gold > 0) _eventBus.Publish(new GoldChangedEvent(_gold, -cost.Gold));
+            foreach (var pair in _tradeResources)
+            {
+                int spent = cost.UnitsOf(pair.Key);
+                if (spent > 0) _eventBus.Publish(new TradeResourceChangedEvent(pair.Key, pair.Value.Amount, -spent));
+            }
+            return true;
         }
 
         // --- Kingdom ---

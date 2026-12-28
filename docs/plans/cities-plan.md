@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** step 1 of 12 done. Next: step 2.
+**Progress:** steps 1–2 of 12 done. Next: step 3.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -148,8 +148,26 @@ uses them yet.
 > **Checked in Play mode:** the player's version 9 save loaded with everything in place, a test city was written to the
 > file, and the next start read it back.
 
-### Step 2 — One cost for everything 🟡
+### Step 2 — One cost for everything 🟡 ✔
 The Ledger can say what is missing from a cost and pay it all or nothing. It also prices several characteristic levels.
+
+> **Done 2026-12-28.** 811 EditMode tests pass (793 + 18 new). No Play-mode check: nothing in the game uses it yet.
+>
+> **What was built**, in `Systems/Ledger/Scripts/Costs/` and on the Ledger:
+> - **`ResourceCost`** is a whole cost: gold, lines of trade resources (`TradeResourceUnits`) and lines of characteristic
+>   levels (`RequiredLevel`). It can be filled in on an asset, so a city's cost in step 3 is this very type.
+> - **`MissingFrom(cost)`** answers what the player is short of, as another `ResourceCost`: the missing gold, the
+>   missing units, and each level still to reach. Empty means the cost can be paid. The city window will show it.
+> - **`TrySpend(cost)`** takes the gold and all the resources, or nothing. Levels are checked and never spent.
+> - **`CrystalPriceOfLevel(type, level)`** is the price of all missing levels together: the sum of what Laws charges for
+>   them one by one, less the progress already made.
+>
+> **Rules it keeps**
+> - Everything is taken before anything is announced, so no counter on screen can catch a half-paid cost.
+> - A resource written twice on an asset counts together. Checked line by line, both lines could pass on stock that
+>   covers only one. Of a level written twice, the higher one counts.
+> - A negative number on an asset counts as nothing, so paying can never give the player something.
+> - The caller settles warehouse regeneration first, as everywhere else, because the Ledger holds no clock.
 
 ### Step 3 — Regions and cities as content 🟡
 The asset types from §3, two placeholder regions with 5 spots and 15 cities each, texts in both languages and simple
