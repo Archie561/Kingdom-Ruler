@@ -572,8 +572,7 @@ One class, `KingdomLedger`, owns:
 It also owns the **leveling math** — the points-required-per-level curve — even though today only
 Laws exercises it. Anything that mutates a characteristic (Laws now, Random Occurrences later per
 the GDD) calls into this one implementation rather than each module reimplementing or duplicating
-it. A module can still own its own *config* for how it presents this to the player (e.g. Laws'
-points per crystal for buy-ups), but the curve itself is Ledger-owned. **Characteristic points are
+it. What points cost in crystals is Ledger-owned for the same reason (below). **Characteristic points are
 integers** throughout — the curve, the state, the API and card effects — and a level's requirement
 is capped (`MaxPointsRequired`, far beyond play) so arithmetic on it can never overflow.
 
@@ -658,8 +657,8 @@ same thing, and it must cost the same on each of them. The static `CrystalPricin
 (`Systems/Ledger/Scripts/Crystals/`) holds the formulas and their constants, as `CharacteristicLevelingCurve`
 does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfTradeResources` and
 `CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
-crystals in the same transaction as what they pay for. **The modules still use prices of their own**
-(`LawsConfig.PointsPerCrystal`, `TradeConfig`'s crystal price, `EconomyConfig.GoldPerCrystal`) until
+crystals in the same transaction as what they pay for. **Trade and Economy still use prices of their own**
+(`TradeConfig`'s crystal price, `EconomyConfig.GoldPerCrystal`) until
 `docs/plans/crystal-prices-plan.md` has moved each of them.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`

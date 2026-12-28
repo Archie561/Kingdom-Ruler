@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** step 1 of 6 done. Next: step 2.
+**Progress:** steps 1–2 of 6 done. Next: step 3.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -172,7 +172,13 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
   without income.
 - 🟡 Ledger API.
 
-### Step 2 — Laws
+### Step 2 — Laws ✔
+
+> **Done 2026-12-28.** 771 EditMode tests pass (774, minus the cases of the old rounding, plus the new ones).
+> Checked in Play mode from Bootstrap with real taps and swipes, in both languages: all six prices, a
+> purchase, one with too few crystals, and the effects of the cards.
+> - **The three placeholder cards** show every shape of the 25-point rule, and over their six decisions each
+>   characteristic gets the same 25 points, so a playtest does not favour one dial.
 
 - The buy-up takes its price from the Ledger. Its old setting is removed.
 - The three placeholder cards get effects that follow the 25-point rule.
