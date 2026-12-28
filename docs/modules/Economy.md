@@ -8,7 +8,7 @@
 
 ## 1. The mechanic in one paragraph
 
-Six gold-only business types are on sale from the start, each at a flat price per unit. Every
+Six gold-only business types are on sale from the start, and each further unit of a type costs more. Every
 unit produces the type's base rate into **one storage per type**, which holds 24 hours of that
 production and fills one whole coin at a time — while the app is closed too — then stops. The
 player collects a type's storage into the gold balance by hand, from a **Collect** button on its
@@ -24,13 +24,13 @@ crystals. A new game starts with exactly the cheapest business's price.
 Modules/Economy/
   Scripts/                              assembly KingdomRuler.Modules.Economy
     Data/
-      BusinessDefinition.cs             one business type: id, artwork, rate, flat price
+      BusinessDefinition.cs             one business type: id, artwork, rate, first price
       EconomyConfig.cs                  tunables + the business list (references)
     Model/                              the mechanic — plain C#
       EconomyManager.cs                 entry point: lifecycle, clock, every Ledger transaction
       BusinessHolding.cs                one type's units owned and its storage
       BusinessProduction.cs             the rate seam: gold per hour and storage capacity
-      BusinessPricing.cs                flat prices, "Max", the crystals that cover a shortfall
+      BusinessPricing.cs                growing prices, "Max", the crystals that cover a shortfall
     UI/
       EconomyPresenter.cs               model ↔ view; buy, top-up and collect flows; feel hooks
       EconomyScreenView.cs              the screen root: polls the rows
@@ -81,8 +81,8 @@ through `ILocalizationService.ResolveNumberSuffixes()`), and
 
 | Class | Responsibility |
 |---|---|
-| `BusinessDefinition` | One business type: `BusinessId`, `Artwork`, `GoldPerHour` (per unit), `UnitPrice` (flat). Holds no text — `{BusinessId}.name` / `.flavor` in `BusinessesTable`, derived by `NameKey`/`FlavorKey` (§6.12). `BusinessId` is also the save key. Rate and price are `long`, clamped to ≥ 1 in `OnValidate` (`[Min]` does not apply to `long`). |
-| `EconomyConfig` | `StorageHours` (24), `GoldPerCrystal` (100), and `Businesses` — the business assets in display order, cheapest first. `MaxUnitsPerType` (1,000,000) is a constant here: a safety ceiling, not a tunable, kept beside the numbers it bounds (§6.7). |
+| `BusinessDefinition` | One business type: `BusinessId`, `Artwork`, `GoldPerHour` (per unit), `UnitPrice` (the first unit's). Holds no text — `{BusinessId}.name` / `.flavor` in `BusinessesTable`, derived by `NameKey`/`FlavorKey` (§6.12). `BusinessId` is also the save key. Rate and price are `long`, clamped to ≥ 1 in `OnValidate` (`[Min]` does not apply to `long`). |
+| `EconomyConfig` | `StorageHours` (24), `UnitPriceGrowth` (1.12), `GoldPerCrystal` (100), and `Businesses` — the business assets in display order, cheapest first. `MaxUnitsPerType` (1,000,000) is a constant here: a safety ceiling, not a tunable, kept beside the numbers it bounds (§6.7). |
 
 ### Model
 
@@ -91,7 +91,7 @@ through `ILocalizationService.ResolveNumberSuffixes()`), and
 | `EconomyManager` | The mechanic's entry point and **the only class in the module that touches the Ledger or the clock** (§6.1). Lifecycle (`InitializeNewGame`, `LoadFromDto`, `ToDto`), the clock subscription, and every transaction — buying for gold, the crystal top-up, collecting — each price beside the method that charges it. Addresses businesses by `BusinessId`; an unknown id reads as zero and every `Try…` refuses. |
 | `BusinessHolding` | One type's `UnitsOwned`, `Stored` gold and `StartedUtc` (when the coin in progress started). Settles inside every mutation (`AddUnits`, `TakeStored`). `Restore` clamps a saved state to the current content. Pure — handed `now`. |
 | `BusinessProduction` | **The rate seam** (§6.6): `GoldPerHour(business, units)`, `StorageCapacity(…)` = rate × `StorageHours`, `StoragePeriod(config)`. Saturates at `MaxGold` rather than overflowing. |
-| `BusinessPricing` | `PriceOf(unitPrice, count)` (flat, saturating), `AffordableCount(gold, unitPrice, room)` ("Max"), `CrystalsToCover(missing, goldPerCrystal)` = ceil, at least 1, 0 when nothing is missing. Overflow-safe; the crystal price is a `long`. |
+| `BusinessPricing` | `UnitPrice(…)` = first price × growth^owned, `PriceOf(…)` = the sum of the next units, `AffordableCount(…)` ("Max"), `BuyableCount(…)` = units that have a price at all, `CrystalsToCover(missing, goldPerCrystal)` = ceil, at least 1, 0 when nothing is missing. Overflow-safe; the crystal price is a `long`. |
 
 ```csharp
 // EconomyManager
@@ -173,17 +173,22 @@ ownership test (`ARCHITECTURE.md` §4.3) they are Economy's. Only the balance is
 
 Placeholders, accepted for playtest (GDD §8 keeps them **[ASSUMED — CONFIRM]**):
 
-| `BusinessId` | Price | Gold / hour per unit | Payback | Storage, 1 unit |
+| `BusinessId` | First price | Gold / hour per unit | Payback | Storage, 1 unit |
 |---|---:|---:|---:|---:|
-| `business.bakery`   | 100        | 60         | 1 h 40 m | 1,440 |
-| `business.tavern`   | 1,500      | 1,000      | 1 h 30 m | 24,000 |
-| `business.tailor`   | 20,000     | 15,000     | 1 h 20 m | 360,000 |
-| `business.market`   | 250,000    | 210,000    | ≈ 1 h 11 m | 5,040,000 |
-| `business.jeweller` | 3,000,000  | 2,800,000  | ≈ 1 h 04 m | 67,200,000 |
-| `business.bank`     | 40,000,000 | 40,000,000 | 1 h 00 m | 960,000,000 |
+| `business.bakery`   | 100        | 35         | 2.9 h  | 840 |
+| `business.tavern`   | 1,500      | 330        | 4.5 h  | 7,920 |
+| `business.tailor`   | 20,000     | 3,000      | 6.7 h  | 72,000 |
+| `business.market`   | 250,000    | 25,000     | 10 h   | 600,000 |
+| `business.jeweller` | 3,000,000  | 200,000    | 15 h   | 4,800,000 |
+| `business.bank`     | 40,000,000 | 1,750,000  | 22.9 h | 42,000,000 |
 
-`StorageHours` 24, `GoldPerCrystal` 100. Payback shortens slightly with price — with flat prices it
-is the only thing that makes a dearer business worth buying (§9, balance).
+`StorageHours` 24, `UnitPriceGrowth` 1.12, `GoldPerCrystal` 100. Price and payback are the first unit's; bakeries
+1, 2, 10 and 20 cost 100, 112, 277 and 861.
+
+**The two levers do different things.** The payback times set how fast the early game goes: if every business paid
+back in an hour, the player would reach the bank in three days whatever the growth. The growth slows each type
+down, so that income does not grow without end and a dearer business becomes worth its longer payback. Both were
+chosen together, so that Economy keeps the pace of Trade and Laws (`docs/plans/crystal-prices-plan.md` §3).
 
 ---
 
@@ -219,7 +224,7 @@ Row tapped → EconomyPresenter.OpenBusiness(id)
        loop: WaitForChoice()
          Collect      → Collect(id)                         see below
          BuyOne/Ten/Max → await Buy(id, amount)
-              count = 1 / 10 / max(1, MaxAffordable)        past the units ceiling: nothing
+              count = 1 / 10 / max(1, MaxAffordable)        past the room left: nothing
               gold covers it → TryBuy: settle, spend, units + count     ← on the tap, unconfirmed
                                → the new total gold per hour goes to the Ledger (the top-up does the same)
                                → buy sound + haptic → BusinessBought (row and panel punch)
@@ -281,6 +286,9 @@ Every price and its check sit on the manager beside the `Try…` that charges it
 reads them, and each `Try…` re-reads the price when it charges. Tests assert **quoted == charged**
 for ×1, ×10, Max and the top-up.
 
+**Several units cost exactly the sum of the single ones** (tested). A unit's price depends only on how many are
+owned, so ×10 and Max are a convenience, never a discount.
+
 The top-up **spends the crystals, then the player's whole gold balance**. That is exactly "add the
 missing gold, then pay the price", but as one gold change: no subscriber sees the topped-up balance,
 and nothing can meet the gold ceiling on the way. Crystals go first because they are the part that can
@@ -306,8 +314,11 @@ rate changes (§6.4).
 ### 6.7 Ceilings
 - **Gold**: `KingdomLedger.MaxGold` (999,999,999,999,999). A collect takes only what fits; the rest
   stays in the storage — nothing is silently lost.
-- **Units per type**: `EconomyConfig.MaxUnitsPerType` (1,000,000). "Max" is clamped to the room left;
-  a buy past it is refused; at the ceiling the panel shows "Maximum owned" instead of prices.
+- **Units that can be bought**: until one costs more than `MaxGold`, which nobody could ever pay — 265 bakeries,
+  151 banks. `RoomFor` counts them. "Max" stays within it, a buy past it is refused, with crystals too, and with
+  no room left the panel shows "Maximum owned" instead of prices.
+- **Units a save may hold**: `EconomyConfig.MaxUnitsPerType` (1,000,000), a safety ceiling. A save with more units
+  than can be bought keeps them.
 - **Content**: `EconomyContentTests` fails any business whose storage at the units ceiling would exceed
   `MaxGold`, or whose price would. Production and pricing saturate rather than overflow regardless.
 
@@ -377,11 +388,11 @@ from before Economy existed keeps its gold and gains the start.
 `BusinessId`, rate and price; add it to `EconomyConfig.Businesses` in price order; add
 `{BusinessId}.name` and `.flavor` to `BusinessesTable` in every locale; add a `BusinessRow` instance to
 `EconomyScreen.prefab` with that id in its `_businessId`. `EconomyContentTests` checks the id, the text,
-the order and the ceiling; `EconomyScreenView` logs a missing row. **Never rename a `BusinessId`**: it
+the order, the payback and the ceiling; `EconomyScreenView` logs a missing row. **Never rename a `BusinessId`**: it
 is the save key — renaming it loses every player's units of that business.
 
-**Retune** — rates and prices on the business assets; `StorageHours` and `GoldPerCrystal` on
-`EconomyConfig`. A retuned rate reaches existing saves (capacity is derived), and a smaller one clamps
+**Retune** — rates and first prices on the business assets; `UnitPriceGrowth`, `StorageHours` and `GoldPerCrystal`
+on `EconomyConfig`. Check the pace again as in `docs/plans/crystal-prices-plan.md` §3. A retuned rate reaches existing saves (capacity is derived), and a smaller one clamps
 stored gold on load.
 
 **Add a production multiplier** — in `BusinessProduction.GoldPerHour` only (§6.6), with the settle-first
@@ -407,10 +418,10 @@ the panel pick it up, and `EconomyContentTests` stops listing it.
 
 | File | Covers |
 |---|---|
-| `EconomyManagerTests` (54) | The starting gold (cheapest, added to an existing balance, none without businesses); flat prices and **quoted == charged** for ×1, ×10, Max; Max and the units ceiling; settle-before-buy and the coin in progress carrying over; filling in exactly 24 h and stopping; the clock alone settling; `StoragesFilled` once per crossing, once per tick, never at load; collect (settle first, one gold change, at the gold ceiling); the top-up (ceil, minimum 1, exact charge, one change to each currency, short of crystals, nothing missing, the ceiling, a price beyond `int`); the total gold per hour reported to the Ledger (new game, both kinds of purchase, a refused one, load, a full storage); save/load through real JSON and every defensive case in §5 |
-| `EconomyPresenterTests` (26) | Rows (numbers, no strings, Collect shown, Full); suffixes (shared, per language, resolved once, not stuck from startup); the panel's data (every field, Max with nothing affordable, a large Max count abbreviated, near and at the ceiling, field-by-field equality); reading spends nothing; collect (sound, no haptic, silent when empty); buy on the tap (one sound, one haptic, exact charge; Max; nothing past the ceiling); the full sound gated on visibility and once for a burst; visibility; `Dispose` |
-| `BusinessPricingTests` (16), `BusinessProductionTests` (8) | Flat prices, "Max", the ceil rule, saturation; linear rate, `StorageHours` of capacity, saturation at `MaxGold` |
-| `EconomyContentTests` (9) | The real assets: one config, no empty slots, unique ids, every business listed, name and flavor in every locale, positive rate and price, every storage under `MaxGold` at the units ceiling, cheapest first, every `EconomyUIText` key in every locale; missing artwork warns |
+| `EconomyManagerTests` (56) | The starting gold (cheapest, added to an existing balance, none without businesses); prices that rise with each unit, **quoted == charged** for ×1, ×10, Max, and no discount for several; a save with more units than can be bought; Max and the units ceiling; settle-before-buy and the coin in progress carrying over; filling in exactly 24 h and stopping; the clock alone settling; `StoragesFilled` once per crossing, once per tick, never at load; collect (settle first, one gold change, at the gold ceiling); the top-up (ceil, minimum 1, exact charge, one change to each currency, short of crystals, nothing missing, the ceiling, a price beyond `int`); the total gold per hour reported to the Ledger (new game, both kinds of purchase, a refused one, load, a full storage); save/load through real JSON and every defensive case in §5 |
+| `EconomyPresenterTests` (27) | Rows (numbers, no strings, Collect shown, Full); suffixes (shared, per language, resolved once, not stuck from startup); the panel's data (every field, Max with nothing affordable, a large Max count abbreviated, near and at the ceiling, field-by-field equality); reading spends nothing; collect (sound, no haptic, silent when empty); buy on the tap (one sound, one haptic, exact charge; Max; nothing past the ceiling); the full sound gated on visibility and once for a burst; visibility; `Dispose` |
+| `BusinessPricingTests` (29), `BusinessProductionTests` (8) | Growing prices, several units as the sum of single ones, "Max", the last unit that can be bought, the ceil rule, no overflow; linear rate, `StorageHours` of capacity, saturation at `MaxGold` |
+| `EconomyContentTests` (11) | The real assets: one config, no empty slots, unique ids, every business listed, name and flavor in every locale, positive rate and price, every storage under `MaxGold` at the units ceiling, cheapest first, a dearer business paying back slower, a price that grows, every `EconomyUIText` key in every locale; missing artwork warns |
 
 Also `Shared/Accrual/WholeUnitAccrualTests` (the fill, up to the top of `long`),
 `Shared/Text/NumberFormatTests` (the scheme and the real suffixes),
@@ -453,7 +464,6 @@ that frame falls through to whatever is beneath. Wait a frame between opening a 
 | "0 / 0" on an unowned business | A business with no units shows its empty storage as "0 / 0". Hiding the bar and its text until the first unit would read better. **Deliberately not changed yet.** |
 | Disabled Collect looks enabled | In the panel, Collect is inactive while the storage is empty, but the default tint barely dims it. Greybox styling; the art pass replaces it. **Deliberately not changed yet.** |
 | No business artwork | Everything is wired; the six `BusinessDefinition`s have no sprite, so every slot is hidden. |
-| Flat prices compound | Reinvested income grows exponentially at the best payback rate, and the dearer businesses pay back faster, so growth accelerates: a player checking in four times a day reaches the bank in about three days. A balance question for playtest; the ×1.15 growing price (GDD §8, kept for later) is the lever. |
 | Fixed gold-per-crystal rate | One crystal covers 100 gold at every stage — generous early, negligible late. An adaptive rate replaces it (GDD §8, §16), planned as its own stage in `docs/plans/roadmap.md`. |
 | Ukrainian plurals | Entries are plain `{0}` formats, not Smart Strings; the Economy lines are worded to avoid a number before a plural noun. |
 | SFX ids are strings in `EconomyPresenter` | Blocked on the audio system; `StubAudioService` logs them. |

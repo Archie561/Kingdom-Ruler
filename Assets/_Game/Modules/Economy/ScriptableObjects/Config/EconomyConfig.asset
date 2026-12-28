@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: EconomyConfig
   m_EditorClassIdentifier: KingdomRuler.Modules.Economy::KingdomRuler.Modules.Economy.EconomyConfig
   StorageHours: 24
+  UnitPriceGrowth: 1.12
   GoldPerCrystal: 100
   Businesses:
   - {fileID: 11400000, guid: 58fe4cafc27bd924fa97260ecf378f59, type: 2}

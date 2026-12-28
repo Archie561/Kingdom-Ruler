@@ -147,7 +147,7 @@ namespace KingdomRuler.Modules.Economy.UI
                 affordsTen: _manager.CanAfford(businessId, 10),
                 affordsMax: _manager.MaxAffordable(businessId) > 0,
                 onePrice: maxed ? null : Amount(_manager.PriceOf(businessId, 1)),
-                tenPrice: maxed ? null : Amount(_manager.PriceOf(businessId, 10)),
+                tenPrice: maxed ? null : room >= 10 ? Amount(_manager.PriceOf(businessId, 10)) : string.Empty,
                 maxText:  maxed ? null : Resolve(EconomyUIText.BuyMax, Amount(maxCount)),
                 maxPrice: maxed ? null : Amount(_manager.PriceOf(businessId, maxCount)),
                 maxedText: maxed ? Resolve(EconomyUIText.Maxed) : null);
@@ -213,7 +213,7 @@ namespace KingdomRuler.Modules.Economy.UI
         {
             int count = CountFor(businessId, amount);
 
-            // Past the units ceiling the button is inactive; a tap that slipped through does nothing.
+            // With no room left the button is inactive; a tap that slipped through does nothing.
             if (count <= 0 || count > _manager.RoomFor(businessId)) return;
 
             if (_manager.CanAfford(businessId, count))

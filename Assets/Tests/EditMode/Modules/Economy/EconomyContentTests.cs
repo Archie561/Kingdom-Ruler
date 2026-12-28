@@ -120,6 +120,27 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             CollectionAssert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        /// <summary>
+        /// GDD §8: a dearer business takes longer to pay back. If it paid back as fast as a cheap one, each
+        /// purchase would lead straight to the next, and Economy would run ahead of Trade and Laws.
+        /// </summary>
+        [Test]
+        public void ADearerBusiness_TakesLongerToPayBack()
+        {
+            var businesses = Listed();
+            for (int i = 1; i < businesses.Count; i++)
+                Assert.Greater(HoursToPayBack(businesses[i]), HoursToPayBack(businesses[i - 1]),
+                    $"{businesses[i].name} pays back no slower than {businesses[i - 1].name}.");
+        }
+
+        private static double HoursToPayBack(BusinessDefinition business) => (double)business.UnitPrice / business.GoldPerHour;
+
+        [Test]
+        public void TheUnitPrice_Grows()
+        {
+            Assert.GreaterOrEqual(Config.UnitPriceGrowth, 1.01f, "A flat price lets income grow without end.");
+        }
+
         /// <summary>The list order is the display order, and it is cheapest first (GDD §8).</summary>
         [Test]
         public void Businesses_AreListedCheapestFirst()

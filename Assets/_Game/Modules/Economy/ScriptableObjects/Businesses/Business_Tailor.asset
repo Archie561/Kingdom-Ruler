@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: KingdomRuler.Modules.Economy::KingdomRuler.Modules.Economy.BusinessDefinition
   BusinessId: business.tailor
   Artwork: {fileID: 0}
-  GoldPerHour: 15000
+  GoldPerHour: 3000
   UnitPrice: 20000

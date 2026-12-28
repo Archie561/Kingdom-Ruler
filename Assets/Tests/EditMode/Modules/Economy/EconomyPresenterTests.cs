@@ -33,6 +33,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
         private FakeClock               _clock;
         private KingdomLedger           _ledger;
+        private EconomyConfig           _config;
         private EconomyManager          _manager;
         private FakeAudioService        _audio;
         private FakeHapticService       _haptics;
@@ -51,7 +52,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             _clock   = new FakeClock();
             _ledger  = new KingdomLedger(new EventBus());
             _manager = new EconomyManager(_ledger, _clock,
-                Config(Business(Bakery, price: 100, perHour: 60), Business(Tavern, price: 1_500, perHour: 1_000)));
+                _config = Config(Business(Bakery, price: 100, perHour: 60), Business(Tavern, price: 1_500, perHour: 1_000)));
 
             _audio        = new FakeAudioService();
             _haptics      = new FakeHapticService();
@@ -240,7 +241,17 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
             Assert.IsTrue(panel.CanBuyOne);
             Assert.IsFalse(panel.CanBuyTen);
+            Assert.IsEmpty(panel.TenPrice, "There is no price for units that do not exist.");
             Assert.IsTrue(panel.CanBuyMax);
+        }
+
+        [Test]
+        public void GetBusiness_WhenTheNextUnitCostsMoreThanAnyoneCanHold_ShowsMaximumOwned()
+        {
+            Buy(Bakery, 300);
+            _config.UnitPriceGrowth = 1.12f;   // the 301st now costs far more than the gold ceiling
+
+            Assert.AreEqual(Text(EconomyUIText.Maxed), _presenter.GetBusiness(Bakery).MaxedText);
         }
 
         [Test]
@@ -462,6 +473,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             var config = ScriptableObject.CreateInstance<EconomyConfig>();
             config.Businesses = businesses;
+
+            // Flat, so that amounts in a test are easy to follow. The growing price has tests of its own.
+            config.UnitPriceGrowth = 1f;
             _created.Add(config);
             return config;
         }

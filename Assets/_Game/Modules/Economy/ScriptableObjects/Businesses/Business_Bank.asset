@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: KingdomRuler.Modules.Economy::KingdomRuler.Modules.Economy.BusinessDefinition
   BusinessId: business.bank
   Artwork: {fileID: 0}
-  GoldPerHour: 40000000
+  GoldPerHour: 1750000
   UnitPrice: 40000000

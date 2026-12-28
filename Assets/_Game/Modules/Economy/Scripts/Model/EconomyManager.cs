@@ -160,31 +160,45 @@ namespace KingdomRuler.Modules.Economy
 
         public bool IsStorageFull(string businessId) => Find(businessId)?.IsFull ?? false;
 
-        /// <summary>Units that can still be bought before <see cref="EconomyConfig.MaxUnitsPerType"/>; 0 for an unknown id.</summary>
-        public int RoomFor(string businessId) => Find(businessId)?.Room ?? 0;
+        /// <summary>
+        /// Units that can still be bought: until one costs more gold than a player can hold, or
+        /// <see cref="EconomyConfig.MaxUnitsPerType"/>. 0 for an unknown id.
+        /// </summary>
+        public int RoomFor(string businessId)
+        {
+            var holding = Find(businessId);
+            return holding == null
+                ? 0
+                : BusinessPricing.BuyableCount(holding.Business.UnitPrice, _config.UnitPriceGrowth, holding.UnitsOwned, holding.Room);
+        }
 
         // ── Buying for gold ───────────────────────────────────────────────────────
 
-        /// <summary>The flat price of <paramref name="count"/> units.</summary>
+        /// <summary>The price of the next <paramref name="count"/> units. Each costs more than the one before.</summary>
         public long PriceOf(string businessId, int count)
         {
             var holding = Find(businessId);
-            return holding == null ? 0 : BusinessPricing.PriceOf(holding.Business.UnitPrice, count);
+            return holding == null
+                ? 0
+                : BusinessPricing.PriceOf(holding.Business.UnitPrice, _config.UnitPriceGrowth, holding.UnitsOwned, count);
         }
 
         public bool CanAfford(string businessId, int count) =>
             CanOwnMore(businessId, count) && _ledger.Gold >= PriceOf(businessId, count);
 
-        /// <summary>"Max" (GDD §8): as many as the gold pays for, within the units ceiling. Zero when not one is affordable.</summary>
+        /// <summary>"Max" (GDD §8): as many as the gold pays for. Zero when not one is affordable.</summary>
         public int MaxAffordable(string businessId)
         {
             var holding = Find(businessId);
-            return holding == null ? 0 : BusinessPricing.AffordableCount(_ledger.Gold, holding.Business.UnitPrice, holding.Room);
+            return holding == null
+                ? 0
+                : BusinessPricing.AffordableCount(_ledger.Gold, holding.Business.UnitPrice, _config.UnitPriceGrowth,
+                                                  holding.UnitsOwned, holding.Room);
         }
 
         /// <summary>
         /// Buy <paramref name="count"/> units for gold, unconfirmed (GDD §8). Refused — spending nothing —
-        /// when the player is short, the count is not positive, or it passes the units ceiling.
+        /// when the player is short, the count is not positive, or it passes <see cref="RoomFor"/>.
         /// </summary>
         public bool TryBuy(string businessId, int count)
         {
@@ -216,7 +230,7 @@ namespace KingdomRuler.Modules.Economy
         /// <summary>
         /// Buy <paramref name="count"/> units, covering the missing gold with crystals — one transaction,
         /// after the player confirms (GDD §8). Refused, changing nothing, when crystals are short, nothing
-        /// is missing (the plain <see cref="TryBuy"/> applies), or the units ceiling would be passed.
+        /// is missing (the plain <see cref="TryBuy"/> applies), or <see cref="RoomFor"/> would be passed.
         /// </summary>
         /// <remarks>
         /// Spends the crystals and the player's whole gold balance: exactly "add the missing gold, then
@@ -275,11 +289,7 @@ namespace KingdomRuler.Modules.Economy
             _ledger.SetGoldPerHour(total);
         }
 
-        private bool CanOwnMore(string businessId, int count)
-        {
-            var holding = Find(businessId);
-            return holding != null && count > 0 && count <= holding.Room;
-        }
+        private bool CanOwnMore(string businessId, int count) => count > 0 && count <= RoomFor(businessId);
 
         /// <summary>
         /// One holding per listed business. Empty slots and ids are skipped; a repeated id keeps the

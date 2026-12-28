@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: KingdomRuler.Modules.Economy::KingdomRuler.Modules.Economy.BusinessDefinition
   BusinessId: business.market
   Artwork: {fileID: 0}
-  GoldPerHour: 210000
+  GoldPerHour: 25000
   UnitPrice: 250000

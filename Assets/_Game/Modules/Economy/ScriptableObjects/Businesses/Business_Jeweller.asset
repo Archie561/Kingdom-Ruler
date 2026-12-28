@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: KingdomRuler.Modules.Economy::KingdomRuler.Modules.Economy.BusinessDefinition
   BusinessId: business.jeweller
   Artwork: {fileID: 0}
-  GoldPerHour: 2800000
+  GoldPerHour: 200000
   UnitPrice: 3000000

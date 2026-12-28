@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** steps 1–3 of 6 done. Next: step 4.
+**Progress:** steps 1–4 of 6 done. Next: step 5.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -210,7 +210,14 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 - **Check in Play mode:** both confirmations and the "upgrade the other warehouse first" message in both
   languages, and the popup's layout with one button.
 
-### Step 4 — A growing unit price in Economy
+### Step 4 — A growing unit price in Economy ✔
+
+> **Done 2026-12-28.** 787 EditMode tests pass (769 + 18 new). Checked in Play mode from Bootstrap with real taps:
+> a new game with ×1, ×10, Max and a crystal top-up, and an old save with 581 bakeries.
+> - **The coefficient is one number on `EconomyConfig`** (`UnitPriceGrowth`), the same for every business.
+> - **The last bakery that can be bought is the 265th**, the last bank the 151st. Nobody will get there: the price
+>   ends the purchases much earlier.
+> - A content test checks that a dearer business always takes longer to pay back.
 
 - Each unit costs 1.12 times the one before, as a whole number of gold.
 - ×10 and Max cost exactly the sum of the units one by one, so no button is a better deal.

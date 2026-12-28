@@ -644,7 +644,7 @@ valuation). Almost none of them belong in `Systems/Ledger`. Ask one question:
 - **No → the module's own `Model/`.** The math produces a number *that module* then asks the Ledger
   to move. The Ledger neither knows nor cares how it was derived, and nothing else computes it.
   Trade's `WarehouseCurve` is this kind
-  today, as are Economy's flat prices and production rate (`BusinessPricing`, `BusinessProduction`),
+  today, as are Economy's unit prices and production rate (`BusinessPricing`, `BusinessProduction`),
   and Cities' region population percentage and region bonus will be. The storage *fill* is shared instead: business storages and
   warehouses must fill identically, so the algorithm lives in `Shared/Accrual/WholeUnitAccrual`,
   which the Ledger and Economy both call — while each keeps its own state (§4.5).

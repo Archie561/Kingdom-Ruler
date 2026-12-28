@@ -125,18 +125,65 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             Assert.IsTrue(_manager.CanAfford(Bakery, count));
             Assert.IsTrue(_manager.TryBuy(Bakery, count));
 
-            Assert.AreEqual(100L * count, quoted, "Flat: every unit costs the same.");
             Assert.AreEqual(5_000 - quoted, _ledger.Gold);
             Assert.AreEqual(count, _manager.UnitsOwned(Bakery));
         }
 
         [Test]
-        public void TryBuy_ThePriceNeverGrowsWithUnitsOwned()
+        public void EachFurtherUnit_CostsMore_AndIsChargedAsQuoted()
         {
-            _ledger.AddGold(100_000);
-            _manager.TryBuy(Bakery, 50);
+            _config.UnitPriceGrowth = 1.12f;
+            _ledger.AddGold(1_000);
 
-            Assert.AreEqual(100, _manager.PriceOf(Bakery, 1), "The 51st bakery costs what the first did.");
+            foreach (long expected in new[] { 100L, 112L, 125L, 140L })
+            {
+                long before = _ledger.Gold;
+                Assert.AreEqual(expected, _manager.PriceOf(Bakery, 1));
+                Assert.IsTrue(_manager.TryBuy(Bakery, 1));
+                Assert.AreEqual(expected, before - _ledger.Gold);
+            }
+
+            Assert.AreEqual(1_500, _manager.PriceOf(Tavern, 1), "Each type grows on its own.");
+        }
+
+        [Test]
+        public void BuyingTenOrMax_CostsWhatTheSameUnitsCostOneByOne()
+        {
+            _config.UnitPriceGrowth = 1.12f;
+            _ledger.AddGold(10_000);
+            var oneByOneLedger = new KingdomLedger(new EventBus());
+            var oneByOne       = new EconomyManager(oneByOneLedger, _clock, _config);
+            oneByOneLedger.AddGold(10_000);
+
+            _manager.TryBuy(Bakery, 10);
+            _manager.TryBuy(Bakery, _manager.MaxAffordable(Bakery));
+            while (oneByOne.TryBuy(Bakery, 1)) { }
+
+            Assert.AreEqual(oneByOne.UnitsOwned(Bakery), _manager.UnitsOwned(Bakery));
+            Assert.AreEqual(oneByOneLedger.Gold, _ledger.Gold);
+        }
+
+        /// <summary>A save from when units were cheaper can hold more than can be bought now. It keeps them.</summary>
+        [Test]
+        public void ASaveWithMoreUnitsThanCanBeBought_KeepsThem_AndBuysNoMore()
+        {
+            _config.UnitPriceGrowth = 1.12f;
+            _manager.LoadFromDto(new EconomyStateDto
+            {
+                Businesses = new Dictionary<string, BusinessStateDto>
+                {
+                    [Bakery] = new BusinessStateDto { UnitsOwned = 581, LastUpdatedUtc = _clock.UtcNow.ToString("O") }
+                }
+            });
+            _ledger.SetGold(KingdomLedger.MaxGold);
+            _ledger.AddCrystals(int.MaxValue);
+
+            Assert.AreEqual(581, _manager.UnitsOwned(Bakery));
+            Assert.AreEqual(581 * 60, _manager.GoldPerHour(Bakery));
+            Assert.AreEqual(0, _manager.RoomFor(Bakery));
+            Assert.AreEqual(0, _manager.MaxAffordable(Bakery));
+            Assert.IsFalse(_manager.TryBuy(Bakery, 1));
+            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery, 1));
         }
 
         [Test]
@@ -740,6 +787,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             var config = ScriptableObject.CreateInstance<EconomyConfig>();
             config.Businesses = businesses;
+
+            // Flat, so that amounts in a test are easy to follow. The growing price has tests of its own.
+            config.UnitPriceGrowth = 1f;
             _assets.Add(config);
             return config;
         }

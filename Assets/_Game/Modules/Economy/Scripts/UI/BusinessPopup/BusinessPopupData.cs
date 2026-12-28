@@ -29,12 +29,13 @@ namespace KingdomRuler.Modules.Economy.UI
         /// <summary>The storage holds gold: Collect is active.</summary>
         public readonly bool CanCollect;
 
-        /// <summary>False for an option past the units ceiling: that button is inactive.</summary>
+        /// <summary>False when that many more cannot be bought at any price: that button is inactive.</summary>
         public readonly bool CanBuyOne, CanBuyTen, CanBuyMax;
 
         /// <summary>The gold covers it. An option the player cannot afford stays tappable — it offers the crystal top-up — and is only drawn muted.</summary>
         public readonly bool AffordsOne, AffordsTen, AffordsMax;
 
+        /// <summary><see cref="TenPrice"/> is empty when there is no room for ten.</summary>
         public readonly string OnePrice;
         public readonly string TenPrice;
 
@@ -42,7 +43,7 @@ namespace KingdomRuler.Modules.Economy.UI
         public readonly string MaxText;
         public readonly string MaxPrice;
 
-        /// <summary>"Maximum owned" at the units ceiling, shown instead of the prices; otherwise null.</summary>
+        /// <summary>"Maximum owned" when no more can be bought, shown instead of the prices; otherwise null.</summary>
         public readonly string MaxedText;
 
         public BusinessPopupData(
