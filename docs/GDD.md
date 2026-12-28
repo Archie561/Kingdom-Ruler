@@ -362,7 +362,9 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   levels.
   - **The same thing costs the same everywhere.** Gold costs what it costs in Economy (§8), and a
     characteristic level what the Laws buy-up charges (§6). All three prices follow the rules in §12.
-  - **One type at a time**, each with its own price, so it is always clear what the crystals pay for.
+  - **One type at a time**, each with its own price, so it is always clear what the crystals pay for. Every
+    trade resource is its own purchase. All missing levels of a characteristic are one purchase, at the sum
+    of the prices Laws would charge for them one by one.
     Stopping halfway loses nothing: whatever was bought stays the player's.
   - **Never more of a trade resource than its warehouse holds.** A city that asks for more waits until the
     player upgrades that warehouse, and crystals do not change that (the same rule as for warehouse

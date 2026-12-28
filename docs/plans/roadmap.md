@@ -57,9 +57,7 @@ The largest stage, and the one that gives every other mechanic its purpose.
 
 - Built with one or two placeholder regions. The rest is content (stage 8).
 - The app then launches on Kingdom instead of Laws.
-- **To settle:**
-  - a requirement several levels away. The Laws buy-up sells one level at a time;
-  - how many regions the finished game has.
+- **To settle:** how many regions the finished game has.
 
 ## 4. Region bonuses
 

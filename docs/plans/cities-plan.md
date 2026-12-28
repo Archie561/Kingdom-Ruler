@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** draft, waiting for the user's answers in §6. No step is started.
+**Progress:** the plan is accepted, no step is started. Next: step 1.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -50,7 +50,9 @@ produce. It is the reason to play them.
 | A trade resource, more than its warehouse holds | upgrade that warehouse first | not for sale, as with warehouse pairs |
 | A characteristic level | play Laws, or buy | the missing levels, at Laws' price |
 
-- Each missing line has its own price, button and confirmation. The order is free.
+- Each missing line has its own price, button and confirmation: Wood and Stone are two purchases. The order is free.
+- All missing levels of a characteristic are one purchase, at the sum of the prices Laws would charge one by one.
+  From level 5 to 8: 24 + 29 + 36 = 89 crystals.
 - What was bought goes to the player's balance, so stopping halfway loses nothing.
 - Building spends the gold and all trade resources at once, or nothing at all.
 
@@ -84,15 +86,35 @@ Modules/Cities/
 **Decisions behind it**
 - **Population is calculated, never stored.** It follows from the cities standing and their assets, so retuned
   numbers reach existing saves. XP is stored, because a rebuilt city grants it again.
-- **A region is one asset**, with its background, its spots' positions and its cities. One region prefab draws any
-  of them, so a new region needs no prefab work. Positions are measured from the middle of the art: every phone
-  shows the full width, and only the top and bottom are cropped.
 - **The Ledger knows cities only by id.** Names, costs and population stay in the module's assets.
 - **The mechanic does not know warehouse levels**, only how much a warehouse holds. So the message says "The
   warehouse holds 340, 500 needed", not which level is required.
 - **Bought levels do not fly to the header.** Laws' buy-up does not either, and it would play the level-up sound twice.
 
 No new package. One new assembly for the module, like the other modules have.
+
+### How regions and cities are set up
+
+Three kinds of ScriptableObject, each pointing at the next:
+
+| Asset | Holds |
+|---|---|
+| `CitiesConfig`, one | the regions in their order on the map, and the percentage that unlocks the next one |
+| `RegionDefinition`, one per region | id, background, the positions of its spots, and its list of cities |
+| `CityDefinition`, one per city | id, tier, illustration, map icon, population, XP and its cost |
+
+- **Only the region lists its cities.** A city does not name its region, so the two can never disagree. A content test
+  checks that every city is in exactly one region.
+- **The cost is one block on the city**: gold, a list of trade resources with amounts, and a list of characteristics
+  with levels. It is the Ledger's own cost type (step 2), so what is authored is exactly what is checked and paid.
+- **What follows from the content is never typed in**: the number of spots, a region's maximum population, and the
+  keys of the texts, which come from the ids as everywhere else.
+- **One region prefab draws any region**, so a new region is one region asset, its city assets, texts and pictures,
+  with no prefab or code. Spot positions are measured from the middle of the art: every phone shows the full width,
+  and only the top and bottom are cropped.
+- **City assets are grouped in a folder per region**, because the finished game will have over a hundred.
+- **Not one big table**: with separate assets, two cities can be edited without touching the same file. If changing
+  many numbers by hand becomes slow, a small Editor tool can be added then.
 
 ## 4. Steps
 
@@ -108,7 +130,8 @@ uses them yet.
 The Ledger can say what is missing from a cost and pay it all or nothing. It also prices several characteristic levels.
 
 ### Step 3 — Regions and cities as content 🟡
-The asset types, two placeholder regions with all their cities, texts in both languages and simple placeholder art.
+The asset types from §3, two placeholder regions with 5 spots and 15 cities each, texts in both languages and simple
+placeholder pictures. Costs, population and XP get rough values that already follow the pace in §7.
 Content tests check the rules the design promises, for example that the cheapest cities always unlock the next region.
 
 ### Step 4 — The mechanic
@@ -117,7 +140,8 @@ the start of the game and the save.
 
 ### Step 5 — The Kingdom screen
 One region on screen: the background, spots, built cities, the region's name and percentage, the kingdom level and the
-total population. The tab becomes live and the game opens on it. The layout is chosen from sketches first.
+total population. The tab becomes live and the game opens on it. **Before this step** the user chooses the layout from
+2–3 sketches.
 
 ### Step 6 — Moving around the map
 The swipe between regions with snapping, and the fog over locked ones with what unlocks them.
@@ -137,8 +161,8 @@ A tap on a built city opens its window with Demolish. The moments of unlocking a
 kingdom level get their animation and sound.
 
 ### Step 11 — Balance of the first two regions
-Costs, population and XP from the simulation used for Laws, Trade and Economy, extended with cities. It also checks
-how far crystals go here.
+The simulation used for Laws, Trade and Economy, extended with cities, checks the pace in §7 and how far crystals go
+here. Approximate values are enough: exact ones come with playtests.
 
 ### Step 12 — Full pass and documentation
 All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and roadmap. Pull request and merge.
@@ -150,6 +174,8 @@ All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and r
 - **The length of the game.** The target is about 80 hours: 240 days at 20 minutes a day. The last business comes
   around day 41 and the warehouses stop growing around day 30, but characteristics keep growing slowly, to about level
   17 on day 240. So the levels cities ask for are the main brake late in the game. This needs all regions to judge.
+- **Regions 1 and 2 compete for the same income from day 5 to 10.** Region 1 at 100% in 7 to 10 days is the pace of a
+  player who finishes it first. One who moves on at once will finish it later. Step 11 checks both.
 - **Art.** Spots must stay visible on the shortest phone, 16:9, below the header and above the tabs. Tablets are
   shorter than that and are not a target (GDD §3).
 - **Cheap cities as an XP source.** Rebuilding is allowed by design. XP grows with a city's cost and each level needs
@@ -157,20 +183,9 @@ All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and r
 - **Retuning content.** A city removed from the game disappears from a save with a warning. City and region ids are
   save keys and must never be renamed.
 
-## 6. Open questions
+## 6. Smaller defaults
 
-Each has the default this plan is built on. **The user's answers replace them.**
-
-1. **A level several steps away.** Default: one button buys all missing levels, at the sum of the prices Laws would
-   charge one by one. From 5 to 8: 24 + 29 + 36 = 89 crystals.
-2. **What "one type" means.** Default: every line is bought on its own, so Wood and Stone are two purchases.
-3. **The pace.** Default: the first city on day 1, region 1 full of cheap cities and region 2 unlocked around day 5,
-   and region 1 at 100% in about three weeks.
-4. **Placeholder content.** Default: two regions with 5 spots each, so 30 cities. Claude writes the names and
-   descriptions and makes simple placeholder pictures.
-5. **The look of the screen.** Default: 2–3 layout sketches to choose from before step 5, as with the resource header.
-
-Smaller defaults, changed only if the user objects:
+Not discussed with the user in detail, and easy to change:
 - all locked regions can be visited under the fog, not only the next one;
 - a city that already stands stays in the list, marked "Built";
 - after an unlock the map does not move on its own; the player swipes up;
@@ -179,7 +194,12 @@ Smaller defaults, changed only if the user objects:
 ## 7. Decided by the user
 
 On 2026-12-28:
-1. Missing resources are bought **one type at a time**.
-2. **A city that asks for more than a warehouse holds waits for a warehouse upgrade.** Crystals never buy more than fits.
-3. **Population and XP are two different things**, with separate numbers for each city.
-4. The number of illustrations per region (15–21) is accepted.
+1. Missing resources are bought **one type at a time**, and each trade resource is its own purchase.
+2. **All missing levels of a characteristic are bought with one button.**
+3. **A city that asks for more than a warehouse holds waits for a warehouse upgrade.** Crystals never buy more than fits.
+4. **Population and XP are two different things**, with separate numbers for each city.
+5. **The pace of the first region:** the first city on day 1, region 2 unlocked around day 5, and region 1 at 100% after
+   7 to 10 days. Approximate for now; exact balance comes later.
+6. **Placeholders** for names, texts and art. Regions and cities are ScriptableObjects.
+7. The layout of the Kingdom screen is chosen from sketches before step 5.
+8. The number of illustrations per region (15–21) is accepted.
