@@ -59,7 +59,7 @@ namespace KingdomRuler.Modules.Economy.UI
         /// <summary>A business was collected from: its id and the gold moved.</summary>
         public event Action<string, long> Collected;
 
-        /// <summary>Units of a business were bought, for gold or with a crystal top-up.</summary>
+        /// <summary>A unit of a business was bought, for gold or with a crystal top-up.</summary>
         public event Action<string> BusinessBought;
 
         public EconomyPresenter(
@@ -128,9 +128,7 @@ namespace KingdomRuler.Modules.Economy.UI
         {
             _businessById.TryGetValue(businessId ?? string.Empty, out var business);
 
-            int  room     = _manager.RoomFor(businessId);
-            bool maxed    = room == 0;
-            int  maxCount = CountFor(businessId, BuyAmount.Max);
+            bool maxed    = !_manager.CanBuyMore(businessId);
             long stored   = _manager.Stored(businessId);
             long capacity = _manager.StorageCapacity(businessId);
 
@@ -142,22 +140,16 @@ namespace KingdomRuler.Modules.Economy.UI
                 Resolve(EconomyUIText.Rate, Amount(_manager.GoldPerHour(businessId))),
                 stored, capacity, Amount(stored), Amount(capacity),
                 canCollect: stored > 0,
-                canBuyOne: room >= 1, canBuyTen: room >= 10, canBuyMax: room >= 1,
-                affordsOne: _manager.CanAfford(businessId, 1),
-                affordsTen: _manager.CanAfford(businessId, 10),
-                affordsMax: _manager.MaxAffordable(businessId) > 0,
-                onePrice: maxed ? null : Amount(_manager.PriceOf(businessId, 1)),
-                tenPrice: maxed ? null : room >= 10 ? Amount(_manager.PriceOf(businessId, 10)) : string.Empty,
-                maxText:  maxed ? null : Resolve(EconomyUIText.BuyMax, Amount(maxCount)),
-                maxPrice: maxed ? null : Amount(_manager.PriceOf(businessId, maxCount)),
+                price: maxed ? null : Amount(_manager.PriceOf(businessId)),
+                affords: _manager.CanAfford(businessId),
                 maxedText: maxed ? Resolve(EconomyUIText.Maxed) : null);
         }
 
         // ── Player actions ────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Open a business's panel and keep it open until the player taps outside it. Collect and the buy
-        /// buttons act on the tap; a buy the gold does not cover asks the crystal top-up on top.
+        /// Open a business's panel and keep it open until the player taps outside it. Collect and Buy act on
+        /// the tap; a buy the gold does not cover asks the crystal top-up on top.
         /// </summary>
         public async UniTaskVoid OpenBusiness(string businessId)
         {
@@ -179,9 +171,7 @@ namespace KingdomRuler.Modules.Economy.UI
                     switch (choice)
                     {
                         case BusinessPopupChoice.Collect: Collect(businessId); break;
-                        case BusinessPopupChoice.BuyOne:  await Buy(businessId, BuyAmount.One); break;
-                        case BusinessPopupChoice.BuyTen:  await Buy(businessId, BuyAmount.Ten); break;
-                        case BusinessPopupChoice.BuyMax:  await Buy(businessId, BuyAmount.Max); break;
+                        case BusinessPopupChoice.Buy:     await Buy(businessId); break;
                     }
                 }
             }
@@ -204,35 +194,32 @@ namespace KingdomRuler.Modules.Economy.UI
         }
 
         /// <summary>
-        /// A buy button. When the gold covers it, the units are bought at once, unconfirmed. When it does
-        /// not, a confirmation offers to cover exactly the missing gold with crystals; Max with nothing
-        /// affordable offers one unit (GDD §8).
+        /// Buy one unit. When the gold covers it, it is bought at once, unconfirmed. When it does not, a
+        /// confirmation offers to cover exactly the missing gold with crystals (GDD §8).
         /// </summary>
         /// <remarks>A <c>UniTask</c>, so the panel's choice loop can await the confirmation before reading its next press.</remarks>
-        public async UniTask Buy(string businessId, BuyAmount amount)
+        public async UniTask Buy(string businessId)
         {
-            int count = CountFor(businessId, amount);
+            // When no more can be bought the button is hidden; a tap that slipped through does nothing.
+            if (!_manager.CanBuyMore(businessId)) return;
 
-            // With no room left the button is inactive; a tap that slipped through does nothing.
-            if (count <= 0 || count > _manager.RoomFor(businessId)) return;
-
-            if (_manager.CanAfford(businessId, count))
+            if (_manager.CanAfford(businessId))
             {
-                if (_manager.TryBuy(businessId, count)) Bought(businessId, Sfx.Buy);
+                if (_manager.TryBuy(businessId)) Bought(businessId, Sfx.Buy);
                 else _audio.PlaySfx(Sfx.Refused);
                 return;
             }
 
             var choice = await _popups.Create<ConfirmPopup>().Ask(
-                () => new ConfirmPopupData(Resolve(EconomyUIText.TopUpTitle), DescribeTopUp(businessId, count),
-                                           canConfirm: _manager.CanAffordCrystalTopUp(businessId, count)),
-                // The shortfall vanished (a collect elsewhere) or the room did: the question no longer applies.
-                closeWhen: () => _manager.GoldShortfall(businessId, count) == 0 || _manager.RoomFor(businessId) < count);
+                () => new ConfirmPopupData(Resolve(EconomyUIText.TopUpTitle), DescribeTopUp(businessId),
+                                           canConfirm: _manager.CanAffordCrystalTopUp(businessId)),
+                // The shortfall vanished (a collect elsewhere): the question no longer applies.
+                closeWhen: () => _manager.GoldShortfall(businessId) == 0);
 
             if (choice != ConfirmPopupChoice.Confirm) return;
 
             // The manager re-reads the price and the crystals now, not what the popup showed.
-            if (_manager.TryBuyWithCrystalTopUp(businessId, count)) Bought(businessId, Sfx.BuyWithCrystals);
+            if (_manager.TryBuyWithCrystalTopUp(businessId)) Bought(businessId, Sfx.BuyWithCrystals);
             else _audio.PlaySfx(Sfx.Refused);
         }
 
@@ -247,14 +234,6 @@ namespace KingdomRuler.Modules.Economy.UI
 
         // ── Private ───────────────────────────────────────────────────────────────
 
-        /// <summary>How many units a button buys right now. Max is as many as affordable, or one — offered with crystals — when none is.</summary>
-        private int CountFor(string businessId, BuyAmount amount) => amount switch
-        {
-            BuyAmount.One => 1,
-            BuyAmount.Ten => 10,
-            _             => Math.Max(1, _manager.MaxAffordable(businessId))
-        };
-
         private void Bought(string businessId, string sfx)
         {
             _audio.PlaySfx(sfx);
@@ -262,12 +241,12 @@ namespace KingdomRuler.Modules.Economy.UI
             BusinessBought?.Invoke(businessId);
         }
 
-        private string DescribeTopUp(string businessId, int count)
+        private string DescribeTopUp(string businessId)
         {
             string body = Resolve(EconomyUIText.TopUpBody,
-                                  Amount(_manager.GoldShortfall(businessId, count)), Amount(count), BusinessName(businessId),
-                                  Amount(_manager.CrystalTopUpCost(businessId, count)));
-            return _manager.CanAffordCrystalTopUp(businessId, count)
+                                  Amount(_manager.GoldShortfall(businessId)), BusinessName(businessId),
+                                  Amount(_manager.CrystalTopUpCost(businessId)));
+            return _manager.CanAffordCrystalTopUp(businessId)
                 ? body
                 : body + "\n" + Resolve(EconomyUIText.NotEnoughCrystals);
         }

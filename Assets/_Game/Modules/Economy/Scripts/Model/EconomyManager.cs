@@ -160,78 +160,62 @@ namespace KingdomRuler.Modules.Economy
 
         public bool IsStorageFull(string businessId) => Find(businessId)?.IsFull ?? false;
 
-        /// <summary>
-        /// Units that can still be bought: until one costs more gold than a player can hold, or
-        /// <see cref="EconomyConfig.MaxUnitsPerType"/>. 0 for an unknown id.
-        /// </summary>
-        public int RoomFor(string businessId)
-        {
-            var holding = Find(businessId);
-            return holding == null
-                ? 0
-                : BusinessPricing.BuyableCount(holding.Business.UnitPrice, _config.UnitPriceGrowth, holding.UnitsOwned, holding.Room);
-        }
-
         // ── Buying for gold ───────────────────────────────────────────────────────
 
-        /// <summary>The price of the next <paramref name="count"/> units. Each costs more than the one before.</summary>
-        public long PriceOf(string businessId, int count)
-        {
-            var holding = Find(businessId);
-            return holding == null
-                ? 0
-                : BusinessPricing.PriceOf(holding.Business.UnitPrice, _config.UnitPriceGrowth, holding.UnitsOwned, count);
-        }
-
-        public bool CanAfford(string businessId, int count) =>
-            CanOwnMore(businessId, count) && _ledger.Gold >= PriceOf(businessId, count);
-
-        /// <summary>"Max" (GDD §8): as many as the gold pays for. Zero when not one is affordable.</summary>
-        public int MaxAffordable(string businessId)
-        {
-            var holding = Find(businessId);
-            return holding == null
-                ? 0
-                : BusinessPricing.AffordableCount(_ledger.Gold, holding.Business.UnitPrice, _config.UnitPriceGrowth,
-                                                  holding.UnitsOwned, holding.Room);
-        }
+        // One unit per purchase (GDD §8). The crystal price depends on the income, which every unit raises, so
+        // several units at once would have a different price from the same units one by one.
 
         /// <summary>
-        /// Buy <paramref name="count"/> units for gold, unconfirmed (GDD §8). Refused — spending nothing —
-        /// when the player is short, the count is not positive, or it passes <see cref="RoomFor"/>.
+        /// False once the next unit costs more gold than a player can hold, so nobody could ever pay for it; also
+        /// for an unknown id.
         /// </summary>
-        public bool TryBuy(string businessId, int count)
+        public bool CanBuyMore(string businessId) =>
+            Find(businessId) != null && PriceOf(businessId) != BusinessPricing.Unbuyable;
+
+        /// <summary>The price of the next unit. Each costs more than the one before.</summary>
+        public long PriceOf(string businessId)
         {
             var holding = Find(businessId);
-            if (holding == null || !CanOwnMore(businessId, count)) return false;
-            if (!_ledger.SpendGold(PriceOf(businessId, count))) return false;
+            return holding == null
+                ? 0
+                : BusinessPricing.UnitPrice(holding.Business.UnitPrice, _config.UnitPriceGrowth, holding.UnitsOwned);
+        }
 
-            AddUnits(holding, count);
+        public bool CanAfford(string businessId) => CanBuyMore(businessId) && _ledger.Gold >= PriceOf(businessId);
+
+        /// <summary>
+        /// Buy one unit for gold, unconfirmed (GDD §8). Refused — spending nothing — when the player is short
+        /// or <see cref="CanBuyMore"/> is false.
+        /// </summary>
+        public bool TryBuy(string businessId)
+        {
+            if (!CanBuyMore(businessId) || !_ledger.SpendGold(PriceOf(businessId))) return false;
+
+            AddUnit(Find(businessId));
             return true;
         }
 
         // ── Buying with a crystal top-up ──────────────────────────────────────────
 
-        /// <summary>The gold the player is short of for <paramref name="count"/> units; 0 when they can pay.</summary>
-        public long GoldShortfall(string businessId, int count) => Math.Max(0L, PriceOf(businessId, count) - _ledger.Gold);
+        /// <summary>The gold the player is short of for the next unit; 0 when they can pay.</summary>
+        public long GoldShortfall(string businessId) => Math.Max(0L, PriceOf(businessId) - _ledger.Gold);
 
         /// <summary>
         /// Crystals that cover <see cref="GoldShortfall"/>, priced by the Ledger in hours of the player's income
         /// (GDD §12); 0 when nothing is missing. Every purchase raises the income, so the price changes after each
         /// one. A <c>long</c>: a large shortfall can cost more than any crystal balance.
         /// </summary>
-        public long CrystalTopUpCost(string businessId, int count) =>
-            _ledger.CrystalPriceOfGold(GoldShortfall(businessId, count));
+        public long CrystalTopUpCost(string businessId) => _ledger.CrystalPriceOfGold(GoldShortfall(businessId));
 
-        public bool CanAffordCrystalTopUp(string businessId, int count) =>
-            CanOwnMore(businessId, count)
-            && GoldShortfall(businessId, count) > 0
-            && CrystalTopUpCost(businessId, count) <= _ledger.Crystals;
+        public bool CanAffordCrystalTopUp(string businessId) =>
+            CanBuyMore(businessId)
+            && GoldShortfall(businessId) > 0
+            && CrystalTopUpCost(businessId) <= _ledger.Crystals;
 
         /// <summary>
-        /// Buy <paramref name="count"/> units, covering the missing gold with crystals — one transaction,
-        /// after the player confirms (GDD §8). Refused, changing nothing, when crystals are short, nothing
-        /// is missing (the plain <see cref="TryBuy"/> applies), or <see cref="RoomFor"/> would be passed.
+        /// Buy one unit, covering the missing gold with crystals — one transaction, after the player confirms
+        /// (GDD §8). Refused, changing nothing, when crystals are short, nothing is missing (the plain
+        /// <see cref="TryBuy"/> applies), or <see cref="CanBuyMore"/> is false.
         /// </summary>
         /// <remarks>
         /// Spends the crystals and the player's whole gold balance: exactly "add the missing gold, then
@@ -239,20 +223,19 @@ namespace KingdomRuler.Modules.Economy
         /// nothing can meet the gold ceiling on the way. Crystals go first because they are the part
         /// that can be refused.
         /// </remarks>
-        public bool TryBuyWithCrystalTopUp(string businessId, int count)
+        public bool TryBuyWithCrystalTopUp(string businessId)
         {
-            var holding = Find(businessId);
-            if (holding == null || !CanAffordCrystalTopUp(businessId, count)) return false;
+            if (!CanAffordCrystalTopUp(businessId)) return false;
 
-            long crystals = CrystalTopUpCost(businessId, count);   // ≤ Crystals, an int, by the check above
+            long crystals = CrystalTopUpCost(businessId);   // ≤ Crystals, an int, by the check above
             if (!_ledger.SpendCrystals((int)crystals)) return false;
 
             long gold = _ledger.Gold;
             if (gold > 0 && !_ledger.SpendGold(gold))
                 Debug.LogError($"[EconomyManager] Spending the whole gold balance failed for '{businessId}'; " +
-                               "the crystals are spent and the units are granted.");
+                               "the crystals are spent and the unit is granted.");
 
-            AddUnits(holding, count);
+            AddUnit(Find(businessId));
             return true;
         }
 
@@ -277,9 +260,9 @@ namespace KingdomRuler.Modules.Economy
             businessId != null && _holdingById.TryGetValue(businessId, out var holding) ? holding : null;
 
         /// <summary>Every purchase ends here, so the rate the Ledger holds always matches the units owned.</summary>
-        private void AddUnits(BusinessHolding holding, int count)
+        private void AddUnit(BusinessHolding holding)
         {
-            holding.AddUnits(count, _clock.UtcNow);
+            holding.AddUnit(_clock.UtcNow);
             ReportGoldPerHour();
         }
 
@@ -289,8 +272,6 @@ namespace KingdomRuler.Modules.Economy
             foreach (var holding in _holdings) total += holding.GoldPerHour;
             _ledger.SetGoldPerHour(total);
         }
-
-        private bool CanOwnMore(string businessId, int count) => count > 0 && count <= RoomFor(businessId);
 
         /// <summary>
         /// One holding per listed business. Empty slots and ids are skipped; a repeated id keeps the

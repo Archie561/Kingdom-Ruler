@@ -23,10 +23,6 @@ MonoBehaviour:
     m_Key: ui.rate
     m_Metadata:
       m_Items: []
-  - m_Id: 14895012675584
-    m_Key: ui.buy_max
-    m_Metadata:
-      m_Items: []
   - m_Id: 14895012675585
     m_Key: ui.maxed
     m_Metadata:
@@ -48,11 +44,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 19350382739456
-    m_Key: ui.buy_one
-    m_Metadata:
-      m_Items: []
-  - m_Id: 19350382739457
-    m_Key: ui.buy_ten
+    m_Key: ui.buy
     m_Metadata:
       m_Items: []
   - m_Id: 19350382739458

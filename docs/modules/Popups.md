@@ -59,20 +59,20 @@ while (panel.IsOpen)
     if (choice == BusinessPopupChoice.Collect)
         Collect(id);                                 // the panel redraws on its next refresh
 
-    if (choice == BusinessPopupChoice.BuyTen)
-        await Buy(id, BuyAmount.Ten);                // see below
+    if (choice == BusinessPopupChoice.Buy)
+        await Buy(id);                               // see below
 }
 
 // EconomyPresenter.Buy: a gold purchase is not confirmed (GDD §8) — only a crystal one is.
-if (_manager.CanAfford(id, count)) { _manager.TryBuy(id, count); return; }      // on the tap
+if (_manager.CanAfford(id)) { _manager.TryBuy(id); return; }      // on the tap
 
 // Short of gold: a question on top of the panel, which stays open underneath, dimmed.
 var answer = await _popups.Create<ConfirmPopup>().Ask(() => new ConfirmPopupData(
-    Resolve(EconomyUIText.TopUpTitle), DescribeTopUp(id, count),
-    canConfirm: _manager.CanAffordCrystalTopUp(id, count)));
+    Resolve(EconomyUIText.TopUpTitle), DescribeTopUp(id),
+    canConfirm: _manager.CanAffordCrystalTopUp(id)));
 
 if (answer == ConfirmPopupChoice.Confirm)
-    _manager.TryBuyWithCrystalTopUp(id, count);     // re-validates the price at this moment
+    _manager.TryBuyWithCrystalTopUp(id);            // re-validates the price at this moment
 ```
 
 The loop needs no exit code of its own: when the panel closes (a backdrop tap, its own X button

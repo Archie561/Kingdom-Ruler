@@ -256,9 +256,9 @@ The rules:
 - **Each type has a base rate and a price for its first unit**, authored on the business. Every unit
   of a type produces the same base rate, so *n* units produce *n* × the rate. **Each further unit of
   the same type costs more than the last:** `price × 1.12^owned` **[ASSUMED — CONFIRM]**, one
-  coefficient for all types. Buying several at once costs the same as buying them one by one. Dearer
-  types take longer to pay back, from about 3 hours for the first bakery to about a day for the first
-  bank, so that Economy grows at the pace of Trade and Laws (`docs/plans/crystal-prices-plan.md` §3).
+  coefficient for all types. Dearer types take longer to pay back, from about 3 hours for the first
+  bakery to about a day for the first bank, so that Economy grows at the pace of Trade and Laws
+  (`docs/plans/crystal-prices-plan.md` §3).
 - **One storage per business type.** Gold accumulates in the type's own storage, not in the
   balance. Its capacity is **24 hours of that type's total production**, so 10 taverns earn ten
   times as much per hour and store ten times as much as one. A full storage stops filling until
@@ -274,14 +274,15 @@ The rules:
   are later still.)
 - **The business panel.** Tapping a business opens its panel: artwork, flavor text, the number
   owned, the production per hour, the storage fill with **Collect** (active when it holds gold), and
-  **Buy ×1 / ×10 / Max**. Max buys as many as the player can afford. It stays open across
-  purchases and collections and redraws.
+  **Buy** with the price of the next unit. It stays open across purchases and collections and redraws.
+- **One unit at a time.** There is no ×10 and no Max. Every unit raises the income that sets the crystal
+  price (§12), so a bundle would cost a different number of crystals than the same units one by one. The
+  growing price keeps the taps few: fewer than ten purchases in a visit.
 - **Gold purchases are not confirmed.** Buying units is the core loop and frequent, so it
   happens on the tap, with sound, animation and a haptic. Crystal purchases are always confirmed.
-- **Not enough gold → cover it with crystals.** If the player cannot afford the amount chosen
-  (with Max, a single unit), a popup offers to cover exactly the missing gold with crystals. The price
-  is in **hours of the player's own income** (§12): 1,000 gold is a lot early on and pocket change
-  later. City building (§9) uses the same price. Confirming spends the crystals, adds exactly the
+- **Not enough gold → cover it with crystals.** If the player cannot afford the next unit, a popup
+  offers to cover exactly the missing gold with crystals. The price is in **hours of the player's own
+  income** (§12): 1,000 gold is a lot early on and pocket change later. City building (§9) uses the same price. Confirming spends the crystals, adds exactly the
   missing gold and completes the purchase in one step. With too few crystals it says so and Confirm stays inactive,
   like every crystal confirmation.
 - **Big numbers are abbreviated** for display (1.2K, 3.4M, …, localized), and every amount has a

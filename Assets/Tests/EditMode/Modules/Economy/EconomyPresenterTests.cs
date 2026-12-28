@@ -196,77 +196,32 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             Assert.AreEqual("4,320", panel.CapacityText);
             Assert.IsTrue(panel.CanCollect);
 
-            Assert.AreEqual("100", panel.OnePrice);
-            Assert.AreEqual("1,000", panel.TenPrice);
-            Assert.AreEqual(Text(EconomyUIText.BuyMax) + "(4)", panel.MaxText, "450 gold buys four.");
-            Assert.AreEqual("400", panel.MaxPrice);
-            Assert.IsTrue(panel.AffordsOne);
-            Assert.IsFalse(panel.AffordsTen, "Still tappable — it offers the top-up — only drawn muted.");
-            Assert.IsTrue(panel.AffordsMax);
-            Assert.IsTrue(panel.CanBuyOne && panel.CanBuyTen && panel.CanBuyMax);
+            Assert.AreEqual("100", panel.Price);
+            Assert.IsTrue(panel.Affords);
             Assert.IsNull(panel.MaxedText);
         }
 
         [Test]
-        public void GetBusiness_MaxWithNothingAffordable_OffersOne()
+        public void GetBusiness_WhenTheGoldIsShort_StillShowsThePrice()
         {
             _ledger.AddGold(40);
 
             var panel = _presenter.GetBusiness(Bakery);
 
-            Assert.AreEqual(Text(EconomyUIText.BuyMax) + "(1)", panel.MaxText);
-            Assert.AreEqual("100", panel.MaxPrice);
-            Assert.IsFalse(panel.AffordsMax);
-            Assert.IsTrue(panel.CanBuyMax, "Tappable: it opens the crystal top-up for one unit.");
+            Assert.AreEqual("100", panel.Price);
+            Assert.IsFalse(panel.Affords, "Still tappable — it offers the top-up — only drawn muted.");
+            Assert.IsNull(panel.MaxedText);
         }
 
         [Test]
-        public void GetBusiness_ALargeMaxCount_IsAbbreviated_LikeEveryNumber()
+        public void GetBusiness_WhenNoMoreCanBeBought_ShowsMaximumOwnedInsteadOfThePrice()
         {
-            // A count written in full ("Max ×144130") overflows its button; it reads like every other number.
-            _ledger.AddGold(1_234_567);
-
-            var panel = _presenter.GetBusiness(Bakery);
-
-            Assert.AreEqual(Text(EconomyUIText.BuyMax) + "(12.3K)", panel.MaxText, "12,345 bakeries.");
-            Assert.AreEqual("1.23M", panel.MaxPrice);
-        }
-
-        [Test]
-        public void GetBusiness_NearTheUnitsCeiling_OnlyTenIsInactive()
-        {
-            Buy(Bakery, EconomyConfig.MaxUnitsPerType - 5);
-
-            var panel = _presenter.GetBusiness(Bakery);
-
-            Assert.IsTrue(panel.CanBuyOne);
-            Assert.IsFalse(panel.CanBuyTen);
-            Assert.IsEmpty(panel.TenPrice, "There is no price for units that do not exist.");
-            Assert.IsTrue(panel.CanBuyMax);
-        }
-
-        [Test]
-        public void GetBusiness_WhenTheNextUnitCostsMoreThanAnyoneCanHold_ShowsMaximumOwned()
-        {
-            Buy(Bakery, 300);
-            _config.UnitPriceGrowth = 1.12f;   // the 301st now costs far more than the gold ceiling
-
-            Assert.AreEqual(Text(EconomyUIText.Maxed), _presenter.GetBusiness(Bakery).MaxedText);
-        }
-
-        [Test]
-        public void GetBusiness_AtTheUnitsCeiling_ShowsMaximumOwnedInsteadOfPrices()
-        {
-            Buy(Bakery, EconomyConfig.MaxUnitsPerType);
+            OwnMoreBakeriesThanCanBeBought();
 
             var panel = _presenter.GetBusiness(Bakery);
 
             Assert.AreEqual(Text(EconomyUIText.Maxed), panel.MaxedText);
-            Assert.IsFalse(panel.CanBuyOne || panel.CanBuyTen || panel.CanBuyMax);
-            Assert.IsNull(panel.OnePrice);
-            Assert.IsNull(panel.TenPrice);
-            Assert.IsNull(panel.MaxText);
-            Assert.IsNull(panel.MaxPrice);
+            Assert.IsNull(panel.Price);
         }
 
         [Test]
@@ -331,18 +286,17 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
         // ── Buying for gold ───────────────────────────────────────────────────────
 
-        [TestCase(BuyAmount.One, 1)]
-        [TestCase(BuyAmount.Ten, 10)]
-        public void Buy_WhenTheGoldCovers_BuysOnTheTap_WithOneSoundAndOneHaptic(BuyAmount amount, int count)
+        [Test]
+        public void Buy_WhenTheGoldCovers_BuysOnTheTap_WithOneSoundAndOneHaptic()
         {
             _ledger.AddGold(5_000);
-            long quoted = _manager.PriceOf(Bakery, count);
+            long quoted = _manager.PriceOf(Bakery);
             string bought = null;
             _presenter.BusinessBought += id => bought = id;
 
-            _presenter.Buy(Bakery, amount).Forget();
+            _presenter.Buy(Bakery).Forget();
 
-            Assert.AreEqual(count, _manager.UnitsOwned(Bakery), "No confirmation for a gold purchase (GDD §8).");
+            Assert.AreEqual(1, _manager.UnitsOwned(Bakery), "No confirmation for a gold purchase (GDD §8).");
             Assert.AreEqual(5_000 - quoted, _ledger.Gold, "The price shown is the price taken.");
             CollectionAssert.AreEqual(new[] { "sfx_economy_buy" }, _audio.PlayedSfxIds);
             Assert.AreEqual(1, _haptics.LightTriggerCount);
@@ -350,28 +304,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         }
 
         [Test]
-        public void Buy_Max_BuysAsManyAsTheGoldPaysFor()
+        public void Buy_WhenNoMoreCanBeBought_DoesNothing()
         {
-            _ledger.AddGold(1_050);
+            OwnMoreBakeriesThanCanBeBought();
+            _ledger.SetGold(KingdomLedger.MaxGold);
 
-            _presenter.Buy(Bakery, BuyAmount.Max).Forget();
+            _presenter.Buy(Bakery).Forget();
 
-            Assert.AreEqual(10, _manager.UnitsOwned(Bakery));
-            Assert.AreEqual(50, _ledger.Gold);
-            Assert.AreEqual(1, _haptics.LightTriggerCount, "One purchase, one haptic — however many units.");
-        }
-
-        [Test]
-        public void Buy_PastTheUnitsCeiling_DoesNothing()
-        {
-            Buy(Bakery, EconomyConfig.MaxUnitsPerType);
-            _audio.PlayedSfxIds.Clear();
-            long gold = _ledger.Gold;
-
-            _presenter.Buy(Bakery, BuyAmount.One).Forget();
-            _presenter.Buy(Bakery, BuyAmount.Max).Forget();
-
-            Assert.AreEqual(gold, _ledger.Gold);
+            Assert.AreEqual(KingdomLedger.MaxGold, _ledger.Gold);
             CollectionAssert.IsEmpty(_audio.PlayedSfxIds);
             Assert.AreEqual(0, _haptics.LightTriggerCount);
         }
@@ -455,8 +395,18 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         /// <summary>Buy through the manager, paying for it, so a test starts from owned units without the presenter's feel hooks.</summary>
         private void Buy(string businessId, int count)
         {
-            _ledger.AddGold(_manager.PriceOf(businessId, count));
-            Assert.IsTrue(_manager.TryBuy(businessId, count));
+            for (int i = 0; i < count; i++)
+            {
+                _ledger.AddGold(_manager.PriceOf(businessId));
+                Assert.IsTrue(_manager.TryBuy(businessId));
+            }
+        }
+
+        /// <summary>At the real growing price, the 301st bakery costs far more than the most gold a player can hold.</summary>
+        private void OwnMoreBakeriesThanCanBeBought()
+        {
+            Buy(Bakery, 300);
+            _config.UnitPriceGrowth = 1.12f;
         }
 
         private BusinessDefinition Business(string id, long price, long perHour)

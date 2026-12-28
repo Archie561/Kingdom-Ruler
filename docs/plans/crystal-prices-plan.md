@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** steps 1–5 of 6 done. Next: step 6.
+**Progress:** all 6 steps done.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -106,7 +106,7 @@ wrong at level 9. With one card in ten the difference doubles.
 | Day | Half a warehouse of three resources | One characteristic level | A day's gold |
 |---:|---:|---:|---:|
 | 3 | 18 | 16 | 19 |
-| 14 | 51 | 44 | 19 |
+| 14 | 51 | 36 | 19 |
 | 30 | 249 | 67 | 19 |
 
 This is why trade resources use 0.4 and not Clash's 0.7. A warehouse grows 2,200 times over the game, a
@@ -233,13 +233,23 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 > **Done 2026-12-28.** 785 EditMode tests pass (787, minus the 7 cases of the old rate, plus 5 new). Checked in
 > Play mode from Bootstrap with real taps, in both languages: a new game and one with ten jewellers, too few
 > crystals, and an income that changes while the confirmation is open.
-> - **Buying units one by one with crystals can be cheaper than ×10**, because each unit raises the income. See §6.
+> - **Buying units one by one with crystals could be cheaper than ×10**, because each unit raises the income. Step 6
+>   removed ×10.
 
 - The top-up costs hours of income, from the Ledger. The old setting is removed.
 - **Tests:** the examples in §2; a new player; a content test that the lowest income used is one bakery's.
 - **Check in Play mode:** a top-up early and late in the game; the price shown is the price charged.
 
-### Step 6 — Balance check and documentation
+### Step 6 — Balance check and documentation ✔
+
+> **Done 2026-12-28.** 761 EditMode tests pass (785, minus the 24 cases of buying several units at once). Checked in
+> Play mode from Bootstrap with real taps and a swipe: a purchase on each of the three screens, in both languages.
+> - **Economy sells one unit at a time.** The user removed ×10 and Max, because with crystals ten units at once and
+>   ten single units had different prices. The simulated player buys at most 5 units in a visit and 14 in a day. What
+>   step 4 says about ×10 and Max no longer applies.
+> - **The tables in §2 and §3 were worked out again from the game's assets and code.** No balance number changed. One
+>   cell in §3 was wrong: a characteristic level on day 14 costs 36 crystals, not 44.
+> - **Crystals go furthest in Economy.** See §6.
 
 - The table in §3 is worked out again from the numbers in the game's assets.
 - One full pass in Play mode over the three screens, in both languages.
@@ -254,10 +264,11 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 - **The law refill gets worse with time.** It costs 2 crystals a card at every stage, about 12 points per
   crystal, while a buy-up gives 10 points per crystal at level 1 and 22 at level 10. It can be judged only
   with real cards.
-- **×10 with crystals can cost more than ten single units.** Each unit raises the income, so the next one is
-  priced lower. Owning one bakery, ten taverns cost 207 crystals at once and about 60 one by one. Owning ten
-  jewellers, ten banks cost 121 and about 96. For a business that is cheap next to the income it is the other
-  way round. Looked at in step 6.
+- **Crystals go furthest in Economy.** With crystals alone, a new player can own every business for about 175, a stage
+  that takes 41 days of play. Six characteristics at level 10 cost about 1,470, and six full warehouse lines 3,300.
+  Each unit bought raises the income, which makes the next one cheaper. A higher price of gold narrows the gap: about
+  430 with 5 instead of 2 in the formula, or 440 with the power 1 instead of 0.7. It can be judged only when crystals
+  have a real value, so it is decided with the Shop.
 - **One card moves a high-level dial very little.** 25 points are a quarter of level 1 but under 2% of level 10.
   If this feels weak in playtests, a card's points could be multiplied by a number that grows with the
   characteristic's level. Decided after playtests.
@@ -274,5 +285,6 @@ The user accepted these on 2026-12-28:
    and never let a warehouse get more than one level ahead of its pair.
 3. **The production rates go down**, as in §3. The coefficient alone does not slow the start.
 4. **Every price is rounded up.**
-5. **All numbers are free to change** through simulation and playtests. This stage builds a clear and solid
+5. **One unit of a business at a time**, no ×10 and no Max.
+6. **All numbers are free to change** through simulation and playtests. This stage builds a clear and solid
    base, not perfect values.

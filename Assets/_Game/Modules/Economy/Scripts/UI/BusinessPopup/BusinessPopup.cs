@@ -10,13 +10,12 @@ namespace KingdomRuler.Modules.Economy.UI
 {
     /// <summary>
     /// One business's panel, opened by tapping its row (GDD §8): artwork, flavor, units owned, the rate,
-    /// the storage with Collect, and Buy ×1 / ×10 / Max. Stays open across purchases and collections.
+    /// the storage with Collect, and Buy with its price. Stays open across purchases and collections.
     /// </summary>
     /// <remarks>
     /// <para>The choice is the button pressed. A buy the gold does not cover stays tappable — the
-    /// Presenter answers it with the crystal top-up — and its price is only drawn muted. At the units
-    /// ceiling the buy buttons are inactive and "Maximum owned" replaces them. No close button: a tap
-    /// outside closes it.</para>
+    /// Presenter answers it with the crystal top-up — and its price is only drawn muted. When no more can be
+    /// bought, "Maximum owned" replaces the button. No close button: a tap outside closes it.</para>
     ///
     /// <para>The Presenter that opened it calls <see cref="PlayCollected"/> and <see cref="PlayBought"/>
     /// on it: the panel cannot tell a collect from a coin landing by its numbers alone.</para>
@@ -37,15 +36,9 @@ namespace KingdomRuler.Modules.Economy.UI
         [SerializeField] private Button          _collectButton;
 
         [Header("Buying")]
-        [SerializeField] private Button          _buyOneButton;
-        [SerializeField] private TextMeshProUGUI _onePriceLabel;
-        [SerializeField] private Button          _buyTenButton;
-        [SerializeField] private TextMeshProUGUI _tenPriceLabel;
-        [SerializeField] private Button          _buyMaxButton;
-        [Tooltip("\"Max ×7\": the count changes with the gold, so it is set from code.")]
-        [SerializeField] private TextMeshProUGUI _maxCaptionLabel;
-        [SerializeField] private TextMeshProUGUI _maxPriceLabel;
-        [Tooltip("\"Maximum owned\", shown in place of the buy buttons at the units ceiling.")]
+        [SerializeField] private Button          _buyButton;
+        [SerializeField] private TextMeshProUGUI _priceLabel;
+        [Tooltip("\"Maximum owned\", shown in place of the Buy button when no more can be bought.")]
         [SerializeField] private TextMeshProUGUI _maxedLabel;
         [SerializeField] private Color           _affordableColor   = Color.white;
         [SerializeField] private Color           _unaffordableColor = new Color(0.62f, 0.52f, 0.52f, 1f);
@@ -74,9 +67,7 @@ namespace KingdomRuler.Modules.Economy.UI
         private void Awake()
         {
             _collectButton.onClick.AddListener(() => Choose(BusinessPopupChoice.Collect));
-            _buyOneButton.onClick.AddListener(() => Choose(BusinessPopupChoice.BuyOne));
-            _buyTenButton.onClick.AddListener(() => Choose(BusinessPopupChoice.BuyTen));
-            _buyMaxButton.onClick.AddListener(() => Choose(BusinessPopupChoice.BuyMax));
+            _buyButton.onClick.AddListener(() => Choose(BusinessPopupChoice.Buy));
 
             _floatRestPosition = _floatLabel.rectTransform.anchoredPosition;
             _floatGroup.alpha  = 0f;
@@ -106,9 +97,7 @@ namespace KingdomRuler.Modules.Economy.UI
             _collectButton.interactable = data.CanCollect;
 
             bool maxed = data.MaxedText != null;
-            _buyOneButton.gameObject.SetActive(!maxed);
-            _buyTenButton.gameObject.SetActive(!maxed);
-            _buyMaxButton.gameObject.SetActive(!maxed);
+            _buyButton.gameObject.SetActive(!maxed);
             _maxedLabel.gameObject.SetActive(maxed);
             if (maxed)
             {
@@ -116,13 +105,8 @@ namespace KingdomRuler.Modules.Economy.UI
                 return;
             }
 
-            _buyOneButton.interactable = data.CanBuyOne;
-            _buyTenButton.interactable = data.CanBuyTen;
-            _buyMaxButton.interactable = data.CanBuyMax;
-            ShowPrice(_onePriceLabel, data.OnePrice, data.AffordsOne);
-            ShowPrice(_tenPriceLabel, data.TenPrice, data.AffordsTen);
-            ShowPrice(_maxPriceLabel, data.MaxPrice, data.AffordsMax);
-            _maxCaptionLabel.SetText(data.MaxText);
+            _priceLabel.SetText(data.Price);
+            _priceLabel.color = data.Affords ? _affordableColor : _unaffordableColor;
         }
 
         /// <summary>
@@ -146,19 +130,13 @@ namespace KingdomRuler.Modules.Economy.UI
                 .SetUpdate(true);
         }
 
-        /// <summary>Units were bought: the owned count punches.</summary>
+        /// <summary>A unit was bought: the owned count punches.</summary>
         public void PlayBought()
         {
             _punchTween?.Kill(complete: true);
             _punchTween = _ownedLabel.transform
                 .DOPunchScale(Vector3.one * _punchScale, _punchDuration, 6, 0.4f)
                 .SetUpdate(true);
-        }
-
-        private void ShowPrice(TextMeshProUGUI label, string price, bool affordable)
-        {
-            label.SetText(price ?? string.Empty);
-            label.color = affordable ? _affordableColor : _unaffordableColor;
         }
 
         /// <summary>A collect or a purchase moves the bar visibly and tweens; a coin landing just sets it.</summary>

@@ -4,13 +4,11 @@ using KingdomRuler.Systems.Ledger;
 
 namespace KingdomRuler.Tests.EditMode.Modules.Economy
 {
-    /// <summary>Growing prices and "Max" (GDD §8) — without overflow anywhere.</summary>
+    /// <summary>The growing price of a unit (GDD §8), and where it ends.</summary>
     [TestFixture]
     public sealed class BusinessPricingTests
     {
         private const float Growth = 1.12f;
-
-        // ── One unit ──────────────────────────────────────────────────────────────
 
         [TestCase(100L,        0,  100L)]
         [TestCase(100L,        1,  112L)]
@@ -38,70 +36,11 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             Assert.AreEqual(BusinessPricing.Unbuyable, BusinessPricing.UnitPrice(100, Growth, int.MaxValue));
         }
 
-        // ── Several units ─────────────────────────────────────────────────────────
-
-        /// <summary>No button may be a better deal than another, so ten cost what ten single ones do.</summary>
-        [TestCase(0)]
-        [TestCase(7)]
-        [TestCase(120)]
-        public void PriceOf_IsTheSumOfTheSingleUnits(int owned)
-        {
-            long singles = 0;
-            for (int i = 0; i < 10; i++) singles += BusinessPricing.UnitPrice(1_500, Growth, owned + i);
-
-            Assert.AreEqual(singles, BusinessPricing.PriceOf(1_500, Growth, owned, 10));
-        }
-
         [Test]
-        public void PriceOf_NothingCostsNothing_AndNeverOverflows()
+        public void UnitPrice_EndsWhereAUnitCostsMoreThanAnyoneCanHold()
         {
-            Assert.AreEqual(0, BusinessPricing.PriceOf(100, Growth, 0, 0));
-            Assert.AreEqual(0, BusinessPricing.PriceOf(100, Growth, 0, -5));
-            Assert.AreEqual(BusinessPricing.Unbuyable, BusinessPricing.PriceOf(100, Growth, 0, 1_000_000), "It runs into an unbuyable unit.");
-            Assert.AreEqual(BusinessPricing.Unbuyable, BusinessPricing.PriceOf(KingdomLedger.MaxGold, 1f, 0, 1_000_000));
-        }
-
-        [TestCase(99L,    0)]
-        [TestCase(100L,   1)]
-        [TestCase(211L,   1)]
-        [TestCase(212L,   2)]    // 100 + 112
-        [TestCase(10_000L, 22)]
-        public void AffordableCount_IsWhatTheGoldPaysFor(long gold, int expected)
-        {
-            int count = BusinessPricing.AffordableCount(gold, 100, Growth, 0, 1_000);
-
-            Assert.AreEqual(expected, count);
-            Assert.LessOrEqual(BusinessPricing.PriceOf(100, Growth, 0, count), gold);
-            Assert.Greater(BusinessPricing.PriceOf(100, Growth, 0, count + 1), gold, "Max leaves too little for one more.");
-        }
-
-        [TestCase(7,  7)]
-        [TestCase(0,  0)]
-        [TestCase(-1, 0)]
-        public void AffordableCount_StaysWithinTheRoom(int room, int expected)
-        {
-            Assert.AreEqual(expected, BusinessPricing.AffordableCount(1_000_000, 100, Growth, 0, room));
-        }
-
-        // ── The end of a type ─────────────────────────────────────────────────────
-
-        [TestCase(0)]
-        [TestCase(100)]
-        public void BuyableCount_EndsWhereAUnitCostsMoreThanAnyoneCanHold(int owned)
-        {
-            int count = BusinessPricing.BuyableCount(100, Growth, owned, 1_000_000);
-
-            Assert.AreEqual(265, owned + count, "The 265th bakery is the last one under the gold ceiling.");
-            Assert.LessOrEqual(BusinessPricing.UnitPrice(100, Growth, owned + count - 1), KingdomLedger.MaxGold);
-            Assert.AreEqual(BusinessPricing.Unbuyable, BusinessPricing.UnitPrice(100, Growth, owned + count));
-        }
-
-        [Test]
-        public void BuyableCount_StaysWithinTheRoom_AndIsZeroPastTheEnd()
-        {
-            Assert.AreEqual(5, BusinessPricing.BuyableCount(100, Growth, 0, 5));
-            Assert.AreEqual(0, BusinessPricing.BuyableCount(100, Growth, 0, 0));
-            Assert.AreEqual(0, BusinessPricing.BuyableCount(100, Growth, 581, 1_000));
+            Assert.LessOrEqual(BusinessPricing.UnitPrice(100, Growth, 264), KingdomLedger.MaxGold, "The 265th bakery is the last one.");
+            Assert.AreEqual(BusinessPricing.Unbuyable, BusinessPricing.UnitPrice(100, Growth, 265));
         }
     }
 }
