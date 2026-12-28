@@ -264,8 +264,6 @@ Load is defensive, because the save is plain JSON on the device:
 - a future timestamp resynchronises to now instead of stalling;
 - a save with no `economy` section starts Economy fresh, adding the starting gold to its balance.
 
-`GameStateDto.CurrentSchemaVersion` is 9.
-
 ---
 
 ## 6. Rules that must hold

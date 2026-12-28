@@ -261,8 +261,8 @@ Assets/
           Gold/             # GoldChangedEvent — the rest of gold still lives in KingdomLedger
           Crystals/         # CrystalsChangedEvent — likewise — and CrystalPricing, what missing
                             # resources cost in crystals
-          Kingdom/          # NOT BUILT YET — the cities built per region, kingdom XP and the
-                            # level curve; written only by Cities, read by anyone (§4.3)
+          Kingdom/          # KingdomState: the cities standing, the furthest region and the XP;
+                            # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3)
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
         ScriptableObjects/  # mirrors Scripts/: one folder per resource
           Characteristics/  # the CharacteristicRegistry + one CharacteristicDefinition each
@@ -560,14 +560,16 @@ One class, `KingdomLedger`, owns:
   not — a collect leaves it in the storage. The load clamps to it, and `SetGold` refuses above it.
 - 6 `TradeResourceState` (whole-unit amount and capacity, and when the unit in progress started)
 - 6 `CharacteristicState` (level, points-into-current-level, permanent level floor)
-- **Kingdom progression** (not built yet, `GDD.md` §9). This is stored as a list of the
-  cities standing now, each with the spot it stands on. Any city can go on any spot of its region, so
-  without the spot the cities would change places after a reload. The furthest unlocked region is saved too, because an unlock
-  outlives a demolish that drops the population again. Next to them are the kingdom's XP (a
-  `long`, never decreasing) and the kingdom level curve. Cities is the only writer. Anyone may
-  read: Random Occurrences checks city ownership here (`GDD.md` §10). The level is calculated
-  from XP. XP itself is **stored, not calculated**, because rebuilding a city grants XP again,
-  so no list of standing cities can reproduce it.
+- **Kingdom progression**, one `KingdomState` (`GDD.md` §9). It holds a list of the cities standing now,
+  each with the spot it stands on. Any city can go on any spot of its region, so without the spot the
+  cities would change places after a reload. The furthest unlocked region is saved too, because an
+  unlock outlives a demolish that drops the population again. Next to them is the kingdom's XP (a
+  `long`, never decreasing). Cities is the only writer. Anyone may read: Random Occurrences checks city
+  ownership here (`GDD.md` §10). The level is calculated from XP by `KingdomLevelCurve`. XP itself is
+  **stored, not calculated**, because rebuilding a city grants XP again, so no list of standing cities
+  can reproduce it. `AddCity` places a city and grants its XP in one call, so neither can happen alone.
+  The Ledger knows cities and regions **only by id**: whether an id still exists, and which region is
+  further, is Cities' content.
 
 It also owns the **leveling math** — the points-required-per-level curve — even though today only
 Laws exercises it. Anything that mutates a characteristic (Laws now, Random Occurrences later per

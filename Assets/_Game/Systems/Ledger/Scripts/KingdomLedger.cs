@@ -8,8 +8,8 @@ using UnityEngine;
 namespace KingdomRuler.Systems.Ledger
 {
     /// <summary>
-    /// The single source of truth for gold, crystals, trade resources and characteristics. Every
-    /// module reads and writes through this API; a bug here corrupts saves or the economy.
+    /// The single source of truth for gold, crystals, trade resources, characteristics and the kingdom's
+    /// cities and XP. Every module reads and writes through this API; a bug here corrupts saves or the economy.
     /// </summary>
     /// <remarks>
     /// Levelling questions go through the Ledger (<see cref="PointsRequiredForLevel"/>,
@@ -44,6 +44,9 @@ namespace KingdomRuler.Systems.Ledger
 
         public long Gold => _gold;
         public int Crystals => _crystals;
+
+        /// <summary>The cities standing, the furthest region unlocked, and the kingdom's XP and level.</summary>
+        public KingdomState Kingdom { get; } = new();
 
         /// <summary>
         /// The gold all businesses produce per hour, as last reported by Economy
@@ -289,6 +292,37 @@ namespace KingdomRuler.Systems.Ledger
             return _characteristics[type].Level >= requiredLevel;
         }
 
+        // --- Kingdom ---
+
+        /// <summary>
+        /// A city was built: it stands on its spot, and the kingdom gains its XP. Refused, changing nothing, when
+        /// that city already stands or its spot is taken.
+        /// </summary>
+        /// <remarks>
+        /// One call for both, so no city can stand without having granted its XP. The cost is not paid here: it is
+        /// the caller's, in the same transaction.
+        /// </remarks>
+        public bool AddCity(StandingCity city, long xp)
+        {
+            if (city == null) throw new ArgumentNullException(nameof(city));
+            if (xp < 0) throw new ArgumentException("XP is never lost.", nameof(xp));
+            if (!Kingdom.TryAdd(city)) return false;
+
+            Kingdom.AddXp(xp);
+            return true;
+        }
+
+        /// <summary>A city was demolished: its spot is free again. The XP it granted stays. False when it does not stand.</summary>
+        public bool RemoveCity(string cityId) => Kingdom.Remove(cityId);
+
+        /// <summary>Record the furthest region the player has unlocked.</summary>
+        /// <remarks>The order of the regions is Cities' content, so whether this one is further is for Cities to know.</remarks>
+        public void SetFurthestRegion(string regionId)
+        {
+            if (string.IsNullOrWhiteSpace(regionId)) throw new ArgumentException("A region needs an id.", nameof(regionId));
+            Kingdom.FurthestRegionId = regionId;
+        }
+
         // --- Offline Accrual ---
 
         /// <summary>
@@ -375,6 +409,10 @@ namespace KingdomRuler.Systems.Ledger
                 };
             }
 
+            dto.Kingdom = new KingdomStateDto { FurthestRegionId = Kingdom.FurthestRegionId, Xp = Kingdom.Xp };
+            foreach (var city in Kingdom.Cities)
+                dto.Kingdom.Cities.Add(new StandingCityDto { CityId = city.CityId, RegionId = city.RegionId, Spot = city.Spot });
+
             return dto;
         }
 
@@ -414,22 +452,47 @@ namespace KingdomRuler.Systems.Ledger
                 }
             }
 
-            if (dto.Characteristics == null) return;
-
-            foreach (var kvp in dto.Characteristics)
+            if (dto.Characteristics != null)
             {
-                if (kvp.Value == null) continue;
-                if (!Enum.TryParse<CharacteristicType>(kvp.Key, out var type)) continue;
-                if (!_characteristics.TryGetValue(type, out var state)) continue;
+                foreach (var kvp in dto.Characteristics)
+                {
+                    if (kvp.Value == null) continue;
+                    if (!Enum.TryParse<CharacteristicType>(kvp.Key, out var type)) continue;
+                    if (!_characteristics.TryGetValue(type, out var state)) continue;
 
-                // Levels are 1-based and the floor is permanent, so a zero or negative
-                // level in the file is nonsense — never let it demote the player.
-                state.Level = Math.Max(1, kvp.Value.Level);
+                    // Levels are 1-based and the floor is permanent, so a zero or negative
+                    // level in the file is nonsense — never let it demote the player.
+                    state.Level = Math.Max(1, kvp.Value.Level);
 
-                // Progress must sit inside the current level; anything else means the file
-                // and the curve disagree, and carrying it would trigger a phantom level-up.
-                int required = CharacteristicLevelingCurve.PointsRequired(state.Level);
-                state.PointsIntoCurrentLevel = Math.Clamp(kvp.Value.PointsIntoCurrentLevel, 0, required - 1);
+                    // Progress must sit inside the current level; anything else means the file
+                    // and the curve disagree, and carrying it would trigger a phantom level-up.
+                    int required = CharacteristicLevelingCurve.PointsRequired(state.Level);
+                    state.PointsIntoCurrentLevel = Math.Clamp(kvp.Value.PointsIntoCurrentLevel, 0, required - 1);
+                }
+            }
+
+            LoadKingdom(dto.Kingdom);
+        }
+
+        /// <remarks>
+        /// A damaged city is skipped, and of two on one spot, or one city twice, the first is kept. Whether a city
+        /// still exists in the game is for Cities to check: the Ledger knows only ids.
+        /// </remarks>
+        private void LoadKingdom(KingdomStateDto dto)
+        {
+            if (dto == null) return;
+
+            Kingdom.AddXp(dto.Xp);
+            if (!string.IsNullOrWhiteSpace(dto.FurthestRegionId)) Kingdom.FurthestRegionId = dto.FurthestRegionId;
+
+            if (dto.Cities == null) return;
+            foreach (var city in dto.Cities)
+            {
+                if (city == null || string.IsNullOrWhiteSpace(city.CityId) || string.IsNullOrWhiteSpace(city.RegionId)
+                    || city.Spot < 0)
+                    continue;
+
+                Kingdom.TryAdd(new StandingCity(city.CityId, city.RegionId, city.Spot));
             }
         }
 

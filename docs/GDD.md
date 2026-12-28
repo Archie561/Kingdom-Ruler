@@ -427,7 +427,8 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - The level gates **nothing** in v1. It is a number to be proud of, shown on the Kingdom screen.
   *Later:* a random resource box for each level reached.
 - Levelling is a formula over XP, like characteristics (§6), so every level is defined however
-  high it goes.
+  high it goes: `required(N) = round(base × growth^(N-1) / roundTo) × roundTo`, with
+  **[ASSUMED — CONFIRM]** `base = 100`, `growth = 1.2`, `roundTo = 10`. The kingdom starts at level 1.
 
 ### Kingdom population
 

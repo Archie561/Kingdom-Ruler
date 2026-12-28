@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** the plan is accepted, no step is started. Next: step 1.
+**Progress:** step 1 of 12 done. Next: step 2.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -122,9 +122,31 @@ Every step ends with the project compiling without new warnings and all EditMode
 Unity MCP. Steps with something on screen are also checked in Play mode from Bootstrap, in both languages. Each step
 corrects the doc lines it makes outdated. 🟡 marks what approving the step also approves.
 
-### Step 1 — The kingdom in the Ledger 🟡
+### Step 1 — The kingdom in the Ledger 🟡 ✔
 The standing cities, the furthest unlocked region, XP and the kingdom level, all saved and loaded safely. Nothing
 uses them yet.
+
+> **Done 2026-12-28.** 793 EditMode tests pass (762 + 31 new).
+>
+> **What was built**, in `Systems/Ledger/Scripts/Kingdom/`:
+> - **`KingdomState`** holds the cities, the furthest region and the XP. Anyone reads it through
+>   `KingdomLedger.Kingdom`; only the Ledger changes it.
+> - **`StandingCity`** is one city: its id, its region's id and its spot, counted from 0.
+> - **`KingdomLevelCurve`** turns XP into a level, with the same formula shape as characteristics: 100 XP for level 1,
+>   and each level takes 1.2 times more. There is no highest level. The numbers are a start; step 11 checks them.
+> - **Three calls on the Ledger**: `AddCity`, `RemoveCity` and `SetFurthestRegion`.
+>
+> **Rules it keeps**
+> - A city never stands twice, and a spot never holds two cities. Such a call is refused and grants nothing.
+> - `AddCity` places the city and grants its XP together, so neither can happen alone. Demolishing keeps the XP.
+> - The Ledger does not check whether a city or region still exists in the game, nor which region is further. It
+>   knows only ids. That is the mechanic's job, in step 4.
+>
+> **The save** is now version 10, with a `kingdom` section inside `ledger`. A save without it starts with an empty
+> kingdom. A damaged city in the file is skipped and the rest loads. The level and the population are not saved.
+>
+> **Checked in Play mode:** the player's version 9 save loaded with everything in place, a test city was written to the
+> file, and the next start read it back.
 
 ### Step 2 — One cost for everything 🟡
 The Ledger can say what is missing from a cost and pay it all or nothing. It also prices several characteristic levels.

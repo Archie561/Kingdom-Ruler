@@ -5,7 +5,7 @@ namespace KingdomRuler.Systems.Save
 {
     /// <summary>
     /// Persisted state of the KingdomLedger — the game's single source of truth for
-    /// currencies, warehouses and characteristics.
+    /// currencies, warehouses, characteristics and the kingdom's cities.
     /// </summary>
     /// <remarks>
     /// Resources and characteristics are keyed by **enum name**, not ordinal, so reordering
@@ -29,5 +29,9 @@ namespace KingdomRuler.Systems.Save
         [JsonProperty("characteristics")]
         public Dictionary<string, CharacteristicStateDto> Characteristics { get; set; }
             = new Dictionary<string, CharacteristicStateDto>();
+
+        /// <summary>Null in a save from before cities existed: nothing is built yet.</summary>
+        [JsonProperty("kingdom")]
+        public KingdomStateDto Kingdom { get; set; }
     }
 }

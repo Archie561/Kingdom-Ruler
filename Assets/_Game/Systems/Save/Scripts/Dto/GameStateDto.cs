@@ -15,7 +15,7 @@ namespace KingdomRuler.Systems.Save
     /// </remarks>
     public sealed class GameStateDto
     {
-        public const int CurrentSchemaVersion = 9;
+        public const int CurrentSchemaVersion = 10;
 
         [JsonProperty("schemaVersion")]
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
