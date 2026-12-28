@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** planned, nothing built. Next: step 1.
+**Progress:** step 1 of 6 done. Next: step 2.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -139,8 +139,8 @@ characteristic level about 15 times by day 30. With 0.7 the last row would read 
 ## 4. Structure
 
 ```
-Systems/Ledger/Scripts/CrystalPricing.cs   NEW 🟡  the three formulas and their numbers; static, like
-                                                   CharacteristicLevelingCurve
+Systems/Ledger/Scripts/Crystals/CrystalPricing.cs   NEW 🟡  the three formulas and their numbers; static,
+                                                   like CharacteristicLevelingCurve
 Systems/Ledger/Scripts/KingdomLedger.cs    🟡      CrystalPriceOfPoints, CrystalPriceOfTradeResources,
                                                    CrystalPriceOfGold (uses the gold per hour it holds)
 Modules/Laws                                       the buy-up asks the Ledger; LawsConfig.PointsPerCrystal goes
@@ -159,7 +159,11 @@ follows from them.
 Every step ends with the project compiling without new warnings and all EditMode tests passing, both checked
 through Unity MCP. Each step corrects the doc lines it makes outdated.
 
-### Step 1 — The prices in the Ledger
+### Step 1 — The prices in the Ledger ✔
+
+> **Done 2026-12-28.** 774 EditMode tests pass (746 + 28 new). Built as planned. No Play-mode check: nothing
+> uses the prices yet.
+> - The formulas are in the Ledger's `Crystals/` folder, where that resource's rules belong.
 
 - The three formulas in one file, and the three questions on the Ledger.
 - Nothing uses them yet, so the game does not change.

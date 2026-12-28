@@ -1,7 +1,8 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups and the resource header (stage 1) are built.
-Now: stage 2, crystal prices. Its plan is `docs/plans/crystal-prices-plan.md`; nothing is built yet.
+Now: stage 2, crystal prices. Its plan is `docs/plans/crystal-prices-plan.md`; step 1 of 6 is
+done.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each

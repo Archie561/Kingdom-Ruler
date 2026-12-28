@@ -259,7 +259,8 @@ Assets/
                             # and CharacteristicLeveledUpEvent
           TradeResources/   # …incl. TradeResourceChangedEvent
           Gold/             # GoldChangedEvent — the rest of gold still lives in KingdomLedger
-          Crystals/         # CrystalsChangedEvent — likewise
+          Crystals/         # CrystalsChangedEvent — likewise — and CrystalPricing, what missing
+                            # resources cost in crystals
           Kingdom/          # NOT BUILT YET — the cities built per region, kingdom XP and the
                             # level curve; written only by Cities, read by anyone (§4.3)
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
@@ -652,14 +653,14 @@ valuation). Almost none of them belong in `Systems/Ledger`. Ask one question:
 Worked example: the leveling curve is Ledger-owned because two mechanics award characteristic points
 and a stat must level at one rate.
 
-**Crystal prices are moving to the Ledger (not built yet).** Cities sells missing gold and
-characteristic levels for crystals (`GDD.md` §9), which Economy and Laws already do, and the same
-thing must cost the same on every screen. By the test above, the price of a characteristic level
-(`LawsManager.BuyUpCost`, `LawsConfig.PointsPerCrystal`) and of gold (`BusinessPricing.CrystalsToCover`,
-`EconomyConfig.GoldPerCrystal`) belong in the Ledger, along with the new price of trade resources.
-Cities could not reach them where they are: a module cannot call another. The rules are in `GDD.md` §12
-and the steps in `docs/plans/crystal-prices-plan.md`: a static `CrystalPricing` beside the leveling curve
-holds the formulas, and callers ask the Ledger. The gold price uses the gold per hour the Ledger holds.
+**What missing resources cost in crystals is Ledger-owned too** (`GDD.md` §12). Several screens sell the
+same thing, and it must cost the same on each of them. The static `CrystalPricing`
+(`Systems/Ledger/Scripts/Crystals/`) holds the formulas and their constants, as `CharacteristicLevelingCurve`
+does, and callers ask the Ledger: `CrystalPriceOfPoints`, `CrystalPriceOfTradeResources` and
+`CrystalPriceOfGold`, which uses the gold per hour the Ledger holds. They only answer; the caller spends the
+crystals in the same transaction as what they pay for. **The modules still use prices of their own**
+(`LawsConfig.PointsPerCrystal`, `TradeConfig`'s crystal price, `EconomyConfig.GoldPerCrystal`) until
+`docs/plans/crystal-prices-plan.md` has moved each of them.
 
 **Do not inject module calculators into the Ledger.** Two reasons. Structurally, `KingdomRuler.Systems`
 is referenced *by* the modules; for the Ledger to hold a Trade calculator, `Systems` would need a
