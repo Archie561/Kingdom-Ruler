@@ -97,6 +97,10 @@ Tested with 60 random games of 32 cards a day:
 - the number is forgiving: 15 or 40 points instead of 25 move the result by about a level and a half;
 - losses almost never fall on empty progress, so they are felt as written.
 
+**Rare strong laws** (`GDD.md` §6) fit in: about one card in twenty, +100 for the right decision and −75 for
+the wrong one. By day 30 a player who always reads them right is at level 10, and one who always gets them
+wrong at level 9. With one card in ten the difference doubles.
+
 **The three crystal prices also stay close to each other.** One city's worth of shortfall, at three moments:
 
 | Day | Half a warehouse of three resources | One characteristic level | A day's gold |
@@ -169,7 +173,7 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 - The buy-up takes its price from the Ledger. Its old setting is removed.
 - The three placeholder cards get effects that follow the 25-point rule.
 - **Tests:** the price shown is the price charged at every level; every decision of every card changes one to
-  three different characteristics and is worth 25 points in total.
+  three different characteristics and is worth 25 points in total, or is one side of a rare strong law.
 - **Check in Play mode:** the popup shows and charges the new price.
 
 ### Step 3 — One warehouse upgrade in Trade
@@ -177,12 +181,15 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 - The warehouse popup has one Upgrade button with the price in the paired resource.
 - With enough in stock, the confirmation shows the price as today. With too little, it offers to cover exactly
   the missing units with crystals.
+- If the paired warehouse is too small to hold the price, the upgrade is refused, with crystals too. The popup
+  says which warehouse has to be upgraded first.
 - The crystal button, its code, its texts and its two settings are removed, so approving this step approves
   that deletion.
 - **Tests:** the price shown is the price charged, with a full, a partly filled and an empty paired warehouse;
-  the crystals cover exactly the missing units; an upgrade whose price is bigger than the paired warehouse;
-  too few crystals change nothing.
-- **Check in Play mode:** both confirmations in both languages, and the popup's layout with one button.
+  the crystals cover exactly the missing units; no way to get two levels ahead of the pair, with any number of
+  crystals; too few crystals change nothing.
+- **Check in Play mode:** both confirmations and the "upgrade the other warehouse first" message in both
+  languages, and the popup's layout with one button.
 
 ### Step 4 — A growing unit price in Economy
 
@@ -217,8 +224,8 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
   crystal, while a buy-up gives 10 points per crystal at level 1 and 22 at level 10. It can be judged only
   with real cards.
 - **One card moves a high-level dial very little.** 25 points are a quarter of level 1 but under 2% of level 10.
-  If this feels weak in playtests, later cards could be worth more. That would be a new rule, so it is not
-  part of this plan.
+  If this feels weak in playtests, a card's points could be multiplied by a number that grows with the
+  characteristic's level. Decided after playtests.
 - **The growth phase is short compared with the whole game.** At about 5 minutes a visit, day 41 is about 14
   hours of play, and the game should last about 80. Cities have to fill the rest or slow the growth down.
   The first question of the Cities stage.
@@ -228,7 +235,9 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 The user accepted these on 2026-12-28:
 
 1. **Trade resources use 0.4, not Clash's 0.7** (§3). Characteristic points keep 0.7.
-2. **The warehouse upgrade has one button.** Crystals only cover the missing units of the paired resource.
+2. **The warehouse upgrade has one button.** Crystals only cover the missing units of the paired resource,
+   and never let a warehouse get more than one level ahead of its pair.
 3. **The production rates go down**, as in §3. The coefficient alone does not slow the start.
 4. **Every price is rounded up.**
-5. **All numbers are free to change** through simulation and playtests.
+5. **All numbers are free to change** through simulation and playtests. This stage builds a clear and solid
+   base, not perfect values.

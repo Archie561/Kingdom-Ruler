@@ -116,6 +116,9 @@ level, its points as *current / needed for the next level*, and a buy-up button 
 
   About half of the decisions include a loss. The total is chosen so that Laws grows at the pace of Trade
   and Economy (`docs/plans/crystal-prices-plan.md` §3).
+- **Rare strong laws test whether the player is reading.** One decision clearly helps, about +100, and the
+  other clearly hurts, about −75 **[ASSUMED — CONFIRM]**. About one card in twenty is like this. Nothing on
+  the card says so except its text, which has to make the right answer clear to a player who reads it.
 - Characteristics level up via an accumulating point total. **Points are always whole numbers** —
   card effects, the total and each level's requirement. **Level floor is permanent** —
   once a characteristic reaches level *N*, no card can ever push it back below *N*'s
@@ -177,11 +180,12 @@ The rules:
     instead would make it cheapest exactly when the player has least.)
   - **Not enough of the paired resource → cover it with crystals**, as with gold in Economy (§8): the
     confirmation offers to cover exactly the missing units (§12). It spends the crystals and the stock
-    the player has, in one step. The missing units never enter the warehouse, so it works even when the
-    paired warehouse is too small to hold the whole price.
-  - The price keeps a pair in step: the Stone stock can never exceed the Stone warehouse, so without
-    crystals Stone must be at least 80% of Wood's size. With capacity growing ×1.5 a level, a warehouse
-    can be at most **one level ahead of its pair** that way.
+    the player has, in one step.
+  - **A pair grows in step, and crystals cannot change that.** The whole price must fit into the paired
+    warehouse: Stone's capacity must be at least 80% of Wood's. With capacity growing ×1.5 a level, a
+    warehouse can be at most **one level ahead of its pair**. If the paired warehouse is too small, the
+    popup says that it has to be upgraded first, and offers nothing for crystals. This stops the player
+    from growing a single resource, and keeps the amounts in trade offers easy to balance.
   - Each subsequent upgrade costs more than the last. Capacity is a **formula**, not a per-level table:
     `capacity(L) = round(base × growth^L / roundTo) × roundTo`, coefficients on `TradeConfig`, and
     the price follows from it.
@@ -346,8 +350,10 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   1. a minimum **level** in one or more characteristics: a gate check, never spent;
   2. an amount of one or more **trade resources**: spent;
   3. an amount of **gold**: spent.
-- **The first cities ask for one characteristic and one trade resource. Dearer ones ask for higher
-  levels, and for more characteristics and resources**, up to three of each **[ASSUMED — CONFIRM]**.
+- **Dearer cities ask for more in total**: more trade resources, higher characteristic levels and more
+  gold. All six trade resources are worth the same, and so are all six characteristics, so a city is
+  balanced by these totals. How many *kinds* it asks for is a separate choice, made later: the first
+  cities ask for one of each, dearer ones may ask for several.
 - **Every build is confirmed.** It is rare, large and lasting. The confirmation shows the full
   cost.
 - **Anything missing can be bought with crystals**: gold, trade resources and characteristic
