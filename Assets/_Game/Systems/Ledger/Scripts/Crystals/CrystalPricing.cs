@@ -33,8 +33,9 @@ namespace KingdomRuler.Systems.Ledger
         public const double GoldPower = 0.7;
 
         /// <summary>
-        /// The lowest income gold is priced by: about one unit of the cheapest business. A new player earns
-        /// nothing, and their gold would otherwise have no price at all.
+        /// The lowest income gold is priced by: one unit of the cheapest business, which
+        /// <c>EconomyContentTests</c> checks. A new player earns nothing, and their gold would otherwise have no
+        /// price at all.
         /// </summary>
         public const long MinGoldPerHour = 35;
 

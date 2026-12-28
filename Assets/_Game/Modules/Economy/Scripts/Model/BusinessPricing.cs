@@ -4,8 +4,8 @@ using KingdomRuler.Systems.Ledger;
 namespace KingdomRuler.Modules.Economy
 {
     /// <summary>
-    /// What units cost, how many the player can afford, and the crystals that cover a shortfall
-    /// (GDD §8). Pure and static; <see cref="EconomyManager"/> charges what these return.
+    /// What units cost in gold, and how many the player can afford (GDD §8). Pure and static;
+    /// <see cref="EconomyManager"/> charges what these return.
     /// </summary>
     /// <remarks>
     /// <para><b>Each further unit costs more</b>: <c>first price × growth^owned</c>, rounded to whole gold.
@@ -13,8 +13,7 @@ namespace KingdomRuler.Modules.Economy
     ///
     /// <para><b>A unit dearer than the most gold a player can hold cannot be bought</b>, because nobody could
     /// ever pay for it. That is what ends the purchases of a type, long before the units ceiling, and it keeps
-    /// every price far inside <c>long</c>. A crystal price stays a <c>long</c> because a large shortfall can
-    /// exceed <c>int</c> while the crystal balance cannot.</para>
+    /// every price far inside <c>long</c>.</para>
     /// </remarks>
     public static class BusinessPricing
     {
@@ -67,20 +66,6 @@ namespace KingdomRuler.Modules.Economy
                 else                                                           low  = middle + 1;
             }
             return low;
-        }
-
-        /// <summary>
-        /// Crystals that cover <paramref name="missingGold"/>: <c>ceil(missing ÷ goldPerCrystal)</c>,
-        /// at least 1 — or 0 when nothing is missing.
-        /// </summary>
-        public static long CrystalsToCover(long missingGold, int goldPerCrystal)
-        {
-            if (missingGold <= 0) return 0;
-            long rate = Math.Max(1, goldPerCrystal);
-
-            // Not (missing + rate − 1) / rate, which overflows near long.MaxValue.
-            long crystals = missingGold / rate + (missingGold % rate > 0 ? 1 : 0);
-            return Math.Max(1L, crystals);
         }
     }
 }

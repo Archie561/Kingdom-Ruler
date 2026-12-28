@@ -39,11 +39,6 @@ namespace KingdomRuler.Modules.Economy
         [Min(1.01f)]
         public float UnitPriceGrowth = 1.12f;
 
-        [Header("Crystal top-up")]
-        [Tooltip("Gold one crystal covers when the player is short. Price = ceil(missing ÷ this), at least 1 crystal (GDD §8).")]
-        [Min(1)]
-        public int GoldPerCrystal = 100;
-
         [Header("Content")]
         [Tooltip("Every business type, in display order, cheapest first. Each stays a separate asset in " +
                  "ScriptableObjects/Businesses/. A new game starts with exactly the cheapest one's price.")]
@@ -53,7 +48,6 @@ namespace KingdomRuler.Modules.Economy
         {
             if (StorageHours    < 1)     StorageHours    = 1;
             if (UnitPriceGrowth < 1.01f) UnitPriceGrowth = 1.01f;
-            if (GoldPerCrystal  < 1)     GoldPerCrystal  = 1;
         }
     }
 }

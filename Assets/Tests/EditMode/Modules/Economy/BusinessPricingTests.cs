@@ -4,7 +4,7 @@ using KingdomRuler.Systems.Ledger;
 
 namespace KingdomRuler.Tests.EditMode.Modules.Economy
 {
-    /// <summary>Growing prices, "Max", and the crystal top-up's ceil rule (GDD §8) — without overflow anywhere.</summary>
+    /// <summary>Growing prices and "Max" (GDD §8) — without overflow anywhere.</summary>
     [TestFixture]
     public sealed class BusinessPricingTests
     {
@@ -102,32 +102,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             Assert.AreEqual(5, BusinessPricing.BuyableCount(100, Growth, 0, 5));
             Assert.AreEqual(0, BusinessPricing.BuyableCount(100, Growth, 0, 0));
             Assert.AreEqual(0, BusinessPricing.BuyableCount(100, Growth, 581, 1_000));
-        }
-
-        // ── Crystals ──────────────────────────────────────────────────────────────
-
-        [TestCase(360L, 4L)]    // GDD §8 / plan §5: ×10 bakeries (1,000) holding 640
-        [TestCase(60L,  1L)]    // Max holding 40 offers one bakery
-        [TestCase(200L, 2L)]    // an exact multiple rounds nowhere
-        [TestCase(1L,   1L)]    // at least one crystal
-        [TestCase(101L, 2L)]
-        public void CrystalsToCover_IsCeilOfTheShortfall_AtLeastOne(long missing, long expected)
-        {
-            Assert.AreEqual(expected, BusinessPricing.CrystalsToCover(missing, 100));
-        }
-
-        [Test]
-        public void CrystalsToCover_NothingMissing_IsZero_AndAHugeShortfallDoesNotOverflow()
-        {
-            Assert.AreEqual(0, BusinessPricing.CrystalsToCover(0, 100));
-            Assert.AreEqual(0, BusinessPricing.CrystalsToCover(-50, 100));
-            Assert.AreEqual(long.MaxValue / 100 + 1, BusinessPricing.CrystalsToCover(long.MaxValue, 100));
-        }
-
-        [Test]
-        public void CrystalsToCover_ANonPositiveRate_CountsOneGoldPerCrystal()
-        {
-            Assert.AreEqual(250, BusinessPricing.CrystalsToCover(250, 0));
         }
     }
 }

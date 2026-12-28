@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** steps 1–4 of 6 done. Next: step 5.
+**Progress:** steps 1–5 of 6 done. Next: step 6.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -228,7 +228,12 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
   one more; no overflow at any number of units.
 - **Check in Play mode:** the panel after each purchase, and a save with hundreds of units.
 
-### Step 5 — Gold for crystals in Economy
+### Step 5 — Gold for crystals in Economy ✔
+
+> **Done 2026-12-28.** 785 EditMode tests pass (787, minus the 7 cases of the old rate, plus 5 new). Checked in
+> Play mode from Bootstrap with real taps, in both languages: a new game and one with ten jewellers, too few
+> crystals, and an income that changes while the confirmation is open.
+> - **Buying units one by one with crystals can be cheaper than ×10**, because each unit raises the income. See §6.
 
 - The top-up costs hours of income, from the Ledger. The old setting is removed.
 - **Tests:** the examples in §2; a new player; a content test that the lowest income used is one bakery's.
@@ -249,6 +254,10 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 - **The law refill gets worse with time.** It costs 2 crystals a card at every stage, about 12 points per
   crystal, while a buy-up gives 10 points per crystal at level 1 and 22 at level 10. It can be judged only
   with real cards.
+- **×10 with crystals can cost more than ten single units.** Each unit raises the income, so the next one is
+  priced lower. Owning one bakery, ten taverns cost 207 crystals at once and about 60 one by one. Owning ten
+  jewellers, ten banks cost 121 and about 96. For a business that is cheap next to the income it is the other
+  way round. Looked at in step 6.
 - **One card moves a high-level dial very little.** 25 points are a quarter of level 1 but under 2% of level 10.
   If this feels weak in playtests, a card's points could be multiplied by a number that grows with the
   characteristic's level. Decided after playtests.

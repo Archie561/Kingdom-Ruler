@@ -438,16 +438,51 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
         // ── The crystal top-up ────────────────────────────────────────────────────
 
-        [TestCase(640L, 10, 360L, 4L)]   // plan §5: ×10 bakeries holding 640
-        [TestCase(40L,  1,  60L,  1L)]   // Max with nothing affordable: one unit
-        [TestCase(0L,   1,  100L, 1L)]
-        [TestCase(800L, 10, 200L, 2L)]   // an exact multiple
+        // A player with no income: priced by CrystalPricing.MinGoldPerHour, 35 gold an hour.
+        [TestCase(640L, 10, 360L, 11L)]
+        [TestCase(40L,  1,  60L,  3L)]   // Max with nothing affordable: one unit
+        [TestCase(0L,   1,  100L, 5L)]
+        [TestCase(99L,  1,  1L,   1L)]   // at least one crystal
         public void CrystalTopUpCost_CoversExactlyTheShortfall(long gold, int count, long shortfall, long crystals)
         {
             _ledger.AddGold(gold);
 
             Assert.AreEqual(shortfall, _manager.GoldShortfall(Bakery, count));
             Assert.AreEqual(crystals, _manager.CrystalTopUpCost(Bakery, count));
+        }
+
+        /// <summary>The examples of <c>docs/plans/crystal-prices-plan.md</c> §2: the first unit of the next business, with no gold.</summary>
+        [TestCase(100L,       35L,      1,  1_500L,      28L)]   // a tavern, owning a bakery
+        [TestCase(20_000L,    3_000L,   10, 250_000L,    9L)]    // a market, owning ten tailors
+        [TestCase(3_000_000L, 200_000L, 10, 40_000_000L, 17L)]   // a bank, owning ten jewellers
+        public void CrystalTopUpCost_IsPricedByTheIncomeOfTheUnitsOwned(long ownedPrice, long perHour, int owned, long price, long crystals)
+        {
+            var manager = new EconomyManager(_ledger, _clock,
+                Config(Business("business.owned", ownedPrice, perHour), Business("business.next", price, 1)));
+            var dto = new EconomyStateDto();
+            dto.Businesses["business.owned"] = new BusinessStateDto { UnitsOwned = owned };
+            manager.LoadFromDto(dto);
+            _ledger.AddCrystals(100);
+
+            Assert.AreEqual(crystals, manager.CrystalTopUpCost("business.next", 1));
+            Assert.IsTrue(manager.TryBuyWithCrystalTopUp("business.next", 1));
+            Assert.AreEqual(100 - crystals, _ledger.Crystals);
+        }
+
+        [Test]
+        public void CrystalTopUpCost_FallsWhenAPurchaseRaisesTheIncome_AndTheNewPriceIsCharged()
+        {
+            _ledger.AddCrystals(100);
+            long before = _manager.CrystalTopUpCost(Tavern, 1);
+
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 10));   // 600 gold an hour from now on
+            long after        = _manager.CrystalTopUpCost(Tavern, 1);
+            int  crystalsLeft = _ledger.Crystals;
+
+            Assert.AreEqual(28, before);
+            Assert.AreEqual(4, after);
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Tavern, 1));
+            Assert.AreEqual(crystalsLeft - after, _ledger.Crystals);
         }
 
         [Test]
@@ -466,14 +501,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_ChargesExactlyTheQuotedCrystals_AndAllTheGold()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(10);
+            _ledger.AddCrystals(20);
             long quoted = _manager.CrystalTopUpCost(Bakery, 10);
 
             Assert.IsTrue(_manager.CanAffordCrystalTopUp(Bakery, 10));
             Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
 
-            Assert.AreEqual(4, quoted);
-            Assert.AreEqual(10 - quoted, _ledger.Crystals);
+            Assert.AreEqual(11, quoted);
+            Assert.AreEqual(20 - quoted, _ledger.Crystals);
             Assert.AreEqual(0, _ledger.Gold, "The missing gold was added and the price paid: nothing is left.");
             Assert.AreEqual(10, _manager.UnitsOwned(Bakery));
         }
@@ -482,7 +517,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_IsOneChangeToEachCurrency()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(10);
+            _ledger.AddCrystals(20);
             var gold     = new List<GoldChangedEvent>();
             var crystals = new List<CrystalsChangedEvent>();
             _bus.Subscribe<GoldChangedEvent>(e => gold.Add(e));
@@ -493,18 +528,18 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             Assert.AreEqual(1, gold.Count, "No subscriber sees the topped-up balance in between.");
             Assert.AreEqual(-640, gold[0].Delta);
             Assert.AreEqual(1, crystals.Count);
-            Assert.AreEqual(-4, crystals[0].Delta);
+            Assert.AreEqual(-11, crystals[0].Delta);
         }
 
         [Test]
         public void TryBuyWithCrystalTopUp_WithNoGoldAtAll_ChangesOnlyTheCrystals()
         {
-            _ledger.AddCrystals(5);
+            _ledger.AddCrystals(20);
             int goldChanges = 0;
             _bus.Subscribe<GoldChangedEvent>(_ => goldChanges++);
 
             Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 1));
-            Assert.AreEqual(4, _ledger.Crystals);
+            Assert.AreEqual(15, _ledger.Crystals);
             Assert.AreEqual(0, goldChanges, "No empty gold change.");
         }
 
@@ -512,13 +547,13 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_ShortOfCrystals_IsRefusedAndChangesNothing()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(3);
+            _ledger.AddCrystals(10);   // one less than the price
 
             Assert.IsFalse(_manager.CanAffordCrystalTopUp(Bakery, 10));
             Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
 
             Assert.AreEqual(640, _ledger.Gold);
-            Assert.AreEqual(3, _ledger.Crystals);
+            Assert.AreEqual(10, _ledger.Crystals);
             Assert.AreEqual(0, _manager.UnitsOwned(Bakery));
         }
 
@@ -537,7 +572,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         [Test]
         public void ACrystalPriceBeyondAnyBalance_IsUnaffordable_NotAnError()
         {
-            // 1,000 units at 10¹² each, short by 10¹⁵: 10¹³ crystals, far past int.
+            // 1,000 units at 10¹² each, short by 10¹⁵ with no income: over 5 billion crystals, past int.
             var manager = new EconomyManager(_ledger, _clock, Config(Business("business.vault", 1_000_000_000_000, 1)));
             _ledger.AddCrystals(int.MaxValue);
 
@@ -585,7 +620,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_ReportsTheRate()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(10);
+            _ledger.AddCrystals(20);
 
             Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
 

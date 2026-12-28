@@ -216,11 +216,12 @@ namespace KingdomRuler.Modules.Economy
         public long GoldShortfall(string businessId, int count) => Math.Max(0L, PriceOf(businessId, count) - _ledger.Gold);
 
         /// <summary>
-        /// Crystals that cover <see cref="GoldShortfall"/>: <c>ceil(shortfall ÷ GoldPerCrystal)</c>, at
-        /// least 1; 0 when nothing is missing. A <c>long</c>: a large shortfall can exceed any crystal balance.
+        /// Crystals that cover <see cref="GoldShortfall"/>, priced by the Ledger in hours of the player's income
+        /// (GDD §12); 0 when nothing is missing. Every purchase raises the income, so the price changes after each
+        /// one. A <c>long</c>: a large shortfall can cost more than any crystal balance.
         /// </summary>
         public long CrystalTopUpCost(string businessId, int count) =>
-            BusinessPricing.CrystalsToCover(GoldShortfall(businessId, count), _config.GoldPerCrystal);
+            _ledger.CrystalPriceOfGold(GoldShortfall(businessId, count));
 
         public bool CanAffordCrystalTopUp(string businessId, int count) =>
             CanOwnMore(businessId, count)
