@@ -1,0 +1,276 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: CitiesTable Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: CitiesTable
+  m_TableCollectionNameGuidString: 53df3dc7d5879a543aeadcbf13ba5476
+  m_Entries:
+  - m_Id: 1928364032
+    m_Key: region.green_valleys.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2502983680
+    m_Key: city.millbrook.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2502983681
+    m_Key: city.millbrook.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2964357120
+    m_Key: city.appleford.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2964357121
+    m_Key: city.appleford.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3429924864
+    m_Key: city.shepherds_rest.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3429924865
+    m_Key: city.shepherds_rest.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3891298304
+    m_Key: city.clayhollow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3891298305
+    m_Key: city.clayhollow.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4348477440
+    m_Key: city.beekeepers_glade.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4348477441
+    m_Key: city.beekeepers_glade.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4809850880
+    m_Key: city.willow_market.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4809850881
+    m_Key: city.willow_market.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5275418624
+    m_Key: city.old_bridge.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5275418625
+    m_Key: city.old_bridge.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5757763584
+    m_Key: city.vineyard_hill.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5757763585
+    m_Key: city.vineyard_hill.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6219137024
+    m_Key: city.potters_cross.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6219137025
+    m_Key: city.potters_cross.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6672121856
+    m_Key: city.lakeside.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6672121857
+    m_Key: city.lakeside.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7129300992
+    m_Key: city.goldenfield.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7129300993
+    m_Key: city.goldenfield.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7590674432
+    m_Key: city.rosewall.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7590674433
+    m_Key: city.rosewall.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8060436480
+    m_Key: city.abbey_dale.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8060436481
+    m_Key: city.abbey_dale.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8551170048
+    m_Key: city.kings_orchard.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8551170049
+    m_Key: city.kings_orchard.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9004154880
+    m_Key: city.sunspire.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9004154881
+    m_Key: city.sunspire.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10178560000
+    m_Key: region.snowy_mountains.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10631544832
+    m_Key: city.woodcutters_pass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10631544833
+    m_Key: city.woodcutters_pass.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11092918272
+    m_Key: city.goat_ridge.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11092918273
+    m_Key: city.goat_ridge.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11537514496
+    m_Key: city.frostwell.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11537514497
+    m_Key: city.frostwell.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12011470848
+    m_Key: city.lantern_camp.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12011470849
+    m_Key: city.lantern_camp.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12481232896
+    m_Key: city.furriers_rest.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12481232897
+    m_Key: city.furriers_rest.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12938412032
+    m_Key: city.ironvein.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12938412033
+    m_Key: city.ironvein.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13408174080
+    m_Key: city.hot_springs.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13408174081
+    m_Key: city.hot_springs.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13882130432
+    m_Key: city.pinegate.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13882130433
+    m_Key: city.pinegate.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14343503872
+    m_Key: city.cellar_rock.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14343503873
+    m_Key: city.cellar_rock.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14809071616
+    m_Key: city.bell_pass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14809071617
+    m_Key: city.bell_pass.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15245279232
+    m_Key: city.eagles_crown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15245279233
+    m_Key: city.eagles_crown.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15710846976
+    m_Key: city.silverdeep.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15715041280
+    m_Key: city.silverdeep.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16168026112
+    m_Key: city.winter_palace.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16168026113
+    m_Key: city.winter_palace.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16646176768
+    m_Key: city.observatory_peak.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16646176769
+    m_Key: city.observatory_peak.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17120133120
+    m_Key: city.dragonstair.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17120133121
+    m_Key: city.dragonstair.description
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 1309347468318605394
+  references:
+    version: 2
+    RefIds:
+    - rid: 1309347468318605394
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1798457896235

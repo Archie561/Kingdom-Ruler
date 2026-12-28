@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–2 of 12 done. Next: step 3.
+**Progress:** steps 1–3 of 12 done. Next: step 4.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -169,10 +169,36 @@ The Ledger can say what is missing from a cost and pay it all or nothing. It als
 > - A negative number on an asset counts as nothing, so paying can never give the player something.
 > - The caller settles warehouse regeneration first, as everywhere else, because the Ledger holds no clock.
 
-### Step 3 — Regions and cities as content 🟡
+### Step 3 — Regions and cities as content 🟡 ✔
 The asset types from §3, two placeholder regions with 5 spots and 15 cities each, texts in both languages and simple
 placeholder pictures. Costs, population and XP get rough values that already follow the pace in §7.
 Content tests check the rules the design promises, for example that the cheapest cities always unlock the next region.
+
+> **Done 2026-12-28.** 829 EditMode tests pass (811 + 18 new). No Play-mode check: no screen shows the content yet.
+>
+> **What was built**, in `Modules/Cities/`:
+> - **The three asset types** from §3, and `CityTier` (cheap, medium, expensive).
+> - **`RegionPopulation`**: a region's highest population and a percentage of it, rounded down, so 100% is only ever a
+>   perfect region. The content tests need it, so it is here and not in step 4.
+> - **Two regions**: Green Valleys and Snowy Mountains, each with 5 spots and 15 cities, their names and one-line
+>   descriptions in English and Ukrainian.
+> - **Placeholder pictures**, drawn by a script: a background for each region, with a clearing at every spot, three map
+>   icons (one per tier), and one illustration per region and tier. So cities of one tier share their pictures.
+>
+> **The numbers** follow the pace in §7 for a simulated player who puts half of everything into cities: region 1 is full
+> of cheap cities on day 5–6 and at 100% on day 10–11, about nine and a half days after the start. Gold, trade
+> resources and levels all hold the player back at some point, not only gold.
+> - Filled with its five cheapest cities, a region reaches 54% (53% for the second). With four it is at 44%, so
+>   **unlocking the next region takes all five spots**.
+> - **The first city can ask for as little as 200 gold, 15 Wood and Welfare level 2**, to come on the first day or the
+>   morning after.
+> - Region 2 follows quickly: a player who saved up can fill it within a day or two after finishing region 1. Step 11
+>   decides whether it should be dearer.
+>
+> **What the content tests check on the real assets**: every city is in exactly one region; ids are unique; as many
+> cities of each tier as spots; any full region unlocks the next, whatever stands in it; a dearer tier costs and gives
+> more; every cost can be paid, also by the largest warehouse; spots are visible on the shortest phone and apart from
+> each other; all texts exist. Missing pictures only warn.
 
 ### Step 4 — The mechanic
 Building, demolishing, population, unlocking and buying what is missing, all tested without a screen. Cities joins

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d022e9b71e65b54faaaede5e2f68be5, type: 3}
+  m_Name: CitiesConfig
+  m_EditorClassIdentifier: KingdomRuler.Modules.Cities::KingdomRuler.Modules.Cities.CitiesConfig
+  UnlockPercent: 50
+  Regions:
+  - {fileID: 11400000, guid: 85db99cfca4248b44a94717a6bf7d4f2, type: 2}
+  - {fileID: 11400000, guid: df8c25516379d9840916fbc302a86a9f, type: 2}

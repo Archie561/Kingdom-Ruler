@@ -101,7 +101,7 @@
   the id already is the key. Nothing to wire, nothing to mistype, nothing to drift. The cost
   is that a missing *table* entry only shows up at runtime, which is what the **content
   tests** exist to catch (§8): `LedgerDataTests` for anything Ledger-owned, `LawsContentTests`,
-  `TradeTextTests` and `EconomyContentTests` for each module's own keys, and
+  `TradeTextTests`, `EconomyContentTests` and `CitiesContentTests` for each module's own keys, and
   `ResourceHeaderTextTests` for the header's.
 
   **A table name and its key derivation are owned by the type whose text they address** —
@@ -157,6 +157,7 @@
   | `Systems/Localization/Tables/SharedTable` | characteristic names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
+  | `Modules/Cities/Localization/CitiesTable` | city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | one content table: they are written and translated together |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
   | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
@@ -345,12 +346,12 @@ Assets/
                             # (EconomyManager + BusinessHolding, BusinessProduction, BusinessPricing),
                             # UI/ (one folder per component); ScriptableObjects/Config/ and
                             # Businesses/ (one asset per business) (docs/modules/Economy.md)
-      Cities/               # EMPTY until built (GDD §9) — the Kingdom screen: region map,
-                            # building and demolishing, region population and bonus. Each of
-                            # these three is a folder name only. A module takes Laws' shape
-                            # when it is built; content is one asset per region and per city
+      Cities/               # the Kingdom screen (GDD §9), being built (docs/plans/cities-plan.md). Laws'
+                            # shape: Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/;
+                            # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
       RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
-                            # button View sits on the Kingdom screen (§4.6)
+                            # button View sits on the Kingdom screen (§4.6). A module takes Laws'
+                            # shape when it is built
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
       Bootstrap.unity        # loads first: root LifetimeScope, services, then loads Main
@@ -1169,10 +1170,12 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   errors, so a logged warning shows in the console and the test output without failing.)
   `LocalizationCheck` in `Tests/EditMode/Systems/` implements that split for String Tables.
 
-  Every module with authored content or code-resolved text gets one — Cities and Random
-  Occurrences next. Cities' must also check the balance guarantees `GDD.md` §9 states as rules:
-  - every region's cheapest fill reaches the unlock threshold;
-  - every region lists as many cities of each tier as it has spots, and no city is in two regions.
+  Every module with authored content or code-resolved text gets one — Random Occurrences next.
+  `CitiesContentTests` also checks the balance guarantees `GDD.md` §9 states as rules:
+  - a region filled with its least populated cities reaches the unlock threshold;
+  - every region lists as many cities of each tier as it has spots, and no city is in two regions;
+  - a dearer tier costs and gives more, and no city asks for more than the largest warehouse holds;
+  - every spot is visible on a 16:9 screen, clear of the header, the tabs and the other spots.
 
   Random Occurrences' must check that every city id an occurrence names exists. It names a city
   by **id string**, not by asset reference, because the two modules cannot reference each

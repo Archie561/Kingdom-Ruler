@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f51904793033751498e326325bcf8db6, type: 3}
+  m_Name: Region_GreenValleys
+  m_EditorClassIdentifier: KingdomRuler.Modules.Cities::KingdomRuler.Modules.Cities.RegionDefinition
+  RegionId: region.green_valleys
+  Background: {fileID: 21300000, guid: 2186747fbc9c9804194bbc334e486014, type: 3}
+  SpotPositions:
+  - {x: -270, y: 400}
+  - {x: 250, y: 300}
+  - {x: -20, y: 20}
+  - {x: -290, y: -330}
+  - {x: 270, y: -420}
+  Cities:
+  - {fileID: 11400000, guid: b5eaca44d3b11bb4d8baf1e3c5a08fdd, type: 2}
+  - {fileID: 11400000, guid: a82ffa99af5879849a12ed361bd31586, type: 2}
+  - {fileID: 11400000, guid: 87b7e5e1b79339648ada612866973c18, type: 2}
+  - {fileID: 11400000, guid: c33b810bef067b14d80076da3f8a51b8, type: 2}
+  - {fileID: 11400000, guid: 22b4329571532a347acb2b68e6dbd71a, type: 2}
+  - {fileID: 11400000, guid: 8d4d28a551983da4d81e48d08af0b492, type: 2}
+  - {fileID: 11400000, guid: 98509ba84f827cf46bc9bc01da367b67, type: 2}
+  - {fileID: 11400000, guid: 0fc0c7734af03324fb360ec81b86907d, type: 2}
+  - {fileID: 11400000, guid: c3de9a8253d8963459d62ddecacdd183, type: 2}
+  - {fileID: 11400000, guid: 7003a9a9968a58d4ebd71d6bc31b0c8c, type: 2}
+  - {fileID: 11400000, guid: c9c6aaa5352ff514f8eb5c716d622f3f, type: 2}
+  - {fileID: 11400000, guid: 87cbd5072bb4eb94980acddf77e82e98, type: 2}
+  - {fileID: 11400000, guid: fa8bd5ef6da179a41a8d9bbe786a159f, type: 2}
+  - {fileID: 11400000, guid: d288c5d455a1af34d8a3fbf3d7569449, type: 2}
+  - {fileID: 11400000, guid: c261a0a35a4abab439364e79b851c305, type: 2}

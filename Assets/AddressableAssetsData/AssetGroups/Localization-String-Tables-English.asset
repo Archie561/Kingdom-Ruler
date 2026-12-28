@@ -27,6 +27,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-en
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34e37b50e33b1f540ac5d26f682b6b80
+    m_Address: CitiesTable_en
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 45fd78896d29f2f449611492f7c8e532
     m_Address: EconomyUITable_en
     m_ReadOnly: 1

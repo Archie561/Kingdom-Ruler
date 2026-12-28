@@ -35,6 +35,11 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 53df3dc7d5879a543aeadcbf13ba5476
+    m_Address: Assets/_Game/Modules/Cities/Localization/CitiesTable Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5ea98f5e5bafd1748b7546e8e78029b9
     m_Address: Assets/_Game/Shared/Navigation/Localization/NavigationUITable Shared
       Data.asset
