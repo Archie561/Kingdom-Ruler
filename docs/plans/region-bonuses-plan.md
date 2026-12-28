@@ -1,6 +1,6 @@
 # Region bonuses — implementation plan
 
-**Progress:** draft, waiting for the user's answers in §6. No step has been started.
+**Progress:** accepted by the user on 2026-12-28. Steps 0 of 5 done. Next: step 1.
 
 > Implements **GDD §9, "Region bonus"**, stage 4 of `docs/plans/roadmap.md`. One step per prompt, and only when the user
 > asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step is
@@ -142,14 +142,14 @@ extra gold buys are not in them.
 **With many regions the bonuses add up.** If five regions gave +6% income each, that would be +30%. The finished game needs
 this in its balance pass.
 
-## 6. For the user to decide
+## 6. Decided by the user
 
-1. **Economy at +4% and +2%, Trade at +2% and +1%?** Suggested, for the reason in §5. Your example was +2% and +1% for
-   Economy.
-2. **Does a locked region show its bonus under the fog?** Suggested: yes. It is one more reason to get there, and the design
-   wants the player to see what comes next.
-3. **Does the first region give Economy income and the second one Trade?** Suggested: yes. At the time of the first region
-   offers are so small that a Trade bonus would round to a unit or nothing.
+On 2026-12-28:
+1. **The numbers in §5 are good for this stage**: Economy +4% and +2%, Trade +2% and +1%. They are adjusted later if needed.
+2. **A locked region shows its bonus under the fog.** It is one more reason to get there.
+3. **The first region gives Economy income, the second one Trade.** At the time of the first region offers are so small that
+   a Trade bonus would round to a unit or nothing.
+4. **A perfect region gets the extra part on top** (GDD §9), and the mechanism has to be general: more kinds of bonus follow.
 
 ## 7. Ideas for later bonuses
 
