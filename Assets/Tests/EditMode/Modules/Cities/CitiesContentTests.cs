@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using KingdomRuler.Modules.Cities;
+using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Modules.Trade;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Tests.EditMode.Systems;
@@ -77,6 +78,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
                 text.Require(city.NameKey);
                 text.Require(city.DescriptionKey);
             }
+            text.Report();
+        }
+
+        [Test]
+        public void EveryCodeResolvedMessage_ExistsInEveryLocale()
+        {
+            var text = new LocalizationCheck(CitiesUIText.StringTable);
+            foreach (var key in CitiesUIText.AllKeys) text.Require(key);
             text.Report();
         }
 
@@ -176,13 +185,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         }
 
         /// <summary>
-        /// GDD §9: spots stay on the part of the art every phone shows, clear of the header, the tabs and each other.
-        /// The shortest phone is 16:9, which is 1920 canvas units high.
+        /// GDD §9: spots stay on the part of the art every phone shows, clear of each other and of the screen's own
+        /// parts: the header and the kingdom's level above, the region's plate and the tabs below. The shortest phone
+        /// is 16:9, which is 1920 canvas units high.
         /// </summary>
         [Test]
         public void EverySpot_IsVisibleOnTheShortestPhone_AndApartFromTheOthers()
         {
-            const float left = -430f, right = 430f, bottom = -680f, top = 480f, apart = 240f;
+            const float left = -430f, right = 430f, bottom = -480f, top = 480f, apart = 240f;
 
             var problems = new List<string>();
             foreach (var region in Config.Regions)

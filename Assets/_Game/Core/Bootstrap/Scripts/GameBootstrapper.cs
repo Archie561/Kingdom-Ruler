@@ -19,6 +19,7 @@ using KingdomRuler.Modules.Trade.UI;
 using KingdomRuler.Modules.Economy;
 using KingdomRuler.Modules.Economy.UI;
 using KingdomRuler.Modules.Cities;
+using KingdomRuler.Modules.Cities.UI;
 
 namespace KingdomRuler.Core
 {
@@ -78,6 +79,7 @@ namespace KingdomRuler.Core
             // Cities module.
             builder.RegisterInstance(ResolveCitiesConfig());
             builder.Register<CitiesManager>(Lifetime.Singleton);
+            builder.Register<CitiesPresenter>(Lifetime.Singleton);
 
             // Services
             // Explicit factory: picks the persistentDataPath constructor over the test-only one.

@@ -321,7 +321,9 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **Locked regions are visible but fogged**, showing what unlocks them ("Reach 50% population
   in Green Valleys"). Seeing what comes next is part of the motivation.
 - **Region header:** each region shows its name, its population as a percentage, and the
-  bonus it currently grants.
+  bonus it currently grants. It is a plate at the bottom of the screen, where the map is seen best. It also
+  says what the region is heading for: the percentage that opens the next region, marked on its bar, and
+  after that 100%.
 - **Art constraint.** The background is full-bleed and is cropped differently between 16:9
   and 19.5:9 (§3). Spots must be painted inside the part of the art that stays visible at
   every supported aspect ratio, and clear of the screen's own UI and the nav bar.
@@ -646,9 +648,8 @@ animates on selection. See `ARCHITECTURE.md` §4.6; re-adding a screen transitio
 isolated change if it turns out to be missed.
 
 **Build status.** The bar is built and all five tabs are drawn. Laws is the only complete screen;
-Trade and Economy are complete but greybox; Kingdom and Shop are rendered dimmed and are
-not tappable until their screens exist. The app currently launches on **Laws** rather than
-Kingdom, purely because Kingdom does not exist yet — see `ARCHITECTURE.md` §4.6.
+Trade and Economy are complete but greybox; Kingdom is being built (`docs/plans/cities-plan.md`). Shop is
+rendered dimmed and is not tappable until its screen exists. The app launches on **Kingdom**.
 
 ## 14. Settings
 

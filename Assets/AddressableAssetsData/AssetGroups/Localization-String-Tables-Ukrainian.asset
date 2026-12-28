@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-uk
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e0c6e3fb2b28c841887d8a6ecd74df8
+    m_Address: CitiesUITable_uk
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-uk
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7fffadf20474d8e43ac4c77bf4590fc6
     m_Address: ResourceHeaderUITable_uk
     m_ReadOnly: 1

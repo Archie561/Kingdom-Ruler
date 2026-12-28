@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–4 of 12 done. Next: the layout sketches, then step 5.
+**Progress:** steps 1–5 of 12 done. Next: step 6.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -232,10 +232,35 @@ the start of the game and the save.
 > **Seen on the way:** a new player's warehouse holds 100, and Clayhollow asks for 130 of two resources. So the fourth city
 > needs a warehouse upgrade first. It fits the pace, and the city window will say so (step 9).
 
-### Step 5 — The Kingdom screen
+### Step 5 — The Kingdom screen ✔
 One region on screen: the background, spots, built cities, the region's name and percentage, the kingdom level and the
 total population. The tab becomes live and the game opens on it. **Before this step** the user chooses the layout from
 2–3 sketches.
+
+> **Done 2026-12-28.** 864 EditMode tests pass (855 + 9 new). The user chose **"the map first"**: the map fills the
+> screen, the kingdom's level and population are a small panel in the top left corner, and the region has a plate at the
+> bottom.
+>
+> **What was built**
+> - **The map**: the region's background over the whole screen, with a spot for each position in its asset. A spot shows
+>   its city's icon, or a plus when it is empty. Tapping comes in step 7.
+> - **The kingdom panel**: the level, a bar with the progress to the next one, and everyone in the kingdom.
+> - **The region plate**: name, percentage and bar. Under it the goal: "Next region at 50%: Snowy Mountains", with a yellow
+>   mark on the bar at that percentage. Once there is nothing left to open the goal is 100%, and then "A perfect region!".
+> - **Code**: `CitiesPresenter` prepares everything the screen shows and `KingdomScreenView` draws it. `RegionView` and
+>   `BuildingSpotView` are the map's parts, each with its own prefab, so any region is drawn by the same one.
+> - The Kingdom tab is live and **the game opens on Kingdom** instead of Laws.
+>
+> **How it behaves**
+> - The screen shows the furthest region unlocked. Until step 6 there is no way to look at another one.
+> - It is redrawn only when something changes. Nothing on it moves by itself, so it costs nothing while idle.
+> - The art is 1080 × 2400 units and centred. A shorter screen crops the top and bottom; on a taller one the art and its
+>   spots grow together, so a city never leaves its clearing.
+> - Spots have to stay clear of the panel and the plate, so the content test's lower limit moved up.
+>
+> **Checked in Play mode** from Bootstrap, in both languages: an empty kingdom, four cities at 45%, the second region, and
+> switching tabs; on 9:16, a very tall 22:9 and a phone with a notch. On a 3:4 tablet the lowest spot is hidden behind
+> the plate (§5).
 
 ### Step 6 — Moving around the map
 The swipe between regions with snapping, and the fog over locked ones with what unlocks them.
@@ -270,8 +295,9 @@ All screens in both languages, `docs/modules/Cities.md`, GDD, ARCHITECTURE and r
   17 on day 240. So the levels cities ask for are the main brake late in the game. This needs all regions to judge.
 - **Regions 1 and 2 compete for the same income from day 5 to 10.** Region 1 at 100% in 7 to 10 days is the pace of a
   player who finishes it first. One who moves on at once will finish it later. Step 11 checks both.
-- **Art.** Spots must stay visible on the shortest phone, 16:9, below the header and above the tabs. Tablets are
-  shorter than that and are not a target (GDD §3).
+- **Art.** Spots must stay visible on the shortest phone, 16:9, below the header and above the plate. Tablets are
+  shorter than that and are not a target (GDD §3): on a 3:4 screen the lowest spot hides behind the plate, so a player
+  there could not build on it. If the game is ever released for tablets, the map has to shrink or scroll there.
 - **Cheap cities as an XP source.** Rebuilding is allowed by design. XP grows with a city's cost and each level needs
   more than the last, so rebuilding a first-region city late in the game gives almost nothing.
 - **Retuning content.** A city removed from the game disappears from a save with a warning. City and region ids are

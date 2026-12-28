@@ -61,7 +61,7 @@
   constructor-injected in Unity, so they get method injection via `[Inject]`, registered
   with `RegisterComponentInHierarchy`/`RegisterComponentInNewPrefab` as appropriate.
 - **Unity Localization** — every user-facing string goes through a String Table.
-  **Status: live for Laws, Trade, Economy and the bottom nav bar** (locales `en` + `uk`); the
+  **Status: live for Laws, Trade, Economy, Cities and the bottom nav bar** (locales `en` + `uk`); the
   other modules have no content or Views yet and adopt the same rules when they do.
 
   ### How it works, in short
@@ -157,7 +157,7 @@
   | `Systems/Localization/Tables/SharedTable` | characteristic names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
-  | `Modules/Cities/Localization/CitiesTable` | city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | one content table: they are written and translated together |
+  | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
   | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
@@ -348,7 +348,8 @@ Assets/
                             # Businesses/ (one asset per business) (docs/modules/Economy.md)
       Cities/               # the Kingdom screen (GDD §9), being built (docs/plans/cities-plan.md). Laws'
                             # shape: Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/
-                            # (CitiesManager, which keeps no state: the kingdom is in the Ledger);
+                            # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
+                            # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
       RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
                             # button View sits on the Kingdom screen (§4.6). A module takes Laws'
@@ -1034,11 +1035,11 @@ the plain-C# layer owns feel hooks, the View owns only DOTween (§2, §4.4). It 
 behind the same early-out that gates the event, so "tapping the tab you are already on is
 silent" is covered by an EditMode test rather than by a guard each View could forget.
 
-`ScreenId` carries all five screens from `GDD.md` §13 while Laws, Trade and Economy are built; the
-other two tabs simply have no screen assigned, which dims them and switches their Button off,
+`ScreenId` carries all five screens from `GDD.md` §13 while the Shop is not built yet: its
+tab simply has no screen assigned, which dims it and switches its Button off,
 so the bar can never be asked for a screen that isn't there. **Active tab is
 not persisted** — no save DTO involvement, no `schemaVersion` bump. The launch screen is a const
-on `ScreenNavigator`, and should become `Kingdom` once that screen exists.
+on `ScreenNavigator`: `Kingdom`, the home screen.
 
 ### 4.7 Popups (`Systems/Popups`)
 
