@@ -238,45 +238,55 @@ namespace KingdomRuler.Modules.Trade
         public int CapacityAfterUpgrade(TradeResourceType type) =>
             WarehouseCurve.Capacity(_config, Math.Min(_levels[type] + 1, WarehouseCurve.TopLevel(_config)));
 
-        public int CrystalUpgradeCost(TradeResourceType type) => WarehouseCurve.CrystalCost(_config, _levels[type]);
-
-        public bool CanAffordCrystalUpgrade(TradeResourceType type) =>
-            CanUpgradeFurther(type) && _ledger.Crystals >= CrystalUpgradeCost(type);
-
-        public bool TryUpgradeWithCrystals(TradeResourceType type)
-        {
-            _ledger.AccruePassiveResourceRegen(_clock.UtcNow);
-            if (!CanUpgradeFurther(type) || !_ledger.SpendCrystals(CrystalUpgradeCost(type))) return false;
-
-            RaiseLevel(type);
-            return true;
-        }
-
         /// <summary>
-        /// The paired price: 80% of the capacity of the warehouse <b>being upgraded</b>, rounded up,
-        /// paid out of the <b>paired</b> resource's stock (GDD §7).
+        /// What the next upgrade costs: 80% of the capacity of the warehouse <b>being upgraded</b>, rounded
+        /// up, paid out of the <b>paired</b> resource's stock (GDD §7).
         /// </summary>
-        /// <remarks>
-        /// The paired stock can never exceed the paired capacity, so this path needs the pair to be
-        /// at least 80% of this warehouse's size. With capacity growing ×1.5 a level, a warehouse can
-        /// run at most one level ahead of its pair this way — the pair advances in step. Crystals
-        /// are the way past that.
-        /// </remarks>
-        public int PairedUpgradeCost(TradeResourceType type)
+        public int UpgradeCost(TradeResourceType type)
         {
             long capacity = _ledger.GetTradeResource(type).Capacity;
             return (int)((capacity * 4 + 4) / 5);   // ceil(capacity × 4/5), exact
         }
 
-        public bool CanAffordPairedUpgrade(TradeResourceType type) =>
-            CanUpgradeFurther(type)
-            && _ledger.HasTradeResource(TradeResourcePair.PairedWith(type), PairedUpgradeCost(type));
+        /// <summary>
+        /// Whether the paired warehouse could hold the whole <see cref="UpgradeCost"/>. Until it can, the pair
+        /// has to be upgraded first, and crystals do not change that.
+        /// </summary>
+        /// <remarks>
+        /// This keeps a pair in step, so the player cannot grow a single resource. With capacity growing ×1.5
+        /// a level, a warehouse can be at most one level ahead of its pair.
+        /// </remarks>
+        public bool CanPairHoldUpgradeCost(TradeResourceType type) =>
+            _ledger.GetTradeResource(TradeResourcePair.PairedWith(type)).Capacity >= UpgradeCost(type);
 
-        public bool TryUpgradeWithPairedResource(TradeResourceType type)
+        /// <summary>Units of the paired resource the player is short of; 0 when the stock covers the upgrade.</summary>
+        public int UpgradeShortfall(TradeResourceType type) =>
+            Math.Max(0, UpgradeCost(type) - _ledger.GetTradeResource(TradeResourcePair.PairedWith(type)).Amount);
+
+        /// <summary>Crystals that cover exactly <see cref="UpgradeShortfall"/>; 0 when nothing is missing.</summary>
+        public int UpgradeTopUpCost(TradeResourceType type) => _ledger.CrystalPriceOfTradeResources(UpgradeShortfall(type));
+
+        public bool CanAffordUpgrade(TradeResourceType type) =>
+            CanUpgradeFurther(type)
+            && CanPairHoldUpgradeCost(type)
+            && _ledger.Crystals >= UpgradeTopUpCost(type);
+
+        /// <summary>
+        /// Upgrade a warehouse: the paired stock pays what it can, and crystals cover the rest. Refused,
+        /// changing nothing, at the level cap, when the paired warehouse is too small, or when crystals are short.
+        /// </summary>
+        public bool TryUpgrade(TradeResourceType type)
         {
             _ledger.AccruePassiveResourceRegen(_clock.UtcNow);
-            if (!CanUpgradeFurther(type)) return false;
-            if (!_ledger.SpendTradeResource(TradeResourcePair.PairedWith(type), PairedUpgradeCost(type))) return false;
+            if (!CanAffordUpgrade(type)) return false;
+
+            // Both read before either is spent: paying from the stock changes the shortfall.
+            int crystals = UpgradeTopUpCost(type);
+            int units    = UpgradeCost(type) - UpgradeShortfall(type);
+
+            // Neither can fail after the check above. Paying nothing is skipped: it would announce a change of 0.
+            if (crystals > 0) _ledger.SpendCrystals(crystals);
+            if (units > 0)    _ledger.SpendTradeResource(TradeResourcePair.PairedWith(type), units);
 
             RaiseLevel(type);
             return true;

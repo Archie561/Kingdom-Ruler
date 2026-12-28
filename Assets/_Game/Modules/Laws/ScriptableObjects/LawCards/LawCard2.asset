@@ -14,8 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: KingdomRuler.Modules.Laws::KingdomRuler.Modules.Laws.LawCardDefinition
   CardId: 2
   AcceptEffects:
-  - Characteristic: 0
-    Points: 160
-  RejectEffects:
-  - Characteristic: 0
+  - Characteristic: 1
+    Points: 35
+  - Characteristic: 3
     Points: -10
+  RejectEffects:
+  - Characteristic: 4
+    Points: 15
+  - Characteristic: 3
+    Points: 5
+  - Characteristic: 5
+    Points: 5

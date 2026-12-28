@@ -27,18 +27,13 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         }
 
         [Test]
-        public void CurvesIncreaseStrictly_UpToTheCap()
+        public void CapacityIncreasesStrictly_UpToTheCap()
         {
             var config = Config;
             int top    = WarehouseCurve.TopLevel(config);
             for (int level = 1; level <= top; level++)
                 Assert.Greater(WarehouseCurve.Capacity(config, level), WarehouseCurve.Capacity(config, level - 1),
                     $"{config.name}: capacity does not grow at level {level}.");
-
-            // The top level has no upgrade out of it, so no price.
-            for (int level = 1; level < top; level++)
-                Assert.Greater(WarehouseCurve.CrystalCost(config, level), WarehouseCurve.CrystalCost(config, level - 1),
-                    $"{config.name}: the crystal price does not rise at level {level}.");
         }
 
         [Test]

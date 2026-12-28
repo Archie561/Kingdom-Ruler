@@ -10,8 +10,9 @@ namespace KingdomRuler.Modules.Economy
     /// <para>Holds no text: <see cref="BusinessId"/> is its localization key. The key derivation lives
     /// only here, so the Presenter and the content tests cannot disagree about it.</para>
     ///
-    /// <para><b>The price is flat.</b> Every unit costs <see cref="UnitPrice"/> however many are
-    /// owned, and every unit produces <see cref="GoldPerHour"/>, so <i>n</i> units produce <i>n</i> × it.</para>
+    /// <para>Every unit produces <see cref="GoldPerHour"/>, so <i>n</i> units produce <i>n</i> × it. The price
+    /// here is the <b>first</b> unit's; each further one costs more, by
+    /// <see cref="EconomyConfig.UnitPriceGrowth"/>.</para>
     /// </remarks>
     [CreateAssetMenu(fileName = "Business_New", menuName = "Kingdom Ruler/Economy/Business Definition")]
     public sealed class BusinessDefinition : ScriptableObject
@@ -30,7 +31,7 @@ namespace KingdomRuler.Modules.Economy
         [Tooltip("Whole gold one unit produces per hour. At least 1.")]
         public long GoldPerHour = 1;
 
-        [Tooltip("Whole gold one unit costs — the same for every unit, however many are owned. At least 1.")]
+        [Tooltip("Whole gold the first unit costs. Each further one costs more, by EconomyConfig's Unit Price Growth. At least 1.")]
         public long UnitPrice = 1;
 
         public string NameKey   => BuildNameKey(BusinessId);

@@ -26,10 +26,6 @@ MonoBehaviour:
     m_Localized: +{0} per hour
     m_Metadata:
       m_Items: []
-  - m_Id: 14895012675584
-    m_Localized: "Max \xD7{0}"
-    m_Metadata:
-      m_Items: []
   - m_Id: 14895012675585
     m_Localized: Maximum owned
     m_Metadata:
@@ -39,7 +35,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 14895012675587
-    m_Localized: "You are {0} gold short of {1} \xD7 {2}.\nCover it with {3} crystals?"
+    m_Localized: '{1}: you are {0} gold short.
+
+      Cover it with {2} crystals?'
     m_Metadata:
       m_Items: []
   - m_Id: 14895012675588
@@ -51,11 +49,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 19350382739456
-    m_Localized: "Buy \xD71"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 19350382739457
-    m_Localized: "Buy \xD710"
+    m_Localized: Buy
     m_Metadata:
       m_Items: []
   - m_Id: 19350382739458

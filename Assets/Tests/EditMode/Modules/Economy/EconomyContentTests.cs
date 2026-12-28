@@ -120,6 +120,40 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             CollectionAssert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        /// <summary>
+        /// GDD §8: a dearer business takes longer to pay back. If it paid back as fast as a cheap one, each
+        /// purchase would lead straight to the next, and Economy would run ahead of Trade and Laws.
+        /// </summary>
+        [Test]
+        public void ADearerBusiness_TakesLongerToPayBack()
+        {
+            var businesses = Listed();
+            for (int i = 1; i < businesses.Count; i++)
+                Assert.Greater(HoursToPayBack(businesses[i]), HoursToPayBack(businesses[i - 1]),
+                    $"{businesses[i].name} pays back no slower than {businesses[i - 1].name}.");
+        }
+
+        private static double HoursToPayBack(BusinessDefinition business) => (double)business.UnitPrice / business.GoldPerHour;
+
+        [Test]
+        public void TheUnitPrice_Grows()
+        {
+            Assert.GreaterOrEqual(Config.UnitPriceGrowth, 1.01f, "A flat price lets income grow without end.");
+        }
+
+        /// <summary>
+        /// GDD §12: a player with almost no income pays crystals as if they owned one unit of the cheapest
+        /// business. The Ledger cannot see the businesses, so nothing else keeps the two numbers together.
+        /// </summary>
+        [Test]
+        public void TheLowestIncomeGoldIsPricedBy_IsOneUnitOfTheCheapestBusiness()
+        {
+            var cheapest = Listed()[0];   // Businesses_AreListedCheapestFirst
+
+            Assert.AreEqual(cheapest.GoldPerHour, CrystalPricing.MinGoldPerHour,
+                $"Retuning {cheapest.name} means retuning CrystalPricing.MinGoldPerHour with it.");
+        }
+
         /// <summary>The list order is the display order, and it is cheapest first (GDD §8).</summary>
         [Test]
         public void Businesses_AreListedCheapestFirst()

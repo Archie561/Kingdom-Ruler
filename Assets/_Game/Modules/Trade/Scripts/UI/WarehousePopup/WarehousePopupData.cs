@@ -35,16 +35,21 @@ namespace KingdomRuler.Modules.Trade.UI
         /// <summary>"Full in 5:12:03", or "Full".</summary>
         public readonly string FullText;
 
-        /// <summary>False at the level cap: both buttons inactive, <see cref="MaxedText"/> shown instead of the prices.</summary>
-        public readonly bool   CanUpgrade;
-        public readonly string CrystalPrice;
-        public readonly string PairedPrice;
-        public readonly string MaxedText;
+        /// <summary>"1,600 Stone". Null at the level cap.</summary>
+        public readonly string UpgradePrice;
+
+        /// <summary>
+        /// Why there is no upgrade to buy now: the level cap, or a paired warehouse too small to hold the
+        /// price. Null when there is one; whether the player can pay is shown in the confirmation.
+        /// </summary>
+        public readonly string BlockedText;
+
+        public bool CanUpgrade => BlockedText == null;
 
         public WarehousePopupData(
             TradeResourceType type, Sprite icon, string title, int displayedLevel, string levelText,
             int stock, int capacity, bool showsNextUnit, int nextUnitPercent, string rateText, string fullText,
-            bool canUpgrade, string crystalPrice, string pairedPrice, string maxedText)
+            string upgradePrice, string blockedText)
         {
             Type            = type;
             Icon            = icon;
@@ -57,10 +62,8 @@ namespace KingdomRuler.Modules.Trade.UI
             NextUnitPercent = nextUnitPercent;
             RateText        = rateText;
             FullText        = fullText;
-            CanUpgrade      = canUpgrade;
-            CrystalPrice    = crystalPrice;
-            PairedPrice     = pairedPrice;
-            MaxedText       = maxedText;
+            UpgradePrice    = upgradePrice;
+            BlockedText     = blockedText;
         }
 
         public float Fill => Capacity > 0 ? Mathf.Clamp01((float)Stock / Capacity) : 0f;
@@ -71,8 +74,7 @@ namespace KingdomRuler.Modules.Trade.UI
             && Stock == other.Stock && Capacity == other.Capacity
             && ShowsNextUnit == other.ShowsNextUnit && NextUnitPercent == other.NextUnitPercent
             && RateText == other.RateText && FullText == other.FullText
-            && CanUpgrade == other.CanUpgrade && CrystalPrice == other.CrystalPrice
-            && PairedPrice == other.PairedPrice && MaxedText == other.MaxedText;
+            && UpgradePrice == other.UpgradePrice && BlockedText == other.BlockedText;
 
         public override bool Equals(object obj) => obj is WarehousePopupData other && Equals(other);
 

@@ -91,7 +91,7 @@ Presenter — nothing else. `LawsManager` builds `LawQueue`, which builds `LawDe
 | `LawCardDefinition` | One card: `CardId` and the accept/reject effect arrays. Holds no text — the id is the localization key (§6.13). `EffectsOf(decision)` picks the array. |
 | `LawCardEffect` | One `(CharacteristicType, int Points)` pair. Positive adds progress, negative removes it. |
 | `LawDecision` | `Accept` / `Reject`. Used from the swipe all the way to the effects. |
-| `LawsConfig` | Queue cap, replenish interval, crystal costs (`CrystalCostPerRefill`, `PointsPerCrystal`), and `AllCards`. **Not** the leveling curve (§6.2). |
+| `LawsConfig` | Queue cap, replenish interval, the refill price (`CrystalCostPerRefill`), and `AllCards`. **Not** the leveling curve or the price of points (§6.2). |
 
 ### Model
 
@@ -255,12 +255,11 @@ Every Ledger write the mechanic makes — card effects, the refill charge, the b
 `LawQueue`, `LawDeck` and `ReplenishmentTimer` are pure: they are handed the time and return results.
 A new transaction goes on the manager; new queue behaviour goes on `LawQueue`.
 
-### 6.2 The leveling curve is Ledger-owned; buy-up pricing is Laws-owned
+### 6.2 The leveling curve and the price of points are Ledger-owned
 Two mechanics award characteristic points (Laws, and Random Occurrences per GDD §10), so the rate must
-match — the curve lives in `Systems/Ledger` and no caller can supply its own. Buy-up *pricing* is in
-`LawsManager` because only Laws sells levels today. Cities will sell them too (GDD §9), so the price
-moves into the Ledger before Cities is built. The test: *if a second mechanic did this, would the result have to match?*
-(`ARCHITECTURE.md` §4.3).
+match — the curve lives in `Systems/Ledger` and no caller can supply its own. The crystal price of points is
+there too (`KingdomLedger.CrystalPriceOfPoints`), because Cities will sell levels as well (GDD §9). The test:
+*if a second mechanic did this, would the result have to match?* (`ARCHITECTURE.md` §4.3).
 
 ### 6.3 The timer stores a deadline
 A countdown that decrements needs something running to decrement it; a wall-clock deadline does not.
@@ -278,9 +277,7 @@ that charge them; the presenter only reads them. Both confirmations re-read the 
 confirms rather than using what the popup displayed. Tests assert **crystals quoted == crystals
 deducted** at every buy-up level.
 
-**Buy-up price** = points remaining ÷ `PointsPerCrystal` (10), rounded to the nearest crystal with
-halves **up**, minimum 1. The rounding mode is explicit: C#'s default rounds halves to even, which
-would price 25 points at 2 crystals but 35 at 4.
+**Buy-up price** = what the Ledger asks for the points that remain in the level (GDD §12).
 
 ### 6.5 Views display; they never drive the mechanic
 The replenishment timer advances on the game clock (`ARCHITECTURE.md` §4.5), so the queue is correct
@@ -417,9 +414,12 @@ None of this is reachable from EditMode tests; it is verified by a Play-mode pas
 
 **Add a law card** — create a `LawCardDefinition` in `ScriptableObjects/LawCards/`, set its `CardId` and
 effects, add it to `LawsConfig.AllCards`, and add `{CardId}.title` and `{CardId}.flavor` to
-`LawCardsTable` in every locale. `LawsContentTests` checks the id is unique and the text exists. No code.
+`LawCardsTable` in every locale. Each decision changes one to three characteristics and is worth 25 points in
+total, losses included; only a rare strong law breaks this, with one helpful and one harmful side (GDD §6).
+`LawsContentTests` checks the id, the text and the points. No code.
 
-**Change queue size, timing or prices** — `LawsConfig`. Nothing hardcodes 8, 120 or the buy-up rate.
+**Change queue size, timing or the refill price** — `LawsConfig`. Nothing hardcodes 8 or 120. The price of points
+is in the Ledger's `CrystalPricing`.
 
 **Add a crystal purchase** — a price property, an affordability check and a `Try…` method side by side on
 `LawsManager`; the presenter reads and calls them (§6.4).
@@ -454,12 +454,12 @@ derivation on the data type, the way `LawCardDefinition` does it (§6.13).
 
 | File | Covers |
 |---|---|
-| `LawsManagerTests` | Effects and their sign convention, what a card reports (a gain, a loss, a partly stopped loss, nothing to lose, a level-up), the level floor, the clock subscription, `QueueChanged`, refill pricing, buy-up pricing (rounding, halves up, minimum 1, the extreme-level cap, **quoted == deducted** at every level), save round trip, offline catch-up, damaged deadlines |
+| `LawsManagerTests` | Effects and their sign convention, what a card reports (a gain, a loss, a partly stopped loss, nothing to lose, a level-up), the level floor, the clock subscription, `QueueChanged`, refill pricing, buy-up pricing (the Ledger's price for the points that remain, **quoted == deducted** at every level), save round trip, offline catch-up, damaged deadlines |
 | `LawQueueTests` | The held/replenishing invariant, draw-on-show, the cap, taking the shown card, restore |
 | `LawDeckTests` | One card per cycle, reshuffle, no back-to-back repeat across 50 seeds, restore, deleted cards |
 | `ReplenishmentTimerTests` | Maturing, remainder carry, backwards clocks, long absences, restore |
 | `LawsPresenterTests` | View data (the card's shape, the popup rows and their equality), feel hooks (a level-up celebrated once, when it lands), visibility gating, popups never spending on open, locale refresh |
-| `LawsContentTests` | The real cards: unique ids, title and flavor, plus every `LawsUIText` key in every locale |
+| `LawsContentTests` | The real cards: unique ids, title and flavor, the points of every decision (GDD §6), plus every `LawsUIText` key in every locale |
 
 **Play mode** (MonoBehaviour + DOTween), always entered from `Bootstrap`; `LawsScreenView` logs an error
 and disables itself if started from `Main`. Verified: an existing save loads; a swipe applies immediately

@@ -181,9 +181,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             _manager.InitializeNewGame();
             var before = _manager.Offers.Select(o => o.TotalGive).ToList();
 
-            _ledger.AddCrystals(10_000);
-            foreach (var resource in AllResources)
-                for (int i = 0; i < 5; i++) _manager.TryUpgradeWithCrystals(resource);
+            for (int i = 0; i < 5; i++) Upgrade(AllResources);
 
             CollectionAssert.AreEqual(before, _manager.Offers.Select(o => o.TotalGive));
         }
@@ -440,186 +438,159 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         // ── Warehouse upgrades ────────────────────────────────────────────────────
 
         [Test]
-        public void TryUpgradeWithCrystals_RaisesTheLevelAndTheCapacity()
-        {
-            _manager.InitializeNewGame();
-            _ledger.AddCrystals(100);
-            int expectedCapacity = _manager.CapacityAfterUpgrade(Stone);
-
-            Assert.IsTrue(_manager.TryUpgradeWithCrystals(Stone));
-
-            Assert.AreEqual(1, _manager.WarehouseLevel(Stone));
-            Assert.AreEqual(150, expectedCapacity);
-            Assert.AreEqual(expectedCapacity, _ledger.GetTradeResource(Stone).Capacity);
-        }
-
-        [Test]
-        public void CrystalUpgrade_QuotedEqualsCharged_AtEveryLevel()
-        {
-            _manager.InitializeNewGame();
-            for (int level = 0; level < WarehouseCurve.TopLevel(_config); level++)
-            {
-                int quote = _manager.CrystalUpgradeCost(Stone);
-                _ledger.SetCrystals(quote);
-
-                Assert.IsTrue(_manager.TryUpgradeWithCrystals(Stone), $"Level {level}.");
-                Assert.AreEqual(0, _ledger.Crystals, $"Level {level}: charged differently from the quote {quote}.");
-            }
-        }
-
-        [Test]
-        public void TryUpgradeWithCrystals_WithoutEnough_ChangesNothing()
-        {
-            _manager.InitializeNewGame();
-            _ledger.AddCrystals(_manager.CrystalUpgradeCost(Stone) - 1);
-
-            Assert.IsFalse(_manager.TryUpgradeWithCrystals(Stone));
-            Assert.AreEqual(0, _manager.WarehouseLevel(Stone));
-            Assert.AreEqual(100, _ledger.GetTradeResource(Stone).Capacity);
-        }
-
-        [Test]
-        public void TryUpgradeWithPairedResource_Costs80PercentOfItsOwnCapacity_TakenFromPairedStock()
+        public void TryUpgrade_Costs80PercentOfItsOwnCapacity_TakenFromThePairedStock()
         {
             _manager.InitializeNewGame();
             _ledger.AddTradeResource(Wood, 95);
+            _ledger.AddCrystals(50);
 
-            Assert.AreEqual(80, _manager.PairedUpgradeCost(Stone), "80% of Stone's capacity of 100, paid in Wood.");
-            Assert.IsTrue(_manager.TryUpgradeWithPairedResource(Stone));
+            Assert.AreEqual(80, _manager.UpgradeCost(Stone), "80% of Stone's capacity of 100, paid in Wood.");
+            Assert.AreEqual(0, _manager.UpgradeTopUpCost(Stone), "Nothing is missing.");
+            Assert.IsTrue(_manager.TryUpgrade(Stone));
 
             Assert.AreEqual(15, Stock(Wood));
+            Assert.AreEqual(50, _ledger.Crystals, "The stock was enough, so no crystals.");
+        }
+
+        [Test]
+        public void TryUpgrade_RaisesOnlyItsOwnLevelAndCapacity()
+        {
+            _manager.InitializeNewGame();
+            _ledger.AddTradeResource(Wood, 80);
+            int expectedCapacity = _manager.CapacityAfterUpgrade(Stone);
+
+            Assert.IsTrue(_manager.TryUpgrade(Stone));
+
+            Assert.AreEqual(150, expectedCapacity);
+            Assert.AreEqual(expectedCapacity, _ledger.GetTradeResource(Stone).Capacity);
             Assert.AreEqual(1, _manager.WarehouseLevel(Stone));
+            Assert.AreEqual(100, _ledger.GetTradeResource(Wood).Capacity);
+            Assert.AreEqual(0, _manager.WarehouseLevel(Wood));
+        }
+
+        /// <summary>A full, a partly filled and an empty paired warehouse: crystals cover exactly what is missing.</summary>
+        [TestCase(100, 0)]
+        [TestCase(80,  0)]
+        [TestCase(79,  1)]
+        [TestCase(30,  50)]
+        [TestCase(0,   80)]
+        public void TryUpgrade_CoversExactlyTheMissingUnitsWithCrystals(int wood, int missing)
+        {
+            _manager.InitializeNewGame();
+            _ledger.AddTradeResource(Wood, wood);
+
+            Assert.AreEqual(missing, _manager.UpgradeShortfall(Stone));
+            int quote = _manager.UpgradeTopUpCost(Stone);
+            Assert.AreEqual(_ledger.CrystalPriceOfTradeResources(missing), quote);
+            _ledger.AddCrystals(quote);
+
+            Assert.IsTrue(_manager.TryUpgrade(Stone));
+
+            Assert.AreEqual(0, _ledger.Crystals, "Charged exactly the quote.");
+            Assert.AreEqual(wood - (80 - missing), Stock(Wood), "The stock pays first.");
         }
 
         [Test]
-        public void PairedUpgradeCost_RisesWithTheWarehouseBeingUpgraded_NotWithItsPair()
+        public void TryUpgrade_WithTooFewCrystals_ChangesNothing()
         {
             _manager.InitializeNewGame();
-            _ledger.AddCrystals(_manager.CrystalUpgradeCost(Stone));
-            _manager.TryUpgradeWithCrystals(Stone);   // Stone 150, Wood still 100
+            _ledger.AddTradeResource(Wood, 30);
+            int crystals = _manager.UpgradeTopUpCost(Stone) - 1;
+            _ledger.AddCrystals(crystals);
 
-            Assert.AreEqual(120, _manager.PairedUpgradeCost(Stone), "80% of Stone's new 150.");
-            Assert.AreEqual(80,  _manager.PairedUpgradeCost(Wood),  "Wood's price follows Wood, not Stone.");
+            Assert.IsFalse(_manager.CanAffordUpgrade(Stone));
+            Assert.IsFalse(_manager.TryUpgrade(Stone));
+
+            Assert.AreEqual(30, Stock(Wood));
+            Assert.AreEqual(crystals, _ledger.Crystals);
+            Assert.AreEqual(0, _manager.WarehouseLevel(Stone));
         }
 
+        /// <summary>
+        /// GDD §7: a pair grows in step. The player must not be able to grow a single resource, whatever they
+        /// pay with.
+        /// </summary>
         [Test]
-        public void APairedUpgrade_CannotTakeAWarehouseMoreThanOneLevelAheadOfItsPair()
+        public void NoAmountOfCrystals_TakesAWarehouseMoreThanOneLevelAheadOfItsPair()
         {
-            // The pair's stock is capped by its capacity: 80% of a warehouse 1.5× the pair's size
-            // is more than the pair can ever hold.
             _manager.InitializeNewGame();
-            _ledger.AddTradeResource(Wood, 100);
-            Assert.IsTrue(_manager.TryUpgradeWithPairedResource(Stone), "Level for level: affordable.");
+            _ledger.AddCrystals(1_000_000);
+            Assert.IsTrue(_manager.TryUpgrade(Stone), "Level for level.");
 
-            _ledger.AddTradeResource(Wood, 100);   // Wood full again
-            Assert.AreEqual(120, _manager.PairedUpgradeCost(Stone));
-            Assert.IsFalse(_manager.CanAffordPairedUpgrade(Stone), "120 Wood, from a warehouse of 100.");
-            Assert.IsFalse(_manager.TryUpgradeWithPairedResource(Stone));
+            Assert.AreEqual(120, _manager.UpgradeCost(Stone));
+            Assert.IsFalse(_manager.CanPairHoldUpgradeCost(Stone), "120 Wood, from a warehouse of 100.");
+            Assert.IsFalse(_manager.CanAffordUpgrade(Stone));
+
+            int crystals = _ledger.Crystals;
+            Assert.IsFalse(_manager.TryUpgrade(Stone));
             Assert.AreEqual(1, _manager.WarehouseLevel(Stone));
+            Assert.AreEqual(crystals, _ledger.Crystals);
 
-            // Wood catching up unblocks Stone again.
-            _ledger.AddTradeResource(Stone, _ledger.GetTradeResource(Stone).Capacity);
-            Assert.IsTrue(_manager.TryUpgradeWithPairedResource(Wood), "Wood catches up, paying 80 Stone.");
-            _ledger.AddTradeResource(Wood, _ledger.GetTradeResource(Wood).Capacity);
-            Assert.IsTrue(_manager.CanAffordPairedUpgrade(Stone), "120 Wood, from a warehouse now of 150.");
+            // The pair catching up opens it again.
+            Assert.IsTrue(_manager.TryUpgrade(Wood));
+            Assert.IsTrue(_manager.CanPairHoldUpgradeCost(Stone), "120 Wood, from a warehouse now of 150.");
+            Assert.IsTrue(_manager.TryUpgrade(Stone));
         }
 
         [Test]
-        public void PairedUpgrade_QuotedEqualsCharged_AtEveryLevel()
+        public void APair_CanBeUpgradedInTurn_UpToTheCap_AlwaysAtTheQuotedPrice()
         {
-            // Stone and Wood leapfrog, so each pays 80% of a warehouse that keeps growing.
             _manager.InitializeNewGame();
-            for (int step = 0; step < WarehouseCurve.TopLevel(_config); step++)
+            for (int level = 0; level < WarehouseCurve.TopLevel(_config); level++)
                 foreach (var type in new[] { Stone, Wood })
                 {
+                    // Half of the price in stock, so both ways of paying are charged.
                     var paired = TradeResourcePair.PairedWith(type);
-                    _ledger.AddTradeResource(paired, _ledger.GetTradeResource(paired).Capacity);
-                    int quote  = _manager.PairedUpgradeCost(type);
-                    int before = Stock(paired);
+                    _ledger.SpendTradeResource(paired, Stock(paired));
+                    _ledger.AddTradeResource(paired, _manager.UpgradeCost(type) / 2);
+                    int quote = _manager.UpgradeTopUpCost(type);
+                    _ledger.SetCrystals(quote);
 
-                    Assert.IsTrue(_manager.TryUpgradeWithPairedResource(type), $"{type}, step {step}.");
-                    Assert.AreEqual(quote, before - Stock(paired), $"{type}, step {step}: charged differently from the quote.");
+                    Assert.IsTrue(_manager.TryUpgrade(type), $"{type}, level {level}.");
+                    Assert.AreEqual(0, _ledger.Crystals, $"{type}, level {level}: charged differently from the quote {quote}.");
+                    Assert.AreEqual(0, Stock(paired), $"{type}, level {level}.");
                 }
+
+            Assert.AreEqual(WarehouseCurve.TopLevel(_config), _manager.WarehouseLevel(Stone));
         }
 
         [Test]
-        public void PairedUpgradeCost_RoundsUp()
+        public void UpgradeCost_FollowsTheWarehouseBeingUpgraded_NotItsPair()
+        {
+            _manager.InitializeNewGame();
+            Upgrade(Stone);   // Stone 150, Wood still 100
+
+            Assert.AreEqual(120, _manager.UpgradeCost(Stone), "80% of Stone's new 150.");
+            Assert.AreEqual(80,  _manager.UpgradeCost(Wood),  "Wood's price follows Wood, not Stone.");
+        }
+
+        [Test]
+        public void UpgradeCost_RoundsUp()
         {
             _config.CapacityRoundTo = 1f;
             _config.CapacityBase    = 101f;
             _manager.InitializeNewGame();
 
-            Assert.AreEqual(81, _manager.PairedUpgradeCost(Stone), "80% of 101 is 80.8, never charged as 80.");
+            Assert.AreEqual(81, _manager.UpgradeCost(Stone), "80% of 101 is 80.8, never charged as 80.");
         }
 
         [Test]
-        public void TryUpgradeWithPairedResource_AccruesRegenFirst()
+        public void TryUpgrade_AccruesRegenFirst()
         {
             _manager.InitializeNewGame();
             _ledger.AddTradeResource(Wood, 79);
             _clock.Advance(TimeSpan.FromSeconds(864));   // the 80th unit, not yet settled
 
-            Assert.IsFalse(_manager.CanAffordPairedUpgrade(Stone));
-            Assert.IsTrue(_manager.TryUpgradeWithPairedResource(Stone));
-        }
-
-        [Test]
-        public void TryUpgradeWithPairedResource_DoesNotChangeThePairedWarehousesOwnCapacity()
-        {
-            _manager.InitializeNewGame();
-            _ledger.AddTradeResource(Wood, 100);
-
-            _manager.TryUpgradeWithPairedResource(Stone);
-
-            Assert.AreEqual(100, _ledger.GetTradeResource(Wood).Capacity);
-            Assert.AreEqual(0, _manager.WarehouseLevel(Wood));
-        }
-
-        [Test]
-        public void TryUpgradeWithPairedResource_WithoutEnoughStock_ChangesNothing()
-        {
-            _manager.InitializeNewGame();
-            _ledger.AddTradeResource(Wood, 79);
-
-            Assert.IsFalse(_manager.TryUpgradeWithPairedResource(Stone));
-            Assert.AreEqual(79, Stock(Wood));
-            Assert.AreEqual(0, _manager.WarehouseLevel(Stone));
-        }
-
-        [Test]
-        public void CanAffordUpgrades_MatchWhetherTheChargeSucceeds()
-        {
-            // The first crystal upgrade costs 5; the first paired one 80 Wood.
-            foreach (int crystals in new[] { 0, 4, 5, 6 })
-            {
-                var manager = FreshGame(out var ledger);
-                ledger.SetCrystals(crystals);
-                Assert.AreEqual(manager.CanAffordCrystalUpgrade(Clay), manager.TryUpgradeWithCrystals(Clay), $"{crystals} crystals.");
-            }
-
-            foreach (int wood in new[] { 0, 79, 80, 81 })
-            {
-                var manager = FreshGame(out var ledger);
-                ledger.AddTradeResource(Wood, wood);
-                Assert.AreEqual(manager.CanAffordPairedUpgrade(Stone), manager.TryUpgradeWithPairedResource(Stone), $"{wood} Wood.");
-            }
-        }
-
-        private TradeManager FreshGame(out KingdomLedger ledger)
-        {
-            ledger = new KingdomLedger(new EventBus());
-            var manager = new TradeManager(ledger, _clock, _config, new System.Random(1));
-            manager.InitializeNewGame();
-            return manager;
+            Assert.IsFalse(_manager.CanAffordUpgrade(Stone));
+            Assert.IsTrue(_manager.TryUpgrade(Stone));
         }
 
         [Test]
         public void AfterAnUpgrade_AnEmptyWarehouseStillFillsInADay()
         {
             _manager.InitializeNewGame();
-            _ledger.AddCrystals(1000);
-            _manager.TryUpgradeWithCrystals(Stone);
-            _manager.TryUpgradeWithCrystals(Stone);
+            Upgrade(Stone, Wood, Stone);
+            _ledger.SpendTradeResource(Stone, Stock(Stone));
 
             _ledger.AccruePassiveResourceRegen(_clock.UtcNow.AddDays(1));
 
@@ -631,17 +602,25 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         {
             var state = StateWith();
             state.WarehouseLevels[Stone.ToString()] = WarehouseCurve.TopLevel(_config);
+            state.WarehouseLevels[Wood.ToString()]  = WarehouseCurve.TopLevel(_config);
             _manager.LoadFromDto(state);
             _ledger.AddCrystals(int.MaxValue / 2);
-            _ledger.AddTradeResource(Wood, 100);
 
             Assert.IsFalse(_manager.CanUpgradeFurther(Stone));
-            Assert.IsFalse(_manager.CanAffordCrystalUpgrade(Stone));
-            Assert.IsFalse(_manager.CanAffordPairedUpgrade(Stone));
-            Assert.IsFalse(_manager.TryUpgradeWithCrystals(Stone));
-            Assert.IsFalse(_manager.TryUpgradeWithPairedResource(Stone));
+            Assert.IsFalse(_manager.CanAffordUpgrade(Stone));
+            Assert.IsFalse(_manager.TryUpgrade(Stone));
             Assert.AreEqual(WarehouseCurve.TopLevel(_config), _manager.WarehouseLevel(Stone));
             Assert.AreEqual(_ledger.GetTradeResource(Stone).Capacity, _manager.CapacityAfterUpgrade(Stone));
+        }
+
+        /// <summary>Raise each one by a level in turn, paid with crystals.</summary>
+        private void Upgrade(params TradeResourceType[] types)
+        {
+            foreach (var type in types)
+            {
+                _ledger.SetCrystals(1_000);
+                Assert.IsTrue(_manager.TryUpgrade(type), $"The pair of {type} is too far behind.");
+            }
         }
 
         // ── Regeneration read-outs ────────────────────────────────────────────────
@@ -663,8 +642,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             _manager.InitializeNewGame();
             Assert.AreEqual(4, _manager.UnitsPerHour(Stone), "100 a day is 4.17 an hour.");
 
-            _ledger.AddCrystals(1000);
-            for (int i = 0; i < 5; i++) _manager.TryUpgradeWithCrystals(Stone);
+            for (int i = 0; i < 5; i++) Upgrade(Stone, Wood);
             Assert.AreEqual(31, _manager.UnitsPerHour(Stone), "760 a day is 31.7 an hour.");
         }
 
@@ -715,9 +693,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         public void SaveLoad_RestoresWarehouseLevelsAndDerivedCapacity()
         {
             _manager.InitializeNewGame();
-            _ledger.AddCrystals(1000);
-            _manager.TryUpgradeWithCrystals(Metal);
-            _manager.TryUpgradeWithCrystals(Metal);
+            Upgrade(Metal, TradeResourcePair.PairedWith(Metal), Metal);
 
             var restored = Reloaded();
 

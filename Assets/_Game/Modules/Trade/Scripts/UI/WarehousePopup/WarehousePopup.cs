@@ -8,14 +8,14 @@ namespace KingdomRuler.Modules.Trade.UI
 {
     /// <summary>
     /// One resource's warehouse, opened by tapping its tile: level, stock / capacity, how regeneration
-    /// is going, and the two upgrade options with their prices. Stays open across upgrades.
+    /// is going, and the upgrade with its price. Stays open across upgrades.
     /// </summary>
     /// <remarks>
-    /// The choice is the upgrade button pressed. Both are always tappable below the cap — whether the
-    /// player can afford it is shown in the confirmation. No close button: a tap outside closes it.
+    /// The button is inactive only when there is no upgrade to buy, and a line under it says why. Whether
+    /// the player can afford it is shown in the confirmation. No close button: a tap outside closes it.
     /// There is deliberately no "collect": regenerated units go straight into the warehouse (GDD §7).
     /// </remarks>
-    public sealed class WarehousePopup : Popup<WarehousePopupData, WarehousePayment>
+    public sealed class WarehousePopup : Popup<WarehousePopupData, WarehousePopupChoice>
     {
         [Header("Warehouse")]
         [SerializeField] private TextMeshProUGUI _titleLabel;
@@ -33,13 +33,11 @@ namespace KingdomRuler.Modules.Trade.UI
         [SerializeField] private TextMeshProUGUI _rateLabel;
         [SerializeField] private TextMeshProUGUI _fullLabel;
 
-        [Header("Upgrades")]
-        [SerializeField] private Button          _crystalButton;
-        [SerializeField] private TextMeshProUGUI _crystalPriceLabel;
-        [SerializeField] private Button          _pairedButton;
-        [SerializeField] private TextMeshProUGUI _pairedPriceLabel;
-        [Tooltip("\"Fully upgraded\", shown in place of the prices at the cap.")]
-        [SerializeField] private TextMeshProUGUI _maxedLabel;
+        [Header("Upgrade")]
+        [SerializeField] private Button          _upgradeButton;
+        [SerializeField] private TextMeshProUGUI _priceLabel;
+        [Tooltip("Why the button is inactive: \"Fully upgraded\", or which warehouse has to be upgraded first.")]
+        [SerializeField] private TextMeshProUGUI _blockedLabel;
 
         [Header("Animation")]
         [SerializeField] private float _fillDuration  = 0.3f;
@@ -50,11 +48,7 @@ namespace KingdomRuler.Modules.Trade.UI
         private Tween _punchTween;
         private int   _shownLevel;
 
-        private void Awake()
-        {
-            _crystalButton.onClick.AddListener(() => Choose(WarehousePayment.Crystals));
-            _pairedButton.onClick.AddListener(() => Choose(WarehousePayment.PairedResource));
-        }
+        private void Awake() => _upgradeButton.onClick.AddListener(() => Choose(WarehousePopupChoice.Upgrade));
 
         protected override void OnDestroy()
         {
@@ -76,12 +70,10 @@ namespace KingdomRuler.Modules.Trade.UI
             _rateLabel.SetText(data.RateText);
             _fullLabel.SetText(data.FullText);
 
-            _crystalButton.interactable = data.CanUpgrade;
-            _pairedButton.interactable  = data.CanUpgrade;
-            _crystalPriceLabel.SetText(data.CrystalPrice ?? string.Empty);
-            _pairedPriceLabel.SetText(data.PairedPrice ?? string.Empty);
-            _maxedLabel.gameObject.SetActive(!data.CanUpgrade);
-            if (!data.CanUpgrade) _maxedLabel.SetText(data.MaxedText);
+            _upgradeButton.interactable = data.CanUpgrade;
+            _priceLabel.SetText(data.UpgradePrice ?? string.Empty);
+            _blockedLabel.gameObject.SetActive(!data.CanUpgrade);
+            if (!data.CanUpgrade) _blockedLabel.SetText(data.BlockedText);
 
             bool firstDraw = _shownLevel == 0;
             _fillTween?.Kill();

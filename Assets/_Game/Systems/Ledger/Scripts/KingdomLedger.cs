@@ -143,6 +143,23 @@ namespace KingdomRuler.Systems.Ledger
             _crystals = amount;
         }
 
+        // --- What missing resources cost in crystals ---
+
+        // Asked here and not of CrystalPricing directly, so the same thing costs the same on every screen.
+        // These only answer; the caller spends the crystals together with whatever they pay for.
+
+        /// <summary>Crystals for <paramref name="points"/> points of any characteristic; 0 for none.</summary>
+        public int CrystalPriceOfPoints(int points) => CrystalPricing.Points(points);
+
+        /// <summary>Crystals for <paramref name="units"/> units of any one trade resource; 0 for none.</summary>
+        public int CrystalPriceOfTradeResources(int units) => CrystalPricing.TradeResources(units);
+
+        /// <summary>
+        /// Crystals for <paramref name="gold"/>, by how long the player takes to earn it at the current
+        /// <see cref="GoldPerHour"/>; 0 for none. It changes whenever the income does.
+        /// </summary>
+        public long CrystalPriceOfGold(long gold) => CrystalPricing.Gold(gold, GoldPerHour);
+
         // --- Trade Resources ---
 
         public TradeResourceState GetTradeResource(TradeResourceType type)

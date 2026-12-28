@@ -19,9 +19,10 @@ namespace KingdomRuler.Modules.Economy
     public sealed class EconomyConfig : ScriptableObject
     {
         /// <summary>
-        /// The most units of one business type a player can own — far beyond play. A safety ceiling,
-        /// not a tunable: with the authored rates and <see cref="StorageHours"/> it keeps every storage
-        /// under <c>KingdomLedger.MaxGold</c>, which <c>EconomyContentTests</c> checks for each business.
+        /// The most units of one business type a player can own. A safety ceiling for what a save may hold, not
+        /// a tunable: the growing price ends the purchases long before it. With the authored rates and
+        /// <see cref="StorageHours"/> it keeps every storage under <c>KingdomLedger.MaxGold</c>, which
+        /// <c>EconomyContentTests</c> checks for each business.
         /// </summary>
         public const int MaxUnitsPerType = 1_000_000;
 
@@ -31,10 +32,12 @@ namespace KingdomRuler.Modules.Economy
         [Min(1)]
         public int StorageHours = 24;
 
-        [Header("Crystal top-up")]
-        [Tooltip("Gold one crystal covers when the player is short. Price = ceil(missing ÷ this), at least 1 crystal (GDD §8).")]
-        [Min(1)]
-        public int GoldPerCrystal = 100;
+        [Header("Prices")]
+        [Tooltip("Each further unit of a business costs this many times the one before (GDD §8). One number for " +
+                 "every business. It slows the late game; how fast the early game goes is set by each business's " +
+                 "price and rate.")]
+        [Min(1.01f)]
+        public float UnitPriceGrowth = 1.12f;
 
         [Header("Content")]
         [Tooltip("Every business type, in display order, cheapest first. Each stays a separate asset in " +
@@ -43,8 +46,8 @@ namespace KingdomRuler.Modules.Economy
 
         private void OnValidate()
         {
-            if (StorageHours   < 1) StorageHours   = 1;
-            if (GoldPerCrystal < 1) GoldPerCrystal = 1;
+            if (StorageHours    < 1)     StorageHours    = 1;
+            if (UnitPriceGrowth < 1.01f) UnitPriceGrowth = 1.01f;
         }
     }
 }

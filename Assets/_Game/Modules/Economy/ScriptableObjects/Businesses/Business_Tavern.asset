@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: KingdomRuler.Modules.Economy::KingdomRuler.Modules.Economy.BusinessDefinition
   BusinessId: business.tavern
   Artwork: {fileID: 0}
-  GoldPerHour: 1000
+  GoldPerHour: 330
   UnitPrice: 1500

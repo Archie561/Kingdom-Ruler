@@ -29,27 +29,19 @@ namespace KingdomRuler.Modules.Economy.UI
         /// <summary>The storage holds gold: Collect is active.</summary>
         public readonly bool CanCollect;
 
-        /// <summary>False for an option past the units ceiling: that button is inactive.</summary>
-        public readonly bool CanBuyOne, CanBuyTen, CanBuyMax;
+        /// <summary>The price of the next unit; null when no more can be bought.</summary>
+        public readonly string Price;
 
-        /// <summary>The gold covers it. An option the player cannot afford stays tappable — it offers the crystal top-up — and is only drawn muted.</summary>
-        public readonly bool AffordsOne, AffordsTen, AffordsMax;
+        /// <summary>The gold covers the price. When it does not, Buy stays tappable — it offers the crystal top-up — and the price is only drawn muted.</summary>
+        public readonly bool Affords;
 
-        public readonly string OnePrice;
-        public readonly string TenPrice;
-
-        /// <summary>"Max ×7": how many Max buys, and its price.</summary>
-        public readonly string MaxText;
-        public readonly string MaxPrice;
-
-        /// <summary>"Maximum owned" at the units ceiling, shown instead of the prices; otherwise null.</summary>
+        /// <summary>"Maximum owned" when no more can be bought, shown instead of the Buy button; otherwise null.</summary>
         public readonly string MaxedText;
 
         public BusinessPopupData(
             Sprite artwork, string name, string flavor, string ownedText, string rateText,
             long stored, long capacity, string storedText, string capacityText, bool canCollect,
-            bool canBuyOne, bool canBuyTen, bool canBuyMax, bool affordsOne, bool affordsTen, bool affordsMax,
-            string onePrice, string tenPrice, string maxText, string maxPrice, string maxedText)
+            string price, bool affords, string maxedText)
         {
             Artwork      = artwork;
             Name         = name;
@@ -61,16 +53,8 @@ namespace KingdomRuler.Modules.Economy.UI
             StoredText   = storedText;
             CapacityText = capacityText;
             CanCollect   = canCollect;
-            CanBuyOne    = canBuyOne;
-            CanBuyTen    = canBuyTen;
-            CanBuyMax    = canBuyMax;
-            AffordsOne   = affordsOne;
-            AffordsTen   = affordsTen;
-            AffordsMax   = affordsMax;
-            OnePrice     = onePrice;
-            TenPrice     = tenPrice;
-            MaxText      = maxText;
-            MaxPrice     = maxPrice;
+            Price        = price;
+            Affords      = affords;
             MaxedText    = maxedText;
         }
 
@@ -83,13 +67,10 @@ namespace KingdomRuler.Modules.Economy.UI
             && Stored == other.Stored && Capacity == other.Capacity
             && StoredText == other.StoredText && CapacityText == other.CapacityText
             && CanCollect == other.CanCollect
-            && CanBuyOne == other.CanBuyOne && CanBuyTen == other.CanBuyTen && CanBuyMax == other.CanBuyMax
-            && AffordsOne == other.AffordsOne && AffordsTen == other.AffordsTen && AffordsMax == other.AffordsMax
-            && OnePrice == other.OnePrice && TenPrice == other.TenPrice
-            && MaxText == other.MaxText && MaxPrice == other.MaxPrice && MaxedText == other.MaxedText;
+            && Price == other.Price && Affords == other.Affords && MaxedText == other.MaxedText;
 
         public override bool Equals(object obj) => obj is BusinessPopupData other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(Name, Stored, Capacity, OwnedText, MaxText);
+        public override int GetHashCode() => HashCode.Combine(Name, Stored, Capacity, OwnedText, Price);
     }
 }

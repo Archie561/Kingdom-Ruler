@@ -46,10 +46,6 @@ MonoBehaviour:
     m_Localized: Level {0}
     m_Metadata:
       m_Items: []
-  - m_Id: 1303404558
-    m_Localized: '{0} crystals'
-    m_Metadata:
-      m_Items: []
   - m_Id: 1303404559
     m_Localized: '{0} {1}'
     m_Metadata:
@@ -103,9 +99,11 @@ MonoBehaviour:
     m_Localized: Upgrade the warehouse?
     m_Metadata:
       m_Items: []
-  - m_Id: 24663727566520329
-    m_Localized: Spend {0} crystals to raise the {1} warehouse to level {2}? It will
-      hold {3}.
+  - m_Id: 43503243161010176
+    m_Localized: 'The {0} warehouse is too small for this price.
+
+      Upgrade it
+      first.'
     m_Metadata:
       m_Items: []
   - m_Id: 24663727566520330
@@ -113,8 +111,11 @@ MonoBehaviour:
       {4}.
     m_Metadata:
       m_Items: []
-  - m_Id: 24663727566520331
-    m_Localized: 'Not enough {0}: you have {1}.'
+  - m_Id: 43503243064541184
+    m_Localized: 'You are {0} {1} short of raising the {2} warehouse to level {3}.
+      It will hold {4}.
+
+      Cover it with {5} crystals?'
     m_Metadata:
       m_Items: []
   - m_Id: 24663727566520332

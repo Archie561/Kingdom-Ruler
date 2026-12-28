@@ -43,7 +43,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
             _config.MaxHeldCards             = 8;
             _config.CardReplenishTimeSeconds = 120f;
             _config.CrystalCostPerRefill     = 2;
-            _config.PointsPerCrystal         = 10;
             _config.AllCards                 = new[] { Card("card") };
             _created.Add(_config);
 

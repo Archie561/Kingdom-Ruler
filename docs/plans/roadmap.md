@@ -1,7 +1,7 @@
 # Roadmap
 
-**Progress:** Laws, Trade, Economy, Navigation, Popups and the resource header (stage 1) are built.
-Next: stage 2, crystal prices.
+**Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1) and crystal
+prices (stage 2) are built. Next: the device build check, then stage 3, Cities.
 
 The order in which the rest of the game gets built, and why. It stays high-level: each stage gets
 its own plan file in `docs/plans/` when it starts, built one step per prompt. `GDD.md` says what each
@@ -11,7 +11,7 @@ progress line.
 | # | Stage | Kind | Needs |
 |---|---|---|---|
 | 1 | Resource header ✔ | new system | — |
-| 2 | Crystal prices | Ledger change | — |
+| 2 | Crystal prices ✔ | Ledger change | — |
 | 3 | Cities | new module + Ledger state | 1, 2 |
 | 4 | Region bonuses | new shared piece | 3 |
 | 5 | Random Occurrences | new module | 2, 3 |
@@ -36,16 +36,18 @@ Settings button are not here; they sit on the Kingdom screen.
 - Includes Economy reporting its gold per hour to the Ledger, which the gold item shows. Occurrences
   need the same figure later.
 
-## 2. Crystal prices
+## 2. Crystal prices ✔
+
+Done 2026-12-28: `GDD.md` §12, plan in `docs/plans/crystal-prices-plan.md`.
 
 One place in the Ledger for what crystals buy.
 
-- **Why here:** Cities sells gold and characteristic levels for crystals. Those prices sit inside
-  Economy and Laws today, where Cities cannot reach them (`ARCHITECTURE.md` §4.3).
-- Covers gold, trade resources and characteristic points.
-- **To settle, as one question for all three:** what the prices depend on. A fixed price per unit for
-  trade resources and characteristic points, with only gold adapting; all three tied to the kingdom
-  level, which would mean removing endless XP from rebuilding; or a third way (`GDD.md` §16).
+- **Why here:** Cities sells gold and characteristic levels for crystals. Modules cannot call
+  each other, so those prices sit in the Ledger, where Cities can reach them (`ARCHITECTURE.md` §4.3).
+- Covers gold, trade resources and characteristic points (`GDD.md` §12). The warehouse upgrade becomes one
+  button, where crystals cover only what is missing.
+- Also makes each further unit of a business cost more, so that Laws, Trade and Economy grow at about the
+  same pace.
 
 ## 3. Cities
 
@@ -93,7 +95,10 @@ Real sound, music and vibration behind the existing stubs, and the settings pane
 Crystal packs through the existing mock, rewarded ads, bundles and boosters.
 
 - Touches `IPurchasingService`, so every step needs explicit approval (`CLAUDE.md` §2).
-- **To settle:** what is sold, and which timers an ad can finish.
+- **To settle:**
+  - what is sold, and which timers an ad can finish;
+  - the price of gold in crystals. Crystals go about 8 times further in Economy than in Laws, and further still
+    than in Trade (`docs/plans/crystal-prices-plan.md` §6).
 
 ## 8. Content, balance and release
 

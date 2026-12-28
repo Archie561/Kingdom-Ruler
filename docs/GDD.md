@@ -72,7 +72,7 @@ also earns kingdom XP toward a level with no cap.
 
 | Resource | Type | Source | Sink |
 |---|---|---|---|
-| **Crystals** | Premium (real-money eventually, see §12) | Shop (mock IAP for now), ads. **Never** from occurrences (§10). | Law refill, characteristic level buy-up (§6), instant trade refresh, warehouse capacity upgrade (alt path), covering a gold shortfall when buying a business (§8), covering whatever is missing when building a city: gold, trade resources or characteristic levels (§9) |
+| **Crystals** | Premium (real-money eventually, see §12) | Shop (mock IAP for now), ads. **Never** from occurrences (§10). | Law refill, characteristic level buy-up (§6), instant trade refresh, covering a shortage in a warehouse upgrade (§7), covering a gold shortfall when buying a business (§8), covering whatever is missing when building a city: gold, trade resources or characteristic levels (§9) |
 | **Gold** | Soft | Businesses (Economy screen), collected by hand; a new game starts with the cheapest business's price; crystals covering a shortfall (§8, §9); positive occurrences (§10) | Business purchases, city building, negative occurrences and decision options (§10) |
 | **Characteristics (×6):** Medicine, Education, Army, Science, Infrastructure, Welfare | Soft, leveled stat | Law decisions, occurrences | City building requirements (never spent down, only gate checks); occurrences can reduce progress within a level |
 | **Trade resources (×6):** Stone, Wood, Metal, Minerals, Leather, Clay | Soft, stored in whole units up to a warehouse capacity | Passive regen, trade offers, positive occurrences | Trade offers, warehouse upgrades (cross-resource cost), city building, negative occurrences and decision options |
@@ -102,11 +102,27 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   every card has appeared once (a "shuffle bag") — then the pool reshuffles and the cycle
   continues. Plain sequential or fixed-order cycling is explicitly not the intended feel.
 - Accepting or rejecting a law both apply *some* effect (this is the point — every law
-  matters, there's no "safe" choice) to 1–3 of the 6 characteristics.
+  matters, there's no "safe" choice) to 1–3 of the 6 characteristics. One decision can raise some and
+  lower others.
+- **Every decision is worth the same in total: 25 points**, losses included **[ASSUMED — CONFIRM]**. So
+  neither side of a card is simply better; they differ in *which* characteristics move. A player who
+  reads well can steer toward the characteristic the next city needs.
+
+  | Characteristics | Points, for example |
+  |---|---|
+  | 1 | +25 |
+  | 2 | +15 +10, or +35 −10 |
+  | 3 | +15 +5 +5, or +30 +10 −15 |
+
+  About half of the decisions include a loss. The total is chosen so that Laws grows at the pace of Trade
+  and Economy (`docs/plans/crystal-prices-plan.md` §3).
+- **Rare strong laws test whether the player is reading.** One decision clearly helps, about +100, and the
+  other clearly hurts, about −75 **[ASSUMED — CONFIRM]**. About one card in twenty is like this. Nothing on
+  the card says so except its text, which has to make the right answer clear to a player who reads it.
 - Characteristics level up via an accumulating point total. **Points are always whole numbers** —
   card effects, the total and each level's requirement. **Level floor is permanent** —
   once a characteristic reaches level *N*, no card can ever push it back below *N*'s
-  threshold, only slow further gain or (rarely) reduce progress *within* the current level.
+  threshold, only slow further gain or reduce progress *within* the current level.
 - **Points required to reach level *N* is a formula, not a lookup table:**
   `required(N) = round(base × growth^(N-1) / roundTo) × roundTo`, with
   **[ASSUMED — CONFIRM]** `base = 100`, `growth = 1.35`, `roundTo = 10`. The three coefficients are
@@ -119,9 +135,8 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   points (Laws today, Random Occurrences per §10) must level a given characteristic at the same
   rate — see `ARCHITECTURE.md` §4.3.
 - **Crystal buy-up:** player may spend crystals to instantly fill the remaining points needed
-  for the next level. Points are priced in batches: **[ASSUMED — CONFIRM]** 10 points per crystal,
-  so cost = `round(points_remaining / 10)` crystals with halves rounding up, **minimum 1** — 28
-  points cost 3, 22 cost 2, 25 cost 3, 3 cost 1.
+  for the next level. The price follows the rules in §12: a whole level 1 costs 10 crystals, a whole
+  level 10 costs 67.
   - Every buy-up is confirmed first. The confirmation shows the price; if the player cannot
     afford it, it says so and the confirm button stays inactive. Confirming closes only the
     confirmation — the characteristics popup stays open at the new level.
@@ -144,7 +159,7 @@ level, its points as *current / needed for the next level*, and a buy-up button 
   Clay), so the paired upgrade below reads at a glance.
 - **The warehouse popup.** Tapping anywhere on a tile opens that resource's own popup: its level,
   stock / capacity, how regeneration is going (progress toward the next unit, the rate per hour,
-  and how long until the warehouse is full), and both upgrade options with their prices. It
+  and how long until the warehouse is full), and the upgrade with its price. It
   stays open after an upgrade and redraws at the new level.
 - **The offer list's header** holds the countdown to the next refresh and the instant-refresh
   button.
@@ -158,20 +173,22 @@ The rules:
   fill *time*). Regenerated units go straight into the warehouse — there is nothing to collect,
   which keeps Trade distinct from Economy's manual collection (§8). A full warehouse stops
   regenerating until something is spent.
-- **Warehouse upgrade**, two payment paths:
-  1. Crystals (flat premium option, cost scales with upgrade tier).
-  2. Spend the *paired* resource: **80% of the current capacity of the warehouse being
-     upgraded**, rounded up to a whole unit, paid from the paired resource's **stored amount**.
-     **[ASSUMED — CONFIRM pairing]:** Stone↔Wood, Metal↔Minerals, Leather↔Clay.
-     Upgrading a 2,000-unit Wood warehouse therefore costs 1,600 Stone. The price rises with the
-     warehouse it buys, and it keeps a pair in step: the Stone stock can never exceed the Stone
-     warehouse, so Stone must be at least 80% of Wood's size. With capacity growing ×1.5 a level,
-     a warehouse can be at most **one level ahead of its pair** on this path; crystals are the way
-     past that. (Pricing it off a stored amount instead would make it cheapest exactly when the
-     player has least.)
-  - Each subsequent upgrade costs more than the last, as a **formula**, not a per-level table:
-    `capacity(L) = round(base × growth^L / roundTo) × roundTo` and
-    `crystalCost(L) = max(1, round(base × growth^L))`, coefficients on `TradeConfig`.
+- **Warehouse upgrade.** One button. It costs the *paired* resource: **80% of the current capacity of
+  the warehouse being upgraded**, rounded up to a whole unit, paid from the paired resource's
+  **stored amount**. **[ASSUMED — CONFIRM pairing]:** Stone↔Wood, Metal↔Minerals, Leather↔Clay.
+  - Upgrading a 2,000-unit Wood warehouse therefore costs 1,600 Stone. (Pricing it off a stored amount
+    instead would make it cheapest exactly when the player has least.)
+  - **Not enough of the paired resource → cover it with crystals**, as with gold in Economy (§8): the
+    confirmation offers to cover exactly the missing units (§12). It spends the crystals and the stock
+    the player has, in one step.
+  - **A pair grows in step, and crystals cannot change that.** The whole price must fit into the paired
+    warehouse: Stone's capacity must be at least 80% of Wood's. With capacity growing ×1.5 a level, a
+    warehouse can be at most **one level ahead of its pair**. If the paired warehouse is too small, the
+    popup says that it has to be upgraded first, and offers nothing for crystals. This stops the player
+    from growing a single resource, and keeps the amounts in trade offers easy to balance.
+  - Each subsequent upgrade costs more than the last. Capacity is a **formula**, not a per-level table:
+    `capacity(L) = round(base × growth^L / roundTo) × roundTo`, coefficients on `TradeConfig`, and
+    the price follows from it.
     Same style as §6 and for the same reason §6 gives — a formula keeps every level defined,
     including ones no designer has reached. Per-resource coefficient overrides can be layered on
     later if a resource needs to differ.
@@ -180,7 +197,7 @@ The rules:
   - Upgrade levels are capped at **20**, as the player sees them — 19 upgrades
     (`TradeConfig.MaxWarehouseLevel`, which may be raised later). A warehouse at the cap shows
     *Fully upgraded*. A saved level above the cap is clamped to it on load.
-- **Every purchase is confirmed** — accepting an offer, the instant refresh and both upgrades.
+- **Every purchase is confirmed** — accepting an offer, the instant refresh and the upgrade.
   The confirmation shows the price; if the player cannot pay, it says so and its confirm button
   stays inactive. Confirming closes only the confirmation; a popup underneath (the warehouse
   popup) stays open and redraws.
@@ -236,11 +253,12 @@ The rules:
 - **Whole gold throughout.** Production, storage, prices and the balance are whole coins.
 - **Every business type is available from the start.** Nothing is locked; the expensive ones
   are simply out of reach early on.
-- **Each type has a base rate and a fixed price per unit**, authored on the business. Every unit
-  of a type produces the same base rate, so *n* units produce *n* × the rate. **The price does
-  not grow with the number owned** — the 20th tavern costs what the first did. **[ASSUMED —
-  CONFIRM numbers]** for the rates and prices — the six placeholders and their arithmetic are in
-  `docs/modules/Economy.md` §4.
+- **Each type has a base rate and a price for its first unit**, authored on the business. Every unit
+  of a type produces the same base rate, so *n* units produce *n* × the rate. **Each further unit of
+  the same type costs more than the last:** `price × 1.12^owned` **[ASSUMED — CONFIRM]**, one
+  coefficient for all types. Dearer types take longer to pay back, from about 3 hours for the first
+  bakery to about a day for the first bank, so that Economy grows at the pace of Trade and Laws
+  (`docs/plans/crystal-prices-plan.md` §3).
 - **One storage per business type.** Gold accumulates in the type's own storage, not in the
   balance. Its capacity is **24 hours of that type's total production**, so 10 taverns earn ten
   times as much per hour and store ten times as much as one. A full storage stops filling until
@@ -256,25 +274,23 @@ The rules:
   are later still.)
 - **The business panel.** Tapping a business opens its panel: artwork, flavor text, the number
   owned, the production per hour, the storage fill with **Collect** (active when it holds gold), and
-  **Buy ×1 / ×10 / Max**. Max buys as many as the player can afford. It stays open across
-  purchases and collections and redraws.
+  **Buy** with the price of the next unit. It stays open across purchases and collections and redraws.
+- **One unit at a time.** There is no ×10 and no Max. Every unit raises the income that sets the crystal
+  price (§12), so a bundle would cost a different number of crystals than the same units one by one. The
+  growing price keeps the taps few: fewer than ten purchases in a visit.
 - **Gold purchases are not confirmed.** Buying units is the core loop and frequent, so it
   happens on the tap, with sound, animation and a haptic. Crystal purchases are always confirmed.
-- **Not enough gold → cover it with crystals.** If the player cannot afford the amount chosen
-  (with Max, a single unit), a popup offers to cover exactly the missing gold with crystals:
-  `ceil(missing ÷ gold per crystal)`, at least 1 crystal. **The rate has to
-  adapt to the player's progress**: 1,000 gold is a lot early on and pocket change later, so a fixed
-  rate is wrong at one end or the other. City building (§9) uses the same rate. *Not designed yet:* the
-  rate is currently a flat number on `EconomyConfig`; what it adapts to is an open question (§16). Confirming spends the crystals, adds exactly the missing gold and
-  completes the purchase in one step. With too few crystals it says so and Confirm stays inactive,
+- **Not enough gold → cover it with crystals.** If the player cannot afford the next unit, a popup
+  offers to cover exactly the missing gold with crystals. The price is in **hours of the player's own
+  income** (§12): 1,000 gold is a lot early on and pocket change later. City building (§9) uses the same price. Confirming spends the crystals, adds exactly the
+  missing gold and completes the purchase in one step. With too few crystals it says so and Confirm stays inactive,
   like every crystal confirmation.
 - **Big numbers are abbreviated** for display (1.2K, 3.4M, …, localized), and every amount has a
   hard ceiling far beyond play — the gold balance, units owned per type — so nothing can overflow.
 - **A storage filling up** plays the "business full" sound (§3) when the Economy screen is open.
 
 **Ideas kept for later, not v1:**
-- A price that grows with the number owned (e.g. ×1.15 per unit), and bonuses at ownership
-  milestones (e.g. ×2 output at 10, 25, 50).
+- Bonuses at ownership milestones (e.g. ×2 output at 10, 25, 50).
 - "Collect all".
 - Unlocking businesses through progression (kingdom level, cities bought).
 - Random Occurrences that act on one business or its storage ("a fire empties the tavern"). In v1
@@ -335,13 +351,16 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   1. a minimum **level** in one or more characteristics: a gate check, never spent;
   2. an amount of one or more **trade resources**: spent;
   3. an amount of **gold**: spent.
+- **Dearer cities ask for more in total**: more trade resources, higher characteristic levels and more
+  gold. All six trade resources are worth the same, and so are all six characteristics, so a city is
+  balanced by these totals. How many *kinds* it asks for is a separate choice, made later: the first
+  cities ask for one of each, dearer ones may ask for several.
 - **Every build is confirmed.** It is rare, large and lasting. The confirmation shows the full
   cost.
 - **Anything missing can be bought with crystals**: gold, trade resources and characteristic
   levels.
   - **The same thing costs the same everywhere.** Gold costs what it costs in Economy (§8), and a
-    characteristic level what the Laws buy-up charges (§6). The trade-resource price is new. How
-    all three prices are set is an open question (§16).
+    characteristic level what the Laws buy-up charges (§6). All three prices follow the rules in §12.
   - **One kind at a time** (preferred; settled when the mechanic is planned): the player tops up
     gold, then trade resources, then the level, each with its own price, so it is always clear
     what the crystals pay for. Stopping halfway loses nothing: whatever was bought stays the
@@ -536,12 +555,31 @@ finish this timer"), and boosters (content TBD, e.g. temporary production multip
   no anti-cheat validation of currency yet. Acceptable while there's no real money in the
   loop. **Revisit this before real IAP ships** — a local save that can be edited to spawn
   crystals is a non-issue today and a real problem the day crystals cost money.
-- Crystal *sinks* already defined by the brief: law refill, instant trade refresh, warehouse
-  upgrade (alt path), level buy-up, covering a gold shortfall when buying a business, covering
+- Crystal *sinks* already defined by the brief: law refill, instant trade refresh, covering a
+  shortage in a warehouse upgrade, level buy-up, covering a gold shortfall when buying a business, covering
   missing gold, trade resources or characteristic levels when building a city. Crystal *sources* today: Shop (mock)
   and rewarded ads. Occurrences never grant crystals (§10). Keep sinks and sources
   roughly matched as content grows — this is a balance concern for playtesting, not
   something to solve up front.
+
+### What crystals cost
+
+One set of rules for every screen, owned by the Ledger. Every price is rounded up and is at least 1
+crystal. **[ASSUMED — CONFIRM numbers]**
+
+| What | Price in crystals |
+|---|---|
+| Characteristic points | `10 × (points ÷ 100)^0.7` |
+| Trade resources | `5 × (units ÷ 100)^0.4` |
+| Gold | `2 × hours^0.7`, where `hours = missing gold ÷ the player's gold per hour` |
+
+- **Bigger amounts cost more, but slower than the amount grows**, so prices rise over the game without
+  becoming steep.
+- **Gold is priced by time**, because amounts of gold grow far more than anything else. A player with
+  almost no income is counted as owning one bakery.
+- **Prices never depend on the kingdom level**: it does not say how much the player has.
+- **Laws, Trade and Economy are meant to grow at about the same pace**, and the three prices to stay close
+  for what one city needs. The reasoning and the numbers are in `docs/plans/crystal-prices-plan.md`.
 
 ## 13. Screens & navigation
 
@@ -632,10 +670,6 @@ never touches the save.
 - Final list and count of businesses, cities, and regions (content, not architecture — can grow
   after the code framework exists).
 - The bonus type of each region (§9).
-- **What crystal prices depend on**, for gold, trade resources and characteristic points alike (§6,
-  §8, §9). Options so far: a fixed price per unit for the last two and an adaptive one for gold; all
-  three tied to the kingdom level, which would mean XP can no longer be farmed by rebuilding (§9); or
-  a third way. Decided when that stage is planned (`docs/plans/roadmap.md`).
 - Whether "watch an ad" actions exist at launch or are a fast-follow, and which timers an ad
   can finish (decided with the Shop, §11).
 - Whether random occurrences need the DDA layer (§10) or ship as pure RNG indefinitely.

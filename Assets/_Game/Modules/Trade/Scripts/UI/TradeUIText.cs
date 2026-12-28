@@ -41,25 +41,25 @@ namespace KingdomRuler.Modules.Trade.UI
 
         public const string WarehouseFull = "ui.warehouse.full";
 
-        /// <summary>{0} = crystals.</summary>
-        public const string UpgradeCostCrystals = "ui.upgrade_cost_crystals";
-
         /// <summary>{0} = units, {1} = the paired resource.</summary>
         public const string UpgradeCostPaired = "ui.upgrade_cost_paired";
 
-        /// <summary>Shown instead of the prices at the level cap.</summary>
+        /// <summary>Shown instead of the price at the level cap.</summary>
         public const string UpgradeMaxed = "ui.upgrade_maxed";
 
-        public const string UpgradeTitle = "ui.upgrade.title";
+        /// <summary>{0} = the paired resource. Its warehouse cannot hold the price, so it has to be upgraded first.</summary>
+        public const string UpgradePairTooSmall = "ui.upgrade.pair_too_small";
 
-        /// <summary>{0} = crystals, {1} = resource, {2} = the level reached, {3} = the capacity then.</summary>
-        public const string UpgradeBodyCrystals = "ui.upgrade.body_crystals";
+        public const string UpgradeTitle = "ui.upgrade.title";
 
         /// <summary>{0} = units, {1} = the paired resource, {2} = resource, {3} = the level reached, {4} = the capacity then.</summary>
         public const string UpgradeBodyPaired = "ui.upgrade.body_paired";
 
-        /// <summary>{0} = the paired resource, {1} = how much the player holds.</summary>
-        public const string NotEnoughPaired = "ui.upgrade.not_enough_paired";
+        /// <summary>
+        /// The same upgrade when the stock is short. {0} = units missing, {1} = the paired resource,
+        /// {2} = resource, {3} = the level reached, {4} = the capacity then, {5} = crystals.
+        /// </summary>
+        public const string UpgradeBodyTopUp = "ui.upgrade.body_top_up";
 
         // ── Refresh ───────────────────────────────────────────────────────────────
 
@@ -79,8 +79,8 @@ namespace KingdomRuler.Modules.Trade.UI
         {
             BlockerInsufficient, OfferOverflow, ReceiptReceived, ReceiptForfeited,
             WarehouseLevel, WarehouseTitle, WarehouseRate, WarehouseFullIn, WarehouseFull,
-            UpgradeCostCrystals, UpgradeCostPaired, UpgradeMaxed,
-            UpgradeTitle, UpgradeBodyCrystals, UpgradeBodyPaired, NotEnoughPaired,
+            UpgradeCostPaired, UpgradeMaxed, UpgradePairTooSmall,
+            UpgradeTitle, UpgradeBodyPaired, UpgradeBodyTopUp,
             RefreshIn, RefreshTitle, RefreshBody, NotEnoughCrystals
         };
     }

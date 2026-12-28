@@ -18,7 +18,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         public void TearDown() => Object.DestroyImmediate(_config);
 
         private int Capacity(int level)    => WarehouseCurve.Capacity(_config, level);
-        private int CrystalCost(int level) => WarehouseCurve.CrystalCost(_config, level);
 
         // ── The cap ───────────────────────────────────────────────────────────────
 
@@ -100,47 +99,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             _config.MaxWarehouseLevel = 50;
 
             Assert.AreEqual(KingdomLedger.MaxWarehouseCapacity, Capacity(49));
-        }
-
-        // ── Crystal price ─────────────────────────────────────────────────────────
-
-        [Test]
-        public void CrystalCost_FirstLevelsAre_5_8_11_17_25()
-        {
-            Assert.AreEqual(5,  CrystalCost(0));
-            Assert.AreEqual(8,  CrystalCost(1));   // 7.5 → 8 (to even)
-            Assert.AreEqual(11, CrystalCost(2));   // 11.25
-            Assert.AreEqual(17, CrystalCost(3));   // 16.875
-            Assert.AreEqual(25, CrystalCost(4));   // 25.3
-        }
-
-        [Test]
-        public void CrystalCost_IsStrictlyIncreasing_UpToTheCap()
-        {
-            for (int level = 1; level < WarehouseCurve.TopLevel(_config); level++)
-                Assert.Greater(CrystalCost(level), CrystalCost(level - 1), $"Cost did not rise at level {level}.");
-        }
-
-        [Test]
-        public void CrystalCost_IsAlwaysAtLeastOne()
-        {
-            // A free upgrade would be an infinite capacity loop.
-            _config.CrystalCostBase   = 0.001f;
-            _config.CrystalCostGrowth = 1.01f;
-
-            for (int level = 0; level <= WarehouseCurve.TopLevel(_config); level++)
-                Assert.GreaterOrEqual(CrystalCost(level), 1);
-        }
-
-        [Test]
-        public void CrystalCost_StaysPositiveAtAnAbsurdTuning()
-        {
-            // 1000 × 10^50 is far past int.MaxValue; wrapping negative would make the upgrade pay the player.
-            _config.CrystalCostBase   = 1000f;
-            _config.CrystalCostGrowth = 10f;
-            _config.MaxWarehouseLevel = 50;
-
-            Assert.AreEqual(int.MaxValue, CrystalCost(49));
         }
     }
 }

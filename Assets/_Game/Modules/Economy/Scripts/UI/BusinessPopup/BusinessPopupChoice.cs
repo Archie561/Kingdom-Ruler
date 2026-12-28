@@ -4,8 +4,6 @@ namespace KingdomRuler.Modules.Economy.UI
     public enum BusinessPopupChoice
     {
         Collect,
-        BuyOne,
-        BuyTen,
-        BuyMax
+        Buy
     }
 }

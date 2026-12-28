@@ -15,9 +15,9 @@ MonoBehaviour:
   CardId: 1
   AcceptEffects:
   - Characteristic: 0
-    Points: 10
-  - Characteristic: 2
-    Points: 5
+    Points: 25
   RejectEffects:
-  - Characteristic: 0
-    Points: -10
+  - Characteristic: 2
+    Points: 15
+  - Characteristic: 5
+    Points: 10

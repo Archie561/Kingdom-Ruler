@@ -14,7 +14,7 @@ using KingdomRuler.Tests.EditMode.Systems;
 namespace KingdomRuler.Tests.EditMode.Modules.Economy
 {
     /// <summary>
-    /// The mechanic: the starting gold, buying (quoted == charged), "Max", the crystal top-up as one
+    /// The mechanic: the starting gold, buying (quoted == charged), the crystal top-up as one
     /// transaction, storages filling and collecting, the clock, and a defensive save.
     /// </summary>
     /// <remarks>
@@ -110,33 +110,64 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
                 Config(Business(Bakery, 100, 60), null, Business(Bakery, 5, 5), Business(Tavern, 1_500, 1_000)));
 
             CollectionAssert.AreEqual(new[] { Bakery, Tavern }, IdsOf(manager.Businesses));
-            Assert.AreEqual(100, manager.PriceOf(Bakery, 1), "The first of a repeated id is kept.");
+            Assert.AreEqual(100, manager.PriceOf(Bakery), "The first of a repeated id is kept.");
         }
 
         // ── Buying for gold ───────────────────────────────────────────────────────
 
-        [TestCase(1)]
-        [TestCase(10)]
-        public void TryBuy_ChargesExactlyThePriceQuoted(int count)
+        [Test]
+        public void TryBuy_ChargesExactlyThePriceQuoted()
         {
             _ledger.AddGold(5_000);
-            long quoted = _manager.PriceOf(Bakery, count);
+            long quoted = _manager.PriceOf(Bakery);
 
-            Assert.IsTrue(_manager.CanAfford(Bakery, count));
-            Assert.IsTrue(_manager.TryBuy(Bakery, count));
+            Assert.IsTrue(_manager.CanAfford(Bakery));
+            Assert.IsTrue(_manager.TryBuy(Bakery));
 
-            Assert.AreEqual(100L * count, quoted, "Flat: every unit costs the same.");
             Assert.AreEqual(5_000 - quoted, _ledger.Gold);
-            Assert.AreEqual(count, _manager.UnitsOwned(Bakery));
+            Assert.AreEqual(1, _manager.UnitsOwned(Bakery));
         }
 
         [Test]
-        public void TryBuy_ThePriceNeverGrowsWithUnitsOwned()
+        public void EachFurtherUnit_CostsMore_AndIsChargedAsQuoted()
         {
-            _ledger.AddGold(100_000);
-            _manager.TryBuy(Bakery, 50);
+            _config.UnitPriceGrowth = 1.12f;
+            _ledger.AddGold(1_000);
 
-            Assert.AreEqual(100, _manager.PriceOf(Bakery, 1), "The 51st bakery costs what the first did.");
+            foreach (long expected in new[] { 100L, 112L, 125L, 140L })
+            {
+                long before = _ledger.Gold;
+                Assert.AreEqual(expected, _manager.PriceOf(Bakery));
+                Assert.IsTrue(_manager.TryBuy(Bakery));
+                Assert.AreEqual(expected, before - _ledger.Gold);
+            }
+
+            Assert.AreEqual(1_500, _manager.PriceOf(Tavern), "Each type grows on its own.");
+        }
+
+        /// <summary>A save from when units were cheaper can hold more than can be bought now. It keeps them.</summary>
+        [Test]
+        public void ASaveWithMoreUnitsThanCanBeBought_KeepsThem_AndBuysNoMore()
+        {
+            _config.UnitPriceGrowth = 1.12f;
+            _manager.LoadFromDto(new EconomyStateDto
+            {
+                Businesses = new Dictionary<string, BusinessStateDto>
+                {
+                    [Bakery] = new BusinessStateDto { UnitsOwned = 581, LastUpdatedUtc = _clock.UtcNow.ToString("O") }
+                }
+            });
+            _ledger.SetGold(KingdomLedger.MaxGold);
+            _ledger.AddCrystals(int.MaxValue);
+
+            Assert.AreEqual(581, _manager.UnitsOwned(Bakery));
+            Assert.AreEqual(581 * 60, _manager.GoldPerHour(Bakery));
+            Assert.IsFalse(_manager.CanBuyMore(Bakery));
+            Assert.IsFalse(_manager.CanAfford(Bakery));
+            Assert.IsFalse(_manager.TryBuy(Bakery));
+            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery));
+            Assert.AreEqual(KingdomLedger.MaxGold, _ledger.Gold);
+            Assert.AreEqual(int.MaxValue, _ledger.Crystals);
         }
 
         [Test]
@@ -144,21 +175,20 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             _ledger.AddGold(99);
 
-            Assert.IsFalse(_manager.CanAfford(Bakery, 1));
-            Assert.IsFalse(_manager.TryBuy(Bakery, 1));
+            Assert.IsFalse(_manager.CanAfford(Bakery));
+            Assert.IsFalse(_manager.TryBuy(Bakery));
             Assert.AreEqual(99, _ledger.Gold);
             Assert.AreEqual(0, _manager.UnitsOwned(Bakery));
         }
 
         [Test]
-        public void TryBuy_ANonPositiveCountOrAnUnknownId_IsRefused()
+        public void TryBuy_AnUnknownId_IsRefused()
         {
             _ledger.AddGold(5_000);
 
-            Assert.IsFalse(_manager.TryBuy(Bakery, 0));
-            Assert.IsFalse(_manager.TryBuy(Bakery, -1));
-            Assert.IsFalse(_manager.TryBuy("business.unknown", 1));
-            Assert.IsFalse(_manager.TryBuy(null, 1));
+            Assert.IsFalse(_manager.CanBuyMore("business.unknown"));
+            Assert.IsFalse(_manager.TryBuy("business.unknown"));
+            Assert.IsFalse(_manager.TryBuy(null));
             Assert.AreEqual(5_000, _ledger.Gold);
         }
 
@@ -166,46 +196,20 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuy_RaisesTheRateAndTheCapacityTogether()
         {
             _ledger.AddGold(300);
-            _manager.TryBuy(Bakery, 3);
+            BuyUnits(Bakery, 3);
 
             Assert.AreEqual(180, _manager.GoldPerHour(Bakery));
             Assert.AreEqual(4_320, _manager.StorageCapacity(Bakery), "24 hours of the type's total production.");
         }
 
         [Test]
-        public void MaxAffordable_IsWhatTheGoldPaysFor_AndZeroWhenNotOneIs()
-        {
-            _ledger.AddGold(1_050);
-            Assert.AreEqual(10, _manager.MaxAffordable(Bakery));
-
-            _manager.TryBuy(Bakery, _manager.MaxAffordable(Bakery));
-            Assert.AreEqual(50, _ledger.Gold);
-            Assert.AreEqual(0, _manager.MaxAffordable(Bakery), "Nothing affordable: the crystal offer is for one unit (GDD §8).");
-        }
-
-        [Test]
-        public void TheUnitsCeiling_ClampsMax_AndRefusesAnyMore()
-        {
-            _ledger.SetGold(KingdomLedger.MaxGold);
-
-            Assert.AreEqual(EconomyConfig.MaxUnitsPerType, _manager.MaxAffordable(Bakery));
-            Assert.IsTrue(_manager.TryBuy(Bakery, _manager.MaxAffordable(Bakery)));
-            Assert.AreEqual(0, _manager.RoomFor(Bakery));
-
-            long goldBefore = _ledger.Gold;
-            Assert.IsFalse(_manager.CanAfford(Bakery, 1));
-            Assert.IsFalse(_manager.TryBuy(Bakery, 1));
-            Assert.AreEqual(goldBefore, _ledger.Gold);
-        }
-
-        [Test]
         public void TryBuy_SettlesFirst_SoTimeAlreadyPassedCountsAtTheOldRate()
         {
             _ledger.AddGold(200);
-            _manager.TryBuy(Bakery, 1);
+            _manager.TryBuy(Bakery);
 
             _clock.Advance(TimeSpan.FromMinutes(30));   // no tick: only the purchase settles
-            _manager.TryBuy(Bakery, 1);
+            _manager.TryBuy(Bakery);
             Assert.AreEqual(30, _manager.Stored(Bakery), "Half an hour at 60 an hour, before the second unit.");
 
             Elapse(TimeSpan.FromMinutes(30));
@@ -218,10 +222,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             // Half a coin at one unit (30 s of 60), then a second unit: coins now take 30 s, so the
             // time already spent completes one. Restarting the coin would give none.
             _ledger.AddGold(200);
-            _manager.TryBuy(Bakery, 1);
+            _manager.TryBuy(Bakery);
 
             _clock.Advance(TimeSpan.FromSeconds(30));
-            _manager.TryBuy(Bakery, 1);
+            _manager.TryBuy(Bakery);
             _clock.Tick();
 
             Assert.AreEqual(1, _manager.Stored(Bakery));
@@ -293,8 +297,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void StoragesFilled_IsRaisedOncePerTick_HoweverManyFillTogether()
         {
             _ledger.AddGold(1_600);
-            _manager.TryBuy(Bakery, 1);
-            _manager.TryBuy(Tavern, 1);
+            _manager.TryBuy(Bakery);
+            _manager.TryBuy(Tavern);
             int filled = 0;
             _manager.StoragesFilled += () => filled++;
 
@@ -391,16 +395,51 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
         // ── The crystal top-up ────────────────────────────────────────────────────
 
-        [TestCase(640L, 10, 360L, 4L)]   // plan §5: ×10 bakeries holding 640
-        [TestCase(40L,  1,  60L,  1L)]   // Max with nothing affordable: one unit
-        [TestCase(0L,   1,  100L, 1L)]
-        [TestCase(800L, 10, 200L, 2L)]   // an exact multiple
-        public void CrystalTopUpCost_CoversExactlyTheShortfall(long gold, int count, long shortfall, long crystals)
+        // A player with no income: priced by CrystalPricing.MinGoldPerHour, 35 gold an hour.
+        [TestCase(Bakery, 40L,  60L,  3L)]
+        [TestCase(Bakery, 0L,   100L, 5L)]
+        [TestCase(Bakery, 99L,  1L,   1L)]   // at least one crystal
+        [TestCase(Tavern, 640L, 860L, 19L)]
+        public void CrystalTopUpCost_CoversExactlyTheShortfall(string id, long gold, long shortfall, long crystals)
         {
             _ledger.AddGold(gold);
 
-            Assert.AreEqual(shortfall, _manager.GoldShortfall(Bakery, count));
-            Assert.AreEqual(crystals, _manager.CrystalTopUpCost(Bakery, count));
+            Assert.AreEqual(shortfall, _manager.GoldShortfall(id));
+            Assert.AreEqual(crystals, _manager.CrystalTopUpCost(id));
+        }
+
+        /// <summary>The examples of <c>docs/plans/crystal-prices-plan.md</c> §2: the first unit of the next business, with no gold.</summary>
+        [TestCase(100L,       35L,      1,  1_500L,      28L)]   // a tavern, owning a bakery
+        [TestCase(20_000L,    3_000L,   10, 250_000L,    9L)]    // a market, owning ten tailors
+        [TestCase(3_000_000L, 200_000L, 10, 40_000_000L, 17L)]   // a bank, owning ten jewellers
+        public void CrystalTopUpCost_IsPricedByTheIncomeOfTheUnitsOwned(long ownedPrice, long perHour, int owned, long price, long crystals)
+        {
+            var manager = new EconomyManager(_ledger, _clock,
+                Config(Business("business.owned", ownedPrice, perHour), Business("business.next", price, 1)));
+            var dto = new EconomyStateDto();
+            dto.Businesses["business.owned"] = new BusinessStateDto { UnitsOwned = owned };
+            manager.LoadFromDto(dto);
+            _ledger.AddCrystals(100);
+
+            Assert.AreEqual(crystals, manager.CrystalTopUpCost("business.next"));
+            Assert.IsTrue(manager.TryBuyWithCrystalTopUp("business.next"));
+            Assert.AreEqual(100 - crystals, _ledger.Crystals);
+        }
+
+        [Test]
+        public void CrystalTopUpCost_FallsWhenAPurchaseRaisesTheIncome_AndTheNewPriceIsCharged()
+        {
+            _ledger.AddCrystals(100);
+            long before = _manager.CrystalTopUpCost(Tavern);
+
+            _ledger.AddGold(1_000);
+            BuyUnits(Bakery, 10);   // 600 gold an hour from now on, and no gold left
+            long after = _manager.CrystalTopUpCost(Tavern);
+
+            Assert.AreEqual(28, before);
+            Assert.AreEqual(4, after);
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Tavern));
+            Assert.AreEqual(100 - after, _ledger.Crystals);
         }
 
         [Test]
@@ -408,10 +447,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             _ledger.AddGold(1_000);
 
-            Assert.AreEqual(0, _manager.GoldShortfall(Bakery, 10));
-            Assert.AreEqual(0, _manager.CrystalTopUpCost(Bakery, 10));
-            Assert.IsFalse(_manager.CanAffordCrystalTopUp(Bakery, 10), "Nothing to cover: the plain purchase applies.");
-            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
+            Assert.AreEqual(0, _manager.GoldShortfall(Bakery));
+            Assert.AreEqual(0, _manager.CrystalTopUpCost(Bakery));
+            Assert.IsFalse(_manager.CanAffordCrystalTopUp(Bakery), "Nothing to cover: the plain purchase applies.");
+            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery));
             Assert.AreEqual(1_000, _ledger.Gold);
         }
 
@@ -419,45 +458,45 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_ChargesExactlyTheQuotedCrystals_AndAllTheGold()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(10);
-            long quoted = _manager.CrystalTopUpCost(Bakery, 10);
+            _ledger.AddCrystals(20);
+            long quoted = _manager.CrystalTopUpCost(Tavern);
 
-            Assert.IsTrue(_manager.CanAffordCrystalTopUp(Bakery, 10));
-            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
+            Assert.IsTrue(_manager.CanAffordCrystalTopUp(Tavern));
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Tavern));
 
-            Assert.AreEqual(4, quoted);
-            Assert.AreEqual(10 - quoted, _ledger.Crystals);
+            Assert.AreEqual(19, quoted);
+            Assert.AreEqual(20 - quoted, _ledger.Crystals);
             Assert.AreEqual(0, _ledger.Gold, "The missing gold was added and the price paid: nothing is left.");
-            Assert.AreEqual(10, _manager.UnitsOwned(Bakery));
+            Assert.AreEqual(1, _manager.UnitsOwned(Tavern));
         }
 
         [Test]
         public void TryBuyWithCrystalTopUp_IsOneChangeToEachCurrency()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(10);
+            _ledger.AddCrystals(20);
             var gold     = new List<GoldChangedEvent>();
             var crystals = new List<CrystalsChangedEvent>();
             _bus.Subscribe<GoldChangedEvent>(e => gold.Add(e));
             _bus.Subscribe<CrystalsChangedEvent>(e => crystals.Add(e));
 
-            _manager.TryBuyWithCrystalTopUp(Bakery, 10);
+            _manager.TryBuyWithCrystalTopUp(Tavern);
 
             Assert.AreEqual(1, gold.Count, "No subscriber sees the topped-up balance in between.");
             Assert.AreEqual(-640, gold[0].Delta);
             Assert.AreEqual(1, crystals.Count);
-            Assert.AreEqual(-4, crystals[0].Delta);
+            Assert.AreEqual(-19, crystals[0].Delta);
         }
 
         [Test]
         public void TryBuyWithCrystalTopUp_WithNoGoldAtAll_ChangesOnlyTheCrystals()
         {
-            _ledger.AddCrystals(5);
+            _ledger.AddCrystals(20);
             int goldChanges = 0;
             _bus.Subscribe<GoldChangedEvent>(_ => goldChanges++);
 
-            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 1));
-            Assert.AreEqual(4, _ledger.Crystals);
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery));
+            Assert.AreEqual(15, _ledger.Crystals);
             Assert.AreEqual(0, goldChanges, "No empty gold change.");
         }
 
@@ -465,38 +504,27 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_ShortOfCrystals_IsRefusedAndChangesNothing()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(3);
+            _ledger.AddCrystals(18);   // one less than the price
 
-            Assert.IsFalse(_manager.CanAffordCrystalTopUp(Bakery, 10));
-            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
+            Assert.IsFalse(_manager.CanAffordCrystalTopUp(Tavern));
+            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Tavern));
 
             Assert.AreEqual(640, _ledger.Gold);
-            Assert.AreEqual(3, _ledger.Crystals);
-            Assert.AreEqual(0, _manager.UnitsOwned(Bakery));
-        }
-
-        [Test]
-        public void TryBuyWithCrystalTopUp_PastTheUnitsCeiling_IsRefused()
-        {
-            _ledger.SetGold(KingdomLedger.MaxGold);
-            _manager.TryBuy(Bakery, EconomyConfig.MaxUnitsPerType);
-            _ledger.SetGold(0);
-            _ledger.AddCrystals(1_000);
-
-            Assert.IsFalse(_manager.TryBuyWithCrystalTopUp(Bakery, 1));
-            Assert.AreEqual(1_000, _ledger.Crystals);
+            Assert.AreEqual(18, _ledger.Crystals);
+            Assert.AreEqual(0, _manager.UnitsOwned(Tavern));
         }
 
         [Test]
         public void ACrystalPriceBeyondAnyBalance_IsUnaffordable_NotAnError()
         {
-            // 1,000 units at 10¹² each, short by 10¹⁵: 10¹³ crystals, far past int.
-            var manager = new EconomyManager(_ledger, _clock, Config(Business("business.vault", 1_000_000_000_000, 1)));
+            // The dearest unit there can be, with no income: over 5 billion crystals, past int.
+            var manager = new EconomyManager(_ledger, _clock, Config(Business("business.vault", KingdomLedger.MaxGold, 1)));
             _ledger.AddCrystals(int.MaxValue);
 
-            Assert.Greater(manager.CrystalTopUpCost("business.vault", 1_000), (long)int.MaxValue);
-            Assert.IsFalse(manager.CanAffordCrystalTopUp("business.vault", 1_000));
-            Assert.IsFalse(manager.TryBuyWithCrystalTopUp("business.vault", 1_000));
+            Assert.IsTrue(manager.CanBuyMore("business.vault"));
+            Assert.Greater(manager.CrystalTopUpCost("business.vault"), (long)int.MaxValue);
+            Assert.IsFalse(manager.CanAffordCrystalTopUp("business.vault"));
+            Assert.IsFalse(manager.TryBuyWithCrystalTopUp("business.vault"));
             Assert.AreEqual(int.MaxValue, _ledger.Crystals);
         }
 
@@ -517,10 +545,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             _ledger.AddGold(1_700);
 
-            _manager.TryBuy(Bakery, 2);
+            BuyUnits(Bakery, 2);
             Assert.AreEqual(120, _ledger.GoldPerHour);
 
-            _manager.TryBuy(Tavern, 1);
+            _manager.TryBuy(Tavern);
             Assert.AreEqual(1_120, _ledger.GoldPerHour);
         }
 
@@ -529,7 +557,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             BuyOneBakery();
 
-            Assert.IsFalse(_manager.TryBuy(Tavern, 1));
+            Assert.IsFalse(_manager.TryBuy(Tavern));
 
             Assert.AreEqual(60, _ledger.GoldPerHour);
         }
@@ -538,11 +566,11 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void TryBuyWithCrystalTopUp_ReportsTheRate()
         {
             _ledger.AddGold(640);
-            _ledger.AddCrystals(10);
+            _ledger.AddCrystals(20);
 
-            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Bakery, 10));
+            Assert.IsTrue(_manager.TryBuyWithCrystalTopUp(Tavern));
 
-            Assert.AreEqual(600, _ledger.GoldPerHour);
+            Assert.AreEqual(1_000, _ledger.GoldPerHour);
         }
 
         [Test]
@@ -574,7 +602,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void RoundTrip_ThroughRealJson_KeepsUnitsTheStorageAndTheCoinInProgress()
         {
             _ledger.AddGold(200);
-            _manager.TryBuy(Bakery, 2);          // a coin every 30 s
+            BuyUnits(Bakery, 2);                 // a coin every 30 s
             Elapse(TimeSpan.FromSeconds(95));    // three coins, 5 s into the fourth
 
             var restored = Reload(_manager.ToDto());
@@ -714,7 +742,13 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         private void BuyOneBakery()
         {
             _ledger.AddGold(100);
-            Assert.IsTrue(_manager.TryBuy(Bakery, 1));
+            Assert.IsTrue(_manager.TryBuy(Bakery));
+        }
+
+        /// <summary>Buy units one by one with the gold there is.</summary>
+        private void BuyUnits(string businessId, int count)
+        {
+            for (int i = 0; i < count; i++) Assert.IsTrue(_manager.TryBuy(businessId));
         }
 
         /// <summary>A second manager on the same Ledger and clock, loaded from <paramref name="dto"/> through real JSON.</summary>
@@ -740,6 +774,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             var config = ScriptableObject.CreateInstance<EconomyConfig>();
             config.Businesses = businesses;
+
+            // Flat, so that amounts in a test are easy to follow. The growing price has tests of its own.
+            config.UnitPriceGrowth = 1f;
             _assets.Add(config);
             return config;
         }

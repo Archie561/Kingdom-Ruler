@@ -33,7 +33,6 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
             _config.MaxHeldCards             = 8;
             _config.CardReplenishTimeSeconds = 120f;
             _config.CrystalCostPerRefill     = 2;
-            _config.PointsPerCrystal         = 10;
             _config.AllCards                 = new[] { Card("card") };
             _created.Add(_config);
 
@@ -340,21 +339,25 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
 
         // ── Buy-up ────────────────────────────────────────────────────────────────
 
-        // Level 1 needs 100 points (GDD §6). The pointsHeld column sets how many remain.
-        [TestCase(0,  10, 10)]   // 100 remaining
-        [TestCase(72, 10, 3)]    // 28 remaining → 2.8 → 3
-        [TestCase(78, 10, 2)]    // 22 remaining → 2.2 → 2
-        [TestCase(75, 10, 3)]    // 25 remaining → 2.5 → 3: halves round up, not to even
-        [TestCase(65, 10, 4)]    // 35 remaining → 3.5 → 4
-        [TestCase(97, 10, 1)]    // 3 remaining → 0.3 → the minimum of 1
-        [TestCase(99, 10, 1)]    // 1 remaining → the minimum of 1
-        [TestCase(0,  20, 5)]    // the rate is tunable
-        public void BuyUpCost_IsTheRemainderPerCrystal_RoundedToNearest(int pointsHeld, int pointsPerCrystal, int expected)
+        // Level 1 needs 100 points and level 2 needs 140 (GDD §6).
+        [TestCase(0,   100)]
+        [TestCase(72,  28)]
+        [TestCase(99,  1)]
+        [TestCase(100, 140)]   // level 2 has just begun
+        public void BuyUpCost_IsTheLedgersPriceOfThePointsThatRemain(int pointsHeld, int remaining)
         {
-            _config.PointsPerCrystal = pointsPerCrystal;
             _ledger.AddCharacteristicPoints(CharacteristicType.Army, pointsHeld);
 
-            Assert.AreEqual(expected, _manager.BuyUpCost(CharacteristicType.Army));
+            Assert.AreEqual(_ledger.CrystalPriceOfPoints(remaining), _manager.BuyUpCost(CharacteristicType.Army));
+        }
+
+        [Test]
+        public void BuyUpCost_FallsAsTheLevelFills()
+        {
+            int whole = _manager.BuyUpCost(CharacteristicType.Army);
+            _ledger.AddCharacteristicPoints(CharacteristicType.Army, 60);
+
+            Assert.Less(_manager.BuyUpCost(CharacteristicType.Army), whole);
         }
 
         /// <summary>The curve caps a level's requirement, so even an absurd level prices positive.</summary>
@@ -366,18 +369,11 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
         }
 
         [Test]
-        public void BuyUpCost_WithANonPositiveRate_Throws()
-        {
-            _config.PointsPerCrystal = 0;
-            Assert.Throws<InvalidOperationException>(() => _manager.BuyUpCost(CharacteristicType.Army));
-        }
-
-        [Test]
         public void TryBuyUp_ChargesTheQuotedPriceAndLevelsUp_AtEveryLevel()
         {
             _ledger.AddCrystals(100_000);
 
-            for (int level = 1; level <= 6; level++)
+            for (int level = 1; level <= 20; level++)
             {
                 int quoted = _manager.BuyUpCost(CharacteristicType.Science);
                 int before = _ledger.Crystals;

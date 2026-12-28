@@ -41,9 +41,6 @@ namespace KingdomRuler.Modules.Economy
         /// <summary>The storage holds all it can. A type with no units has no storage, so it is never full.</summary>
         public bool IsFull => UnitsOwned > 0 && Stored >= StorageCapacity;
 
-        /// <summary>Units that can still be bought before <see cref="EconomyConfig.MaxUnitsPerType"/>.</summary>
-        public int Room => EconomyConfig.MaxUnitsPerType - UnitsOwned;
-
         /// <summary>Credit every whole coin produced by <paramref name="now"/>.</summary>
         public void Settle(DateTime now)
         {
@@ -52,14 +49,11 @@ namespace KingdomRuler.Modules.Economy
             StartedUtc = startedUtc;
         }
 
-        /// <summary>Settle at the old rate, then add units: the rate and the capacity rise together.</summary>
-        public void AddUnits(int count, DateTime now)
+        /// <summary>Settle at the old rate, then add a unit: the rate and the capacity rise together.</summary>
+        public void AddUnit(DateTime now)
         {
-            if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count), count, "Buy at least one unit.");
-            if (count > Room) throw new ArgumentOutOfRangeException(nameof(count), count, $"Only {Room} more can be owned.");
-
             Settle(now);
-            UnitsOwned += count;
+            UnitsOwned++;
         }
 
         /// <summary>Settle, then take up to <paramref name="limit"/> from the storage. Returns what was taken; the rest stays.</summary>

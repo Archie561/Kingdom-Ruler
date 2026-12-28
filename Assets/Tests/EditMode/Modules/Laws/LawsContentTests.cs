@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using KingdomRuler.Modules.Laws;
 using KingdomRuler.Modules.Laws.UI;
@@ -46,6 +47,45 @@ namespace KingdomRuler.Tests.EditMode.Modules.Laws
 
             CollectionAssert.IsEmpty(problems, string.Join("\n", problems));
         }
+
+        /// <summary>
+        /// GDD §6: both decisions of a card are worth the same in total, so neither is simply better and Laws
+        /// grows at the pace of Trade and Economy. The exception is a rare strong law, where one decision
+        /// helps and the other hurts.
+        /// </summary>
+        [Test]
+        public void EveryDecision_ChangesOneToThreeCharacteristics_ByTheAgreedTotal()
+        {
+            const int pointsPerDecision = 25;
+            var problems = new List<string>();
+
+            foreach (var card in ProjectAssets.All<LawsConfig>().SelectMany(c => c.AllCards).Where(c => c != null).Distinct())
+            {
+                foreach (var decision in new[] { LawDecision.Accept, LawDecision.Reject })
+                {
+                    var effects = card.EffectsOf(decision) ?? new LawCardEffect[0];
+                    if (effects.Length < 1 || effects.Length > 3)
+                        problems.Add($"{card.name}, {decision}: changes {effects.Length} characteristics; 1 to 3 are allowed.");
+                    if (effects.Select(e => e.Characteristic).Distinct().Count() != effects.Length)
+                        problems.Add($"{card.name}, {decision}: names a characteristic twice.");
+                    if (effects.Any(e => e.Points == 0))
+                        problems.Add($"{card.name}, {decision}: has an effect of 0 points.");
+                }
+
+                int accept = Total(card, LawDecision.Accept);
+                int reject = Total(card, LawDecision.Reject);
+                bool isRegular = accept == pointsPerDecision && reject == pointsPerDecision;
+                bool isStrong  = (accept > pointsPerDecision && reject < 0) || (reject > pointsPerDecision && accept < 0);
+                if (!isRegular && !isStrong)
+                    problems.Add($"{card.name}: accepting is worth {accept} points and rejecting {reject}. Both must be " +
+                                 $"{pointsPerDecision}, or one clearly more and the other a loss (a strong law).");
+            }
+
+            CollectionAssert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        private static int Total(LawCardDefinition card, LawDecision decision) =>
+            card.EffectsOf(decision)?.Sum(e => e.Points) ?? 0;
 
         [Test]
         public void EveryCard_HasItsTextInEveryLocale()
