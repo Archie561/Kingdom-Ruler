@@ -1,7 +1,8 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
-(stage 2) and Cities (stage 3) are built. Next: stage 4, region bonuses. The device build check is on hold.
+(stage 2) and Cities (stage 3) are built. Now: stage 4, region bonuses. Its plan is `docs/plans/region-bonuses-plan.md`,
+a draft. The device build check is on hold.
 
 **To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
 less per coin, so the missing gold for a city, bought at once, is about 30% cheaper than the same businesses bought one
@@ -71,7 +72,8 @@ What each region grants, and the shared piece that lets one module's bonus chang
 
 - **Why right after Cities:** the bonus is the main reason to build expensive cities, so Cities cannot
   be balanced without it. Shop boosters will use the same piece.
-- **To settle:** the bonus of each region.
+- Builds the mechanism with two kinds of bonus, Economy income and received goods in Trade. More kinds follow later.
+- **To settle:** the bonus of each further region.
 
 ## 5. Random Occurrences
 

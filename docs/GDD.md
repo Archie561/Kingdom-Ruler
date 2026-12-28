@@ -430,6 +430,11 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **The bonus scales linearly with the region's current population percentage:** at 50%, a
   region whose full bonus is +3% grants +1.5%. It follows the percentage live, so demolishing
   lowers it until the spot is rebuilt.
+- **A perfect region gets an extra bonus on top.** At 100% the bonus jumps, for example from +2% to +3%, so that the
+  last expensive cities are worth building.
+- **The first two kinds** are more income in Economy (§8) and more received goods in Trade (§7).
+- **Ideas for later kinds:** a higher chance of good offers in Trade, more frequent positive occurrences (§10), cheaper
+  businesses in Economy, more points for characteristics in Laws.
 - **100% earns the region a badge**, a medal on its plate beside the percentage. It is there while the region is
   perfect, so a demolish takes it away until the spot is rebuilt.
 - This, together with tier-styled art and larger XP, is what motivates building expensive
@@ -696,7 +701,7 @@ never touches the save.
 
 - Final list and count of businesses, cities, and regions (content, not architecture — can grow
   after the code framework exists).
-- The bonus type of each region (§9).
+- The bonus of each region after the first two (§9).
 - Whether "watch an ad" actions exist at launch or are a fast-follow, and which timers an ad
   can finish (decided with the Shop, §11).
 - Whether random occurrences need the DDA layer (§10) or ship as pure RNG indefinitely.
