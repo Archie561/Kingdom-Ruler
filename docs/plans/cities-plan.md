@@ -1,6 +1,6 @@
 # Cities — implementation plan
 
-**Progress:** steps 1–3 of 12 done. Next: step 4.
+**Progress:** steps 1–4 of 12 done. Next: the layout sketches, then step 5.
 
 > Implements **GDD §9 — Cities**, stage 3 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note of what was built and what turned
@@ -200,9 +200,37 @@ Content tests check the rules the design promises, for example that the cheapest
 > more; every cost can be paid, also by the largest warehouse; spots are visible on the shortest phone and apart from
 > each other; all texts exist. Missing pictures only warn.
 
-### Step 4 — The mechanic
+### Step 4 — The mechanic ✔
 Building, demolishing, population, unlocking and buying what is missing, all tested without a screen. Cities joins
 the start of the game and the save.
+
+> **Done 2026-12-28.** 855 EditMode tests pass (829 + 26 new).
+>
+> **What was built**
+> - **`CitiesManager`** is the whole mechanic and the only class in the module that touches the Ledger. It keeps no state
+>   of its own: the cities, the regions and the XP are in the Ledger and saved with it.
+> - **Building** (`TryBuild`) checks that the region is open, the spot empty and the city not standing already, then pays
+>   the whole cost and places the city, or changes nothing. It returns a `BuildResult`: whether the kingdom levelled up,
+>   the region became perfect or a new one opened, for the screens to celebrate.
+> - **Demolishing** (`TryDemolish`) frees the spot. XP and unlocked regions stay.
+> - **Buying what is missing**: gold, units of one trade resource, or all missing levels of one characteristic. Each has
+>   its price, its check and its purchase side by side, and the price is read again when charging.
+> - The manager is registered in the composition root, and its config is assigned in the Bootstrap scene.
+>
+> **When a save is loaded**, the kingdom is brought in line with the game's content (`ReconcileLoadedKingdom`):
+> - A city that no longer exists, moved to another region or lost its spot is removed with a warning. Its XP stays.
+> - A region that already has enough population is unlocked, so a lowered threshold reaches existing saves.
+> - A region with a city in it counts as open, whatever the save says.
+> - **With no regions at all, nothing is touched.** That can only be a missing config, and cleaning up would empty the
+>   player's kingdom for good at the next save.
+>
+> **Checked in Play mode** with the real cities, through the running game's own manager, because there is no screen yet:
+> five cities bought with crystals at exactly the quoted price and built; two of them refused until their warehouses
+> were large enough; Snowy Mountains opened at 54%; a demolish brought the region to 43% and kept it open; and
+> all of it was still there after a restart.
+>
+> **Seen on the way:** a new player's warehouse holds 100, and Clayhollow asks for 130 of two resources. So the fourth city
+> needs a warehouse upgrade first. It fits the pace, and the city window will say so (step 9).
 
 ### Step 5 — The Kingdom screen
 One region on screen: the background, spots, built cities, the region's name and percentage, the kingdom level and the

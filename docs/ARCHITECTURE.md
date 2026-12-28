@@ -347,7 +347,8 @@ Assets/
                             # UI/ (one folder per component); ScriptableObjects/Config/ and
                             # Businesses/ (one asset per business) (docs/modules/Economy.md)
       Cities/               # the Kingdom screen (GDD §9), being built (docs/plans/cities-plan.md). Laws'
-                            # shape: Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/;
+                            # shape: Data/ (CityDefinition, RegionDefinition, CitiesConfig), Model/
+                            # (CitiesManager, which keeps no state: the kingdom is in the Ledger);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
       RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
                             # button View sits on the Kingdom screen (§4.6). A module takes Laws'
@@ -729,7 +730,7 @@ never hold the registry themselves, for the same reason they never hold a conten
 
 ### 4.4 Per-module Managers, Presenters, Views (`Modules/*`)
 
-Each module's Manager — `LawsManager`, `TradeManager` and `EconomyManager` today; Cities, Random
+Each module's Manager — `LawsManager`, `TradeManager`, `EconomyManager` and `CitiesManager` today; Random
 Occurrences and Shop get theirs when they are built — owns the behavior specific to its mechanic — card
 queueing, offer generation, business accrual — and calls into `KingdomLedger` to actually
 move resources. Modules don't call each other directly; coordination happens through the
@@ -807,8 +808,9 @@ The clock knows none of its subscribers, so no central list can forget a module.
 **Order between subscribers does not matter, and that is a rule rather than luck.** No tick reads
 another system's result: the offer refresh does not read amounts, and neither does law
 replenishment or a business storage. **Whoever decides from an accruing amount, or changes a rate,
-settles that accrual itself first** — `AcceptOffer`, both warehouse upgrades and
-`TradeManager.LoadFromDto` (the first moment capacities are final at load) for warehouse regen;
+settles that accrual itself first** — `AcceptOffer`, the warehouse upgrade,
+`TradeManager.LoadFromDto` (the first moment capacities are final at load), and building a city or buying
+its missing units for warehouse regen;
 buying units, the crystal top-up, collecting and `EconomyManager.LoadFromDto` for business storages,
 where `BusinessHolding` settles inside every mutation. Correctness therefore never depends on
 whether a tick happened to land first.
