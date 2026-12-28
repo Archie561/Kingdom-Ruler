@@ -1,6 +1,6 @@
 # Crystal prices — implementation plan
 
-**Progress:** all 6 steps done.
+**Progress:** all 7 steps done.
 
 > Stage 2 of `docs/plans/roadmap.md`. It changes prices in **GDD §6, §7 and §8** and prepares the ones
 > Cities needs (§9). One step per prompt, and only when the user asks for it. A finished step is marked
@@ -34,7 +34,7 @@ screen, and Laws, Trade and Economy grow at about the same pace.
 |---|---|
 | Characteristic points | `10 × (points ÷ 100)^0.7` |
 | Trade resources | `5 × (units ÷ 100)^0.4` |
-| Gold | `2 × hours^0.7`, where `hours = missing gold ÷ the player's gold per hour` |
+| Gold | `2 × (income ÷ 35)^0.25 × hours^0.7`, where `income` is the player's gold per hour and `hours = missing gold ÷ income` |
 | Warehouse upgrade | the price of the missing units of the paired resource |
 
 And in gold: **the next unit of a business costs `price × 1.12^owned`**.
@@ -42,7 +42,7 @@ And in gold: **the next unit of a business costs `price × 1.12^owned`**.
 - **Bigger amounts cost more, but slower than the amount grows.** Clash of Clans does this: 10 times more
   costs about 5 times more. That is the 0.7.
 - **Gold is priced by time**, because business prices grow 400,000 times over the game. Idle games sell gold
-  the same way, as hours of income.
+  the same way, as hours of income. An hour costs more as the income grows, see §3.
 - **A new player has no income.** The rate used is never below one bakery's.
 - **The warehouse upgrade has no crystal price of its own.** With separate prices, buying the paired resource
   for a city and spending it on the upgrade would become far cheaper than the upgrade.
@@ -56,8 +56,8 @@ And in gold: **the next unit of a business costs `price × 1.12^owned`**.
 | Warehouse upgrade from level 1 / 5 / 10 / 15 / 19, with nothing in stock | 5 / 25 / 192 / 1,460 / 7,389 | 5 / 9 / 20 / 45 / 85 |
 | All 19 upgrades of one warehouse, with nothing in stock | 22,156 | 552 |
 | Tavern, owning 1 bakery | 15 | 28 |
-| Market, owning 10 tailors | 2,500 | 9 |
-| Bank, owning 10 jewellers | 400,000 | 17 |
+| Market, owning 10 tailors | 2,500 | 48 |
+| Bank, owning 10 jewellers | 400,000 | 252 |
 
 (The last three with no gold saved, and with the new production rates.)
 
@@ -103,14 +103,33 @@ wrong at level 9. With one card in ten the difference doubles.
 
 **The three crystal prices also stay close to each other.** One city's worth of shortfall, at three moments:
 
-| Day | Half a warehouse of three resources | One characteristic level | A day's gold |
+| Day | Half a warehouse of three resources | One characteristic level | Six hours of gold |
 |---:|---:|---:|---:|
-| 3 | 18 | 16 | 19 |
-| 14 | 51 | 36 | 19 |
-| 30 | 249 | 67 | 19 |
+| 3 | 18 | 16 | 24 |
+| 14 | 51 | 36 | 78 |
+| 30 | 249 | 67 | 128 |
+
+Half a warehouse of three resources is a quarter of what all six regenerate in a day, so it is compared with a
+quarter of a day's gold.
 
 This is why trade resources use 0.4 and not Clash's 0.7. A warehouse grows 2,200 times over the game, a
-characteristic level about 15 times by day 30. With 0.7 the last row would read 2,031, 67 and 19.
+characteristic level about 15 times by day 30. With 0.7 the last row would read 2,031, 67 and 128.
+
+**Crystals also go about equally far in each mechanic.** What a new player pays in crystals alone to reach the stage
+of a given day:
+
+| Day | Laws | Trade | Economy, every hour at one price | Economy |
+|---:|---:|---:|---:|---:|
+| 3 | 176 | 30 | 51 | 92 |
+| 8 | 449 | 210 | 99 | 321 |
+| 18 | 882 | 810 | 147 | 744 |
+| 41 | 1,671 | 3,312 | 215 | 1,746 |
+
+This is why an hour of income costs more as the income grows (the 0.25). Without it a day's gold costs 19 crystals
+all game, while levels and warehouses get dearer. Economy's numbers are the cheapest route a search found; a slightly
+cheaper one may exist. Two alternatives were tried:
+- a higher price for every hour matches day 41 only at 8 times the price, and a first tavern would then cost 223;
+- a price by amount, as for trade resources, asks 136 crystals for ten minutes of income on day 41. This formula asks 13.
 
 **What the simulation assumes**, so the numbers can be checked again later:
 - four visits a day, all storages collected, the best unit bought first;
@@ -249,11 +268,21 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 >   step 4 says about ×10 and Max no longer applies.
 > - **The tables in §2 and §3 were worked out again from the game's assets and code.** No balance number changed. One
 >   cell in §3 was wrong: a characteristic level on day 14 costs 36 crystals, not 44.
-> - **Crystals go furthest in Economy.** See §6.
+> - **Crystals went furthest in Economy.** Step 7 fixes it.
 
 - The table in §3 is worked out again from the numbers in the game's assets.
 - One full pass in Play mode over the three screens, in both languages.
 - The module docs, `GDD.md`, `ARCHITECTURE.md` and the roadmap are brought up to date. Pull request and merge.
+
+### Step 7 — An hour of income costs more as the income grows ✔
+
+> **Done 2026-12-28.** 762 EditMode tests pass (761 + 1 new). Checked in Play mode from Bootstrap with real taps, in
+> both languages: a bank owning ten jewellers (252), the next one with too few crystals (206), and a tavern owning one
+> bakery (28).
+
+- One more number in the Ledger's price of gold, so that crystals go about as far in Economy as in Laws and Trade (§3).
+  Early prices stay the same.
+- **Tests:** the examples in §2; a day of income costs more at a higher income; the same gold never does.
 
 ---
 
@@ -264,11 +293,8 @@ through Unity MCP. Each step corrects the doc lines it makes outdated.
 - **The law refill gets worse with time.** It costs 2 crystals a card at every stage, about 12 points per
   crystal, while a buy-up gives 10 points per crystal at level 1 and 22 at level 10. It can be judged only
   with real cards.
-- **Crystals go furthest in Economy.** With crystals alone, a new player can own every business for about 175, a stage
-  that takes 41 days of play. Six characteristics at level 10 cost about 1,470, and six full warehouse lines 3,300.
-  Each unit bought raises the income, which makes the next one cheaper. A higher price of gold narrows the gap: about
-  430 with 5 instead of 2 in the formula, or 440 with the power 1 instead of 0.7. It can be judged only when crystals
-  have a real value, so it is decided with the Shop.
+- **Laws and Trade still differ from each other** in how far crystals go: Trade is cheaper early and about twice as dear
+  by day 41 (§3). Looked at once cities have costs.
 - **One card moves a high-level dial very little.** 25 points are a quarter of level 1 but under 2% of level 10.
   If this feels weak in playtests, a card's points could be multiplied by a number that grows with the
   characteristic's level. Decided after playtests.

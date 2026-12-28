@@ -35,11 +35,11 @@ namespace KingdomRuler.Tests.EditMode.Systems.Ledger
             Assert.AreEqual(crystals, CrystalPricing.TradeResources(units));
         }
 
-        [TestCase(1_000,      1_000,     2)]    // one hour
-        [TestCase(24_000,     1_000,     19)]   // a day
+        [TestCase(1_000,      1_000,     5)]    // one hour
+        [TestCase(24_000,     1_000,     43)]   // a day
         [TestCase(1_500,      35,        28)]   // a tavern, owning one bakery
-        [TestCase(250_000,    30_000,    9)]    // a market, owning ten tailors
-        [TestCase(40_000_000, 2_000_000, 17)]   // a bank, owning ten jewellers
+        [TestCase(250_000,    30_000,    48)]   // a market, owning ten tailors
+        [TestCase(40_000_000, 2_000_000, 252)]  // a bank, owning ten jewellers
         [TestCase(1,          2_000_000, 1)]
         public void Gold_IsPricedByTheHoursItTakesToEarn(long gold, long goldPerHour, long crystals)
         {
@@ -53,6 +53,17 @@ namespace KingdomRuler.Tests.EditMode.Systems.Ledger
 
             Assert.AreEqual(expected, CrystalPricing.Gold(1_500, 0));
             Assert.AreEqual(expected, CrystalPricing.Gold(1_500, 1));
+        }
+
+        /// <summary>A day of income must not cost the same all game, or crystals go too far in Economy. The same gold still gets cheaper.</summary>
+        [Test]
+        public void Gold_AsTheIncomeGrows_ADayOfItCostsMore_AndTheSameAmountNeverDoes()
+        {
+            for (long income = CrystalPricing.MinGoldPerHour; income < 100_000_000; income *= 2)
+            {
+                Assert.Greater(CrystalPricing.Gold(income * 2 * 24, income * 2), CrystalPricing.Gold(income * 24, income), $"A day at {income * 2}.");
+                Assert.LessOrEqual(CrystalPricing.Gold(1_000_000, income * 2), CrystalPricing.Gold(1_000_000, income), $"A million at {income * 2}.");
+            }
         }
 
         /// <summary>100,000^0.4 is exactly 100, but comes out of the power a hair above it.</summary>
@@ -121,8 +132,8 @@ namespace KingdomRuler.Tests.EditMode.Systems.Ledger
 
             ledger.SetGoldPerHour(1_000);
 
-            Assert.AreEqual(19, ledger.CrystalPriceOfGold(24_000));
-            Assert.Greater(asANewPlayer, 19, "The same gold is worth more to a player who earns less.");
+            Assert.AreEqual(43, ledger.CrystalPriceOfGold(24_000));
+            Assert.Greater(asANewPlayer, 43, "The same gold is worth more to a player who earns less.");
         }
 
         /// <summary>Asking for a price is a question; it must not move anything.</summary>

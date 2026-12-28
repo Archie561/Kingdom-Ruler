@@ -571,12 +571,15 @@ crystal. **[ASSUMED — CONFIRM numbers]**
 |---|---|
 | Characteristic points | `10 × (points ÷ 100)^0.7` |
 | Trade resources | `5 × (units ÷ 100)^0.4` |
-| Gold | `2 × hours^0.7`, where `hours = missing gold ÷ the player's gold per hour` |
+| Gold | `2 × (income ÷ 35)^0.25 × hours^0.7`, where `income` is the player's gold per hour and `hours = missing gold ÷ income` |
 
 - **Bigger amounts cost more, but slower than the amount grows**, so prices rise over the game without
   becoming steep.
 - **Gold is priced by time**, because amounts of gold grow far more than anything else. A player with
-  almost no income is counted as owning one bakery.
+  almost no income is counted as owning one bakery, which earns 35 an hour.
+- **An hour of income costs more as the income grows.** Bought gold buys businesses, which raise the income and
+  shorten the next wait. At one price for every hour, crystals would go several times further in Economy than
+  in Laws or Trade.
 - **Prices never depend on the kingdom level**: it does not say how much the player has.
 - **Laws, Trade and Economy are meant to grow at about the same pace**, and the three prices to stay close
   for what one city needs. The reasoning and the numbers are in `docs/plans/crystal-prices-plan.md`.
