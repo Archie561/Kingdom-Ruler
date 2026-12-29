@@ -132,20 +132,14 @@ namespace KingdomRuler.Systems.Popups
             caller.TrySetResult(choice);
         }
 
-        // ── Internals ─────────────────────────────────────────────────────────────────
-
-        /// <remarks>Override only to add to it, and call the base — this is the refresh clock.</remarks>
-        protected virtual void Update()
+        /// <summary>
+        /// Read the data now rather than at the next refresh, for a popup that has to show a change in the frame it
+        /// happened. Does nothing once it has closed.
+        /// </summary>
+        protected void Refresh()
         {
             if (!IsOpen) return;
 
-            // Unscaled, so the popup stays live while the game is paused behind it.
-            _secondsUntilRefresh -= Time.unscaledDeltaTime;
-            if (_secondsUntilRefresh <= 0f) Refresh();
-        }
-
-        private void Refresh()
-        {
             _secondsUntilRefresh = RefreshIntervalSeconds;
 
             try
@@ -170,6 +164,18 @@ namespace KingdomRuler.Systems.Popups
                 Debug.LogException(exception, this);
                 Close();
             }
+        }
+
+        // ── Internals ─────────────────────────────────────────────────────────────────
+
+        /// <remarks>Override only to add to it, and call the base — this is the refresh clock.</remarks>
+        protected virtual void Update()
+        {
+            if (!IsOpen) return;
+
+            // Unscaled, so the popup stays live while the game is paused behind it.
+            _secondsUntilRefresh -= Time.unscaledDeltaTime;
+            if (_secondsUntilRefresh <= 0f) Refresh();
         }
 
         protected sealed override void ReleaseCaller()

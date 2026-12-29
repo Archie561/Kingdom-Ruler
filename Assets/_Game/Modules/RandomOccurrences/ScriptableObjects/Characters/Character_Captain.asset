@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Character_Captain
   m_EditorClassIdentifier: KingdomRuler.Modules.RandomOccurrences::KingdomRuler.Modules.RandomOccurrences.CharacterDefinition
   CharacterId: character.captain
-  Portrait: {fileID: 0}
+  Portrait: {fileID: 21300000, guid: 0e38ca1587275f54ba2ec040ef6961fc, type: 3}

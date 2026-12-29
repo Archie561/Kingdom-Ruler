@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Character_Merchant
   m_EditorClassIdentifier: KingdomRuler.Modules.RandomOccurrences::KingdomRuler.Modules.RandomOccurrences.CharacterDefinition
   CharacterId: character.merchant
-  Portrait: {fileID: 0}
+  Portrait: {fileID: 21300000, guid: 7a5f637418c009d43a4d38de1f797d3d, type: 3}

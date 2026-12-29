@@ -45,6 +45,7 @@ _header.DropCharacteristic(type, lost, dial);
 | Trade | the resource's warehouse tile | its line on the accepted offer |
 | Laws | the characteristic's dial | the card |
 | Kingdom | the header's gold and trade resources | the price button in the city window |
+| Kingdom, an opened letter | the header's gold, trade resources and characteristics | its line in the letter window |
 
 ---
 

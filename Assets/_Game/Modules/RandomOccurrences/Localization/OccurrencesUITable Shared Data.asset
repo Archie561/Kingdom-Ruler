@@ -43,6 +43,26 @@ MonoBehaviour:
     m_Key: ui.change.nothing_to_lose
     m_Metadata:
       m_Items: []
+  - m_Id: 3584503554048
+    m_Key: ui.letter.sender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476864
+    m_Key: ui.letter.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476865
+    m_Key: ui.option.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476866
+    m_Key: ui.option.not_enough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476867
+    m_Key: ui.option.cost_units
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

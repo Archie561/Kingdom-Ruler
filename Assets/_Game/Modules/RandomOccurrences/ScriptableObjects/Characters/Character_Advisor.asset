@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Character_Advisor
   m_EditorClassIdentifier: KingdomRuler.Modules.RandomOccurrences::KingdomRuler.Modules.RandomOccurrences.CharacterDefinition
   CharacterId: character.advisor
-  Portrait: {fileID: 0}
+  Portrait: {fileID: 21300000, guid: e6fceccb20dc09e4c905ebc26c184149, type: 3}

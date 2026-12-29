@@ -1,19 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
+using UnityEngine;
 
 namespace KingdomRuler.Modules.RandomOccurrences.UI
 {
     /// <summary>
     /// Mediates between <see cref="OccurrencesManager"/> and what the player sees of it: the waiting letter on the Kingdom
     /// screen, the badge on its tab, and the window of an opened letter. Turns what a letter did into localized lines, and
-    /// owns the sounds. Plain C#, no Unity UI types.
+    /// owns the sounds and haptics. Plain C#, no Unity UI types.
     /// </summary>
     public sealed class OccurrencesPresenter : IDisposable
     {
@@ -23,10 +26,13 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
             public const string Opened        = "sfx_occurrences_opened";
             public const string OpenedGood    = "sfx_occurrences_opened_good";
             public const string OpenedBad     = "sfx_occurrences_opened_bad";
+            public const string Answered      = "sfx_occurrences_answered";
+            public const string Refused       = "sfx_occurrences_refused";
         }
 
         private readonly OccurrencesManager     _manager;
         private readonly IAudioService          _audio;
+        private readonly IHapticService         _haptics;
         private readonly ILocalizationService   _localization;
         private readonly CharacteristicRegistry _characteristics;
         private readonly TradeResourceRegistry  _tradeResources;
@@ -40,6 +46,7 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
         public OccurrencesPresenter(
             OccurrencesManager     manager,
             IAudioService          audio,
+            IHapticService         haptics,
             ILocalizationService   localization,
             CharacteristicRegistry characteristics,
             TradeResourceRegistry  tradeResources,
@@ -47,6 +54,7 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
         {
             _manager      = manager      ?? throw new ArgumentNullException(nameof(manager));
             _audio        = audio        ?? throw new ArgumentNullException(nameof(audio));
+            _haptics      = haptics      ?? throw new ArgumentNullException(nameof(haptics));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             // UnityEngine.Objects: `??` bypasses Unity's null check and would let a destroyed object through.
@@ -72,7 +80,10 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
 
         // ── The opened letter ─────────────────────────────────────────────────────
 
-        /// <summary>The player tapped the letter: open it and show what is in it, until they close the window.</summary>
+        /// <summary>
+        /// The player tapped the letter: open it and show what is in it, until they close the window. A decision that is
+        /// closed without an answer waits for them again.
+        /// </summary>
         public async UniTaskVoid OpenLetter()
         {
             // The window first: an incident gives and takes the moment it is opened, and must never do so unseen.
@@ -91,23 +102,94 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
                 _                           => Sfx.Opened
             });
 
-            window.Show(Describe(letter));
+            // Re-read while open: warehouses go on filling, so an option can become payable. The outcome of a decision is
+            // kept here, because the manager forgets the decision with its answer.
+            OccurrencePopupData? outcome = null;
+            window.Show(() => outcome ?? Describe(letter));
             window.PlayChanges();
-            await window.WaitForChoice();   // Close is the only button
-            window.Close();
+
+            while (window.IsOpen)
+            {
+                OccurrencePopupChoice? choice = await window.WaitForChoice();
+                if (!choice.HasValue) continue;   // closed by a tap outside
+
+                if (choice.Value.Option is not { } option)
+                {
+                    window.Close();
+                }
+                else if (Answer(letter, option) is { } answered)
+                {
+                    outcome = answered;
+                    window.PlayOutcome();
+                }
+            }
         }
 
-        /// <summary>An opened letter for its window. In a template the city's name fills the gap.</summary>
+        /// <summary>An opened letter for its window, a decision with its options as they are now.</summary>
         public OccurrencePopupData Describe(Occurrence letter)
         {
-            var  changes      = DescribeChanges(letter.Changes);
-            bool nothingTaken = letter.Definition.Kind == OccurrenceKind.BadIncident && changes.Count == 0;
+            bool nothingTaken = letter.Definition.Kind == OccurrenceKind.BadIncident && letter.Changes.IsEmpty;
 
-            return new OccurrencePopupData(StoryText(letter, letter.Definition.TitleKey), StoryText(letter, letter.Definition.TextKey),
-                                           changes, note: nothingTaken ? Resolve(OccurrencesUIText.NothingToLose) : null);
+            return Describe(letter, letter.Definition.TextKey, DescribeOptions(letter), letter.Changes,
+                            note: nothingTaken ? Resolve(OccurrencesUIText.NothingToLose) : null);
+        }
+
+        /// <summary>The player chose an option of the open decision.</summary>
+        /// <returns>What came of it, for the window. Null when refused: nothing was paid and the decision is still open.</returns>
+        public OccurrencePopupData? Answer(Occurrence letter, int option)
+        {
+            // The manager checks the cost now, not what the window showed.
+            var changes = _manager.Answer(option);
+            if (changes == null)
+            {
+                _audio.PlaySfx(Sfx.Refused);
+                return null;
+            }
+
+            _audio.PlaySfx(Sfx.Answered);
+            _haptics.TriggerLight();
+            return Describe(letter, ((DecisionDefinition)letter.Definition).OutcomeKey(option),
+                            Array.Empty<DecisionOptionViewData>(), changes, note: null);
         }
 
         // ── Private ───────────────────────────────────────────────────────────────
+
+        private OccurrencePopupData Describe(Occurrence letter, string textKey, IReadOnlyList<DecisionOptionViewData> options,
+                                             OccurrenceChanges changes, string note)
+        {
+            var    character = letter.Definition.Character;   // a UnityEngine.Object: not `?.`
+            string sender    = null;
+            Sprite portrait  = null;
+            if (character != null)
+            {
+                sender   = Resolve(OccurrencesUIText.Sender, _localization.Resolve(OccurrenceDefinition.StringTable, character.NameKey));
+                portrait = character.Portrait;
+            }
+
+            return new OccurrencePopupData(sender, portrait, StoryText(letter, letter.Definition.TitleKey), StoryText(letter, textKey),
+                                           options, DescribeChanges(changes), note);
+        }
+
+        private IReadOnlyList<DecisionOptionViewData> DescribeOptions(Occurrence letter) =>
+            letter.Definition is DecisionDefinition decision
+                ? decision.Options.Select((_, i) => new DecisionOptionViewData(
+                      StoryText(letter, decision.OptionKey(i)), DescribeCost(_manager.CostOf(i)), _manager.CanAfford(i))).ToList()
+                : Array.Empty<DecisionOptionViewData>();
+
+        /// <summary>Gold, then trade resources.</summary>
+        private List<CostLineViewData> DescribeCost(ResourceCost cost)
+        {
+            var lines = new List<CostLineViewData>();
+            if (cost.Gold > 0) lines.Add(new CostLineViewData(Amount(cost.Gold), null));
+            foreach (var line in cost.TradeResources)
+                lines.Add(new CostLineViewData(Resolve(OccurrencesUIText.CostUnits, Amount(line.Units), ResourceName(line.Type)), line.Type));
+            return lines;
+        }
+
+        private string ResourceName(TradeResourceType type) =>
+            _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(type));
+
+        /// <summary>In a template the city's name fills the gap.</summary>
 
         private string StoryText(Occurrence letter, string key) =>
             letter.Definition.CityTie == CityTie.AnyCity
@@ -126,7 +208,7 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
 
             foreach (var change in changes.TradeResources)
             {
-                string name = _localization.Resolve(TradeResourceDefinition.StringTable, _tradeResources.NameKeyFor(change.Type));
+                string name = ResourceName(change.Type);
                 if (change.Units != 0)
                     lines.Add(new ChangeLineViewData(ChangeText(change.Units, name), change.Units, change.Type));
                 if (change.Forfeited > 0)

@@ -205,6 +205,10 @@ compared with `EqualityComparer<TData>.Default` — field by field for a struct,
 by value. A data struct holding a list compares the list by reference and so redraws on every
 refresh; give it `IEquatable` if that ever matters.
 
+**`Refresh` is for the popup itself.** A popup that must show a change in the frame it happened calls it
+from a method of its own: `OccurrencePopup.PlayOutcome` draws the outcome first, because the resources
+fly out of its lines. Callers never need it: whatever they changed is on screen within 0.25 s.
+
 **No "declined vs dismissed".** Every caller treated both as "don't do it". Closing without a
 choice is simply `null`; a popup that needs an explicit "later" option makes it a button.
 

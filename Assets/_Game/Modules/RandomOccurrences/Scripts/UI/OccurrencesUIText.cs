@@ -8,6 +8,12 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
     {
         public const string StringTable = "OccurrencesUITable";
 
+        /// <summary>{0} = the character who writes.</summary>
+        public const string Sender = "ui.letter.sender";
+
+        /// <summary>One thing an option costs. {0} = units, {1} = the trade resource. Gold is only a number beside its icon.</summary>
+        public const string CostUnits = "ui.option.cost_units";
+
         /// <summary>{0} = gold.</summary>
         public const string GoldGained = "ui.change.gold_gained";
 
@@ -27,6 +33,6 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
         public const string NothingToLose = "ui.change.nothing_to_lose";
 
         /// <summary>Every key above, for <c>OccurrencesContentTests</c>. A new code-resolved key goes here too.</summary>
-        public static readonly string[] AllKeys = { GoldGained, GoldLost, Gained, Lost, Forfeited, NothingToLose };
+        public static readonly string[] AllKeys = { Sender, CostUnits, GoldGained, GoldLost, Gained, Lost, Forfeited, NothingToLose };
     }
 }

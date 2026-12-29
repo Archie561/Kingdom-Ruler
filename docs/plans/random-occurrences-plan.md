@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 5 of 7 are done. Next: step 6.
+**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 6 of 7 are done. Next: step 7.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -294,8 +294,38 @@ user chooses the look from 2–3 sketches, for this window and the one of step 6
 > name, a resource that did not fit at all, and a decision put aside and opened again. Both languages, and all five screen
 > shapes: nothing cut off.
 
-### Step 6 — Decisions
+### Step 6 — Decisions ✔
 The character, the options with their costs, the outcome, and putting a decision aside for later.
+
+> **Done 2026-12-29.** 1,044 EditMode tests pass (1,036 + 8 new). The whole mechanic can be played.
+>
+> **What was built**, in the look of sketch A:
+> - **Who writes**: a small portrait beside "The Old Advisor writes:" and the title. News and incidents with a character show it
+>   too; without one the title stands in the middle. The three placeholder portraits are drawn by script.
+> - **`DecisionOptionView`**, one wide button per option: its text, and its cost or "Free". An option the player cannot fully pay
+>   is switched off, with the cost in red and "Not enough yet" under its text.
+> - **The outcome in the same window**: the sheet turns over and shows what the character says, the changes and Close.
+> - Two sounds, for a choice and for a refused one, and a light haptic for a choice.
+>
+> **Rules it keeps**
+> - A decision is read again four times a second while it is open, so an option becomes payable when a warehouse fills. The
+>   window redraws only when something differs.
+> - The outcome is drawn in the frame of the answer and then stays as it is. For that a popup can now read its data at once
+>   (`Popup.Refresh`), not only at the next refresh.
+> - A cost is not a loss: the header counts down and nothing drops.
+> - A tap outside puts an open decision aside, and closes the window after the answer. There is no Close button before it.
+> - A refused option leaves the window open, with nothing paid.
+> - An option asks for at most three different things. A content test checks it.
+>
+> **Checked in Play mode** with real taps: every option of the old map, among them a paid one that brings nothing; an option too
+> expensive, and one that became payable while the window was open, by gold and by a filling warehouse; a gain, a loss, and a
+> refusal; putting aside and opening again, also after a restart; the next letter after an answer; news and an incident as
+> before. Both languages, all five screen shapes.
+>
+> **What turned out differently:** an invented letter with long Ukrainian texts and two options of three costs each was 1,567
+> high, over the limit of 1,500. The options are more compact now, and it is 1,365. The real decisions are about 1,080.
+>
+> **Not shown:** how much is missing. The manager says only whether an option can be paid.
 
 ### Step 7 — Content, balance and documentation
 The placeholder stories filled up to about 20, the pace checked with the simulation, `docs/modules/RandomOccurrences.md`, a

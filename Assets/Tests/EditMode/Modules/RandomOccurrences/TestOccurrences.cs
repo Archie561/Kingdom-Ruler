@@ -34,6 +34,17 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             return decision;
         }
 
+        /// <summary>A character whose id is <paramref name="id"/>, with a portrait.</summary>
+        public CharacterDefinition Character(string id)
+        {
+            var character = ScriptableObject.CreateInstance<CharacterDefinition>();
+            character.CharacterId = id;
+            character.Portrait    = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.zero);
+            _created.Add(character);
+            _created.Add(character.Portrait);
+            return character;
+        }
+
         /// <summary>The mix of the game, 4 good, 3 decisions, 2 news and 1 bad, and 5 to 10 minutes.</summary>
         public OccurrencesConfig Config(params OccurrenceDefinition[] occurrences)
         {

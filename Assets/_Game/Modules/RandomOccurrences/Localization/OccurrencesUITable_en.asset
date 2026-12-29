@@ -46,6 +46,26 @@ MonoBehaviour:
     m_Localized: There was nothing to lose.
     m_Metadata:
       m_Items: []
+  - m_Id: 3584503554048
+    m_Localized: '{0} writes:'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476864
+    m_Localized: Tap outside to decide later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476865
+    m_Localized: Free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476866
+    m_Localized: Not enough yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3585149476867
+    m_Localized: '{0} {1}'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

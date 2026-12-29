@@ -362,8 +362,9 @@ Assets/
                             # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
                             # OccurrencePicker: which one comes next, OccurrenceAmounts: from shares to
                             # amounts), UI/ (OccurrencesPresenter; Letter/ — the letter on the Kingdom screen
-                            # and the badge on its tab; OccurrencePopup/ — the opened letter; ChangeLine/ —
-                            # one line of what it gave or took); ScriptableObjects/ Config/,
+                            # and the badge on its tab; OccurrencePopup/ — the opened letter; DecisionOption/ —
+                            # one answer to a decision; CostLine/ — one thing it costs; ChangeLine/ — one line of
+                            # what a letter gave or took); ScriptableObjects/ Config/,
                             # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/

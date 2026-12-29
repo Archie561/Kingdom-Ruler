@@ -198,6 +198,15 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
                 .Select(e => $"{e.Item1}: an effect with more than {OccurrencePopup.ChangeLineCount} lines."));
         }
 
+        [Test]
+        public void EveryCost_FitsItsOption()
+        {
+            AssertNone(Config.Occurrences.OfType<DecisionDefinition>()
+                .SelectMany(d => d.Options.Select(option => (d.name, option.Cost)))
+                .Where(o => (o.Cost.GoldPercent != 0 ? 1 : 0) + o.Cost.TradeResources.Length > DecisionOptionView.CostLineCount)
+                .Select(o => $"{o.name}: an option that costs more than {DecisionOptionView.CostLineCount} different things."));
+        }
+
         /// <summary>Missing art is normal mid-project: one grouped warning, never a failure.</summary>
         [Test]
         public void MissingPortraits_AreReportedNotFailed()

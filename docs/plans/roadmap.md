@@ -2,7 +2,7 @@
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
 (stage 2), Cities (stage 3) and region bonuses (stage 4) are built. Now: stage 5, Random
-Occurrences. Its plan is `docs/plans/random-occurrences-plan.md`, with the user's answers from 2026-12-29; steps 1 to 5 of 7 are done. The device build check is on
+Occurrences. Its plan is `docs/plans/random-occurrences-plan.md`, with the user's answers from 2026-12-29; steps 1 to 6 of 7 are done. The device build check is on
 hold.
 
 **To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
