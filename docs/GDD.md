@@ -239,6 +239,10 @@ The rules:
   an accept, a short receipt on the Trade screen lists what was received and, separately, what
   was lost to a full warehouse — so the loss is always visible: a choice, never a silent
   deletion.
+- **The trade bonus** (§9) adds extra units to every accepted offer. The offers on the list keep their terms, and the
+  bonus counts at its size at the moment of the accept. It is worked out on everything the offer brings together, rounded to
+  a whole unit, and shared between the resources. The confirmation shows what the player gets and how much of it comes from
+  the bonus. The extra units need room in the warehouse like all others.
 - **The current offers and the refresh deadline are saved.** Relaunching the app cannot reroll
   the list, which would otherwise be a free substitute for the crystal-priced instant refresh.
 

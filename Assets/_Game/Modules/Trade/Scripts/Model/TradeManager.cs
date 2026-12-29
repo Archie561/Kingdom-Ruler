@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using VContainer;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Clock;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Save;
@@ -33,6 +34,7 @@ namespace KingdomRuler.Modules.Trade
 
         private readonly KingdomLedger       _ledger;
         private readonly IClock              _clock;
+        private readonly ActiveBonuses       _bonuses;
         private readonly TradeConfig         _config;
         private readonly TradeOfferGenerator _generator;
         private readonly OfferRefreshTimer   _refreshTimer = new();
@@ -44,14 +46,15 @@ namespace KingdomRuler.Modules.Trade
         public event Action OffersChanged;
 
         [Inject]
-        public TradeManager(KingdomLedger ledger, IClock clock, TradeConfig config)
-            : this(ledger, clock, config, new System.Random()) { }
+        public TradeManager(KingdomLedger ledger, IClock clock, ActiveBonuses bonuses, TradeConfig config)
+            : this(ledger, clock, bonuses, config, new System.Random()) { }
 
         /// <summary>Takes a seeded RNG so tests can reproduce a batch.</summary>
-        public TradeManager(KingdomLedger ledger, IClock clock, TradeConfig config, System.Random rng)
+        public TradeManager(KingdomLedger ledger, IClock clock, ActiveBonuses bonuses, TradeConfig config, System.Random rng)
         {
             _ledger    = ledger ?? throw new ArgumentNullException(nameof(ledger));
             _clock     = clock  ?? throw new ArgumentNullException(nameof(clock));
+            _bonuses   = bonuses ?? throw new ArgumentNullException(nameof(bonuses));
             if (config == null) throw new ArgumentNullException(nameof(config));   // a UnityEngine.Object: not `??`
             _config    = config;
             _generator = new TradeOfferGenerator(rng ?? throw new ArgumentNullException(nameof(rng)));
@@ -147,6 +150,15 @@ namespace KingdomRuler.Modules.Trade
             return offer != null;
         }
 
+        /// <summary>What every accepted offer is raised by now, in hundredths of a percent.</summary>
+        public int ReceivedBonus => _bonuses.TotalOf(BonusType.TradeReceived);
+
+        /// <summary>
+        /// What accepting an offer brings right now, before any warehouse limit: its terms and the bonus on top. The
+        /// offer itself never changes, so the bonus counts at its size at the moment of the accept (GDD §7).
+        /// </summary>
+        public IReadOnlyList<TradeAmount> ReceivedFrom(TradeOffer offer) => TradeBonus.Apply(offer.Receive, ReceivedBonus);
+
         /// <summary>Every issue with an offer right now — what the player is short of, what will not fit — changing nothing.</summary>
         public TradeOfferEvaluation Evaluate(string offerId)
         {
@@ -162,7 +174,7 @@ namespace KingdomRuler.Modules.Trade
                     issues.Add(new TradeIssue(TradeIssueKind.InsufficientResource, amount.Resource, shortfall));
             }
 
-            foreach (var amount in offer.Receive)
+            foreach (var amount in ReceivedFrom(offer))
             {
                 int excess = amount.Units - RoomIn(amount.Resource);
                 if (excess > 0)
@@ -173,7 +185,7 @@ namespace KingdomRuler.Modules.Trade
         }
 
         /// <summary>
-        /// Take an offer: spend the give side, add the receive side, remove the offer. Refused —
+        /// Take an offer: spend the give side, add the receive side with the bonus, remove the offer. Refused —
         /// spending nothing — only when the give side cannot be paid; a full warehouse loses the
         /// excess, which the result reports.
         /// </summary>
@@ -199,7 +211,7 @@ namespace KingdomRuler.Modules.Trade
 
             var received  = new List<TradeAmount>(offer.Receive.Count);
             var forfeited = new List<TradeAmount>();
-            foreach (var amount in offer.Receive)
+            foreach (var amount in ReceivedFrom(offer))
             {
                 int fitted = _ledger.AddTradeResource(amount.Resource, amount.Units);
                 received.Add(new TradeAmount(amount.Resource, fitted));

@@ -7,7 +7,8 @@ namespace KingdomRuler.Modules.Trade
     /// <remarks>
     /// A loss here is expected, not a bug: overflow warns rather than blocks, so the player may
     /// knowingly accept an offer that overspills, and <see cref="Forfeited"/> is what they chose to
-    /// give up. Per line, <c>received + forfeited == offered</c>; never assert received == offered.
+    /// give up. Per line, <c>received + forfeited</c> is the offered amount with the bonus on top; never
+    /// assert that all of it was received.
     /// </remarks>
     public readonly struct TradeAcceptResult
     {

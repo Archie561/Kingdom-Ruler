@@ -1130,7 +1130,8 @@ A region's population makes something better in another module (`GDD.md` §9), a
 - **`Changed` is raised only when a value really changed, with the new total already in place.** Subscribers run inside
   the call that changed it, so whoever reports does so last, once its own state is settled. A module whose accrual
   depends on a bonus keeps the total it is producing with: on `Changed` it settles at that one, then takes the new one
-  (§4.5). Economy does (`BusinessHolding.SetIncomeBonus`).
+  (§4.5). Economy does (`BusinessHolding.SetIncomeBonus`). One that needs the bonus only at a single moment, as Trade does
+  at an accept, just reads the total then.
 
 **A new kind of bonus** takes a `BonusType`, its name in `SharedTable` under the derived key (`BonusText.NameKey`), and
 the place that reads it. Any region can then have it.

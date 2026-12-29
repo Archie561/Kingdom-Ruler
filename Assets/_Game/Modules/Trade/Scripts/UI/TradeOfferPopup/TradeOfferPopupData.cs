@@ -10,7 +10,12 @@ namespace KingdomRuler.Modules.Trade.UI
     public readonly struct TradeOfferPopupData : IEquatable<TradeOfferPopupData>
     {
         public readonly ResourceAmountViewData[] Give;
+
+        /// <summary>What the player gets, with the bonus in it.</summary>
         public readonly ResourceAmountViewData[] Receive;
+
+        /// <summary>"With bonus: +5 (+2.1%)", or null when the bonus adds nothing to this offer.</summary>
+        public readonly string BonusNote;
 
         /// <summary>One line per resource the player cannot pay, or null. Any blocker disables Accept.</summary>
         public readonly string Blockers;
@@ -21,17 +26,18 @@ namespace KingdomRuler.Modules.Trade.UI
         public readonly bool CanAccept;
 
         public TradeOfferPopupData(ResourceAmountViewData[] give, ResourceAmountViewData[] receive,
-                                   string blockers, string warnings, bool canAccept)
+                                   string bonusNote, string blockers, string warnings, bool canAccept)
         {
             Give      = give;
             Receive   = receive;
+            BonusNote = bonusNote;
             Blockers  = blockers;
             Warnings  = warnings;
             CanAccept = canAccept;
         }
 
         public bool Equals(TradeOfferPopupData other) =>
-            CanAccept == other.CanAccept && Blockers == other.Blockers && Warnings == other.Warnings
+            CanAccept == other.CanAccept && BonusNote == other.BonusNote && Blockers == other.Blockers && Warnings == other.Warnings
             && ResourceAmountViewData.SequenceEqual(Give, other.Give)
             && ResourceAmountViewData.SequenceEqual(Receive, other.Receive);
 

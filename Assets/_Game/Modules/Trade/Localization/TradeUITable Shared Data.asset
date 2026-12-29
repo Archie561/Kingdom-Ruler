@@ -115,6 +115,10 @@ MonoBehaviour:
     m_Key: ui.upgrade.pair_too_small
     m_Metadata:
       m_Items: []
+  - m_Id: 43851838957527040
+    m_Key: ui.offer.bonus
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

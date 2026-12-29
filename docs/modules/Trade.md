@@ -33,6 +33,7 @@ Modules/Trade/
       TradeOfferGenerator.cs            a batch: the band mix and each offer's resources
       TradeOfferSizing.cs               how big an offer is, and its split across resources
       TradeOfferAllocator.cs            whole-number splits: stochastic and largest-remainder
+      TradeBonus.cs                     what an offer brings with the bonus on top
       OfferRefreshTimer.cs              the 20-minute refresh, as a deadline
       WarehouseCurve.cs                 capacity per level, and the cap
       TradeResourcePair.cs              which resource pays for which upgrade
@@ -104,6 +105,7 @@ both are Ledger-owned display data that other mechanics share (`ARCHITECTURE.md`
 | `TradeOffer` | Immutable terms: id, give and receive amounts, profitability band, totals. Validates itself — no empty side, every amount ≥ 1, no resource twice or on both sides. `TryCreate` for loading a save. |
 | `TradeOfferGenerator` | A batch: the 30/45/25 band mix (§6.7), two or three resources a side from one shuffled list (so the sides never overlap), the band's multiplier, then `TradeOfferSizing`. Takes a `System.Random` so tests can seed it. |
 | `TradeOfferSizing` | `GiveTotal`, `ReceiveTotal` and `Split` (§4). Static and pure. |
+| `TradeBonus` | `Apply(offered, bonus)`: what an offer brings with the bonus on top (§6.17). Static and pure. |
 | `TradeOfferAllocator` | Two ways to split a whole number into whole parts that sum exactly: `ApportionStochastic` (a ratio over many batches) and `ApportionLargestRemainder` (one offer's amounts). |
 | `OfferRefreshTimer` | When the list is next replaced. Stores a **deadline** (§6.4). Pure — handed `now`. |
 | `WarehouseCurve` | `Capacity(config, level)` and `TopLevel(config)`. Clamps every level to `0..TopLevel` and every result to a safe range, whatever the asset or the save holds. |
@@ -120,6 +122,7 @@ event Action OffersChanged;
 
 IReadOnlyList<TradeOffer> Offers;   DateTime? NextRefreshDueUtc;   float SecondsUntilRefresh;
 bool TryGetOffer(id, out TradeOffer);   TradeOfferEvaluation Evaluate(id);   TradeAcceptResult AcceptOffer(id);
+int ReceivedBonus;                      IReadOnlyList<TradeAmount> ReceivedFrom(TradeOffer);   // with the bonus
 
 int InstantRefreshCost;            bool CanAffordInstantRefresh;          bool TryInstantRefresh();
 
@@ -144,7 +147,7 @@ and one taking a `System.Random` for tests.
 | `OfferListView` | The scrolling list. Keeps one row per offer id, so an accepted offer's row fades out alone and a new batch staggers in (§6.9). |
 | `OfferRowView` | One offer: three give and three receive slots, one button over the whole row. Never marked or disabled (§6.2). |
 | `ResourceAmountView` | One "12 Stone" line — icon, amount, name. Shared by the rows and the offer confirmation; `ShowAll` fills a set of slots and hides the rest. |
-| `TradeOfferPopup` | `Popup<TradeOfferPopupData, TradeOfferPopupChoice>`: the terms, a blocker line per resource short (Accept inactive), a warning line per resource that will lose units (Accept active). |
+| `TradeOfferPopup` | `Popup<TradeOfferPopupData, TradeOfferPopupChoice>`: the terms with the bonus in what is received, a line naming the part from the bonus, a blocker line per resource short (Accept inactive), a warning line per resource that will lose units (Accept active). |
 | `WarehousePopup` | `Popup<WarehousePopupData, WarehousePopupChoice>`: one warehouse — level, stock, the regen read-outs and the upgrade (§6.14). |
 | `TradeReceiptView` | The strip shown after an accept (§6.15). |
 | `…ViewData`, `…PopupData` | Exactly what each view draws, already localized; views never see a `TradeOffer`. `ResourceTileViewData` carries no strings, because it is read every frame. Both popup data types compare field by field, arrays element by element, because popups re-read them at 4 Hz. |
@@ -256,7 +259,7 @@ OfferRowView tapped → OfferListView.OfferPressed(id) → TradePresenter.OpenOf
              2. unknown id → Refused(OfferUnavailable), Ledger untouched
              3. Evaluate → any blocking issue → Refused, nothing spent
              4. spend the give side
-             5. add the receive side, keeping what fit → Received, the rest → Forfeited
+             5. add the receive side with the bonus (§6.17), keeping what fit → Received, the rest → Forfeited
              6. remove the offer, OffersChanged once (the deadline does not move)
           └─ accept sound + haptic → TradeCompleted(receipt) → TradeReceiptView.Show
              OffersChanged → StateChanged → the accepted row fades out
@@ -328,7 +331,7 @@ this, and it is false for `WouldOverflowWarehouse`. This is the easiest rule her
 because "the warehouse is full" reads like a reason to refuse. Three things depend on it:
 
 - `TradeAcceptResult.Received` legitimately reports **less** than the offer stated: the invariant is
-  `received == min(requested, free space)`, never `received == requested`.
+  `received == min(offered + bonus, free space)`, never `received == offered`.
 - `Forfeited` is what the player knowingly gave up, and it equals the excess the confirmation warned
   of (tested). The receipt shows it on lines of its own.
 - Accept stays **enabled** with warnings showing.
@@ -503,6 +506,19 @@ a tap; a new trade replaces it.
   whole amount, which would show for one frame.
 - A resource without an icon flies as the header's trade resources icon.
 
+### 6.17 The bonus is added when an offer is accepted
+The total of `BonusType.TradeReceived` in `ActiveBonuses` (`ARCHITECTURE.md` §4.9) raises what every accepted offer brings.
+
+- **An offer's terms never change** (§6.6). The bonus counts at its size at the moment of the accept, and
+  `TradeManager.ReceivedFrom` is the one place that adds it. The confirmation, the overflow warning and the accept all ask
+  it, so they cannot disagree.
+- **It is worked out on the whole offer, halves up, and then shared in proportion** (largest remainder). Line by line, +2% of
+  22 units would always round to nothing.
+- **The extra units are received like any others**: they need room, count for the warning, can be lost, stand in the
+  receipt and fly.
+- The list shows the terms. The confirmation shows what the player gets, and "With bonus: +5 (+2.1%)" under it. When the
+  bonus is too small to add a unit to an offer, it is not named there.
+
 ---
 
 ## 7. How to extend
@@ -541,10 +557,11 @@ popups and the receipt all pick it up.
 
 | File | Covers |
 |---|---|
-| `TradeManagerTests` (59) | Lifecycle, the clock subscription, `OffersChanged` (once per accept, only on replacement), sizing from current capacities and never resizing, the accept transaction (shortfall, stale id, regen first, received and forfeited equal to the warned excess), the instant refresh, the upgrade (**quoted == charged** at every level, crystals for exactly the missing units, never more than one level ahead of the pair, rounding up, at the cap), the regen read-outs, save/load (exact terms, remaining time kept, levels authoritative and clamped, damaged names, timestamps and offers, a schema-7 decimal file, a real JSON round trip) |
-| `TradePresenterTests` (35) | Tile data (level from 1, no strings, an external Ledger change seen with no event), offer rows, both popups' data (blockers, every loss, a missing offer, the cap shown as 20, rate and time to full, equality), prices are the manager's, refresh sound and haptic gating, `OffersArrived` only on a refresh, an accept returning exactly what each warehouse took, its sound and haptic, the tile waiting for flying units, locale and visibility re-renders, opening any popup spends nothing |
+| `TradeManagerTests` (63) | Lifecycle, the clock subscription, `OffersChanged` (once per accept, only on replacement), sizing from current capacities and never resizing, the accept transaction (shortfall, stale id, regen first, received and forfeited equal to the warned excess), the bonus (extra units, its size at the accept, the warning and the loss, another kind ignored), the instant refresh, the upgrade (**quoted == charged** at every level, crystals for exactly the missing units, never more than one level ahead of the pair, rounding up, at the cap), the regen read-outs, save/load (exact terms, remaining time kept, levels authoritative and clamped, damaged names, timestamps and offers, a schema-7 decimal file, a real JSON round trip) |
+| `TradePresenterTests` (37) | Tile data (level from 1, no strings, an external Ledger change seen with no event), offer rows, both popups' data (blockers, every loss, the part from the bonus, a missing offer, the cap shown as 20, rate and time to full, equality), prices are the manager's, refresh sound and haptic gating, `OffersArrived` only on a refresh, an accept returning exactly what each warehouse took, its sound and haptic, the tile waiting for flying units, locale and visibility re-renders, opening any popup spends nothing |
 | `TradeOfferGeneratorTests` (14) | The 30/45/25 mix across 2,000 seeded batches and at uneven capacities, per-batch floors, sides never overlapping, 2–3 types a side, every amount within its bound of its own warehouse at the maximum share, offers growing with capacity, the bands, unique ids |
 | `TradeOfferSizingTests` (8) | The worked totals, the smaller side, the minimum, halves rounding up, distinct bands at the minimum, an exact proportional split |
+| `TradeBonusTests` (9) | The extra units: rounding on the whole offer, sharing, the order, nothing lost or shrunk, a damaged offer |
 | `TradeOfferAllocatorTests` (4) | Both splits sum exactly on every call; the stochastic one hits its targets in expectation; no targets give no parts |
 | `TradeOfferTests` (9) | Totals, immutability, damaged terms refused, overflow warning but not blocking |
 | `OfferRefreshTimerTests` (13) | One refresh per settle, phase kept, backwards clocks, restore, the one-interval pull-in |

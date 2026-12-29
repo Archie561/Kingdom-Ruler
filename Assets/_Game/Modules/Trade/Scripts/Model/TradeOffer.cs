@@ -25,7 +25,7 @@ namespace KingdomRuler.Modules.Trade
         /// <summary>What the player gives, in display order.</summary>
         public IReadOnlyList<TradeAmount> Give { get; }
 
-        /// <summary>What the player receives before any warehouse limit, in display order.</summary>
+        /// <summary>What the player receives before the bonus and any warehouse limit, in display order.</summary>
         public IReadOnlyList<TradeAmount> Receive { get; }
 
         public TradeProfitability Profitability { get; }

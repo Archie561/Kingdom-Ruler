@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using KingdomRuler.Modules.Trade;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Save;
@@ -25,6 +26,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
 
         private FakeClock     _clock;
         private KingdomLedger _ledger;
+        private ActiveBonuses _bonuses;
         private TradeConfig   _config;
         private TradeManager  _manager;
 
@@ -33,6 +35,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         {
             _clock   = new FakeClock();
             _ledger  = new KingdomLedger(new EventBus());
+            _bonuses = new ActiveBonuses();
             _config  = ScriptableObject.CreateInstance<TradeConfig>();
             _manager = NewManager();
         }
@@ -40,13 +43,16 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         [TearDown]
         public void TearDown() => UnityEngine.Object.DestroyImmediate(_config);
 
-        private TradeManager NewManager(int seed = 42) => new TradeManager(_ledger, _clock, _config, new System.Random(seed));
+        private TradeManager NewManager(int seed = 42) => new TradeManager(_ledger, _clock, _bonuses, _config, new System.Random(seed));
 
         private void Wait(double seconds)
         {
             _clock.Advance(TimeSpan.FromSeconds(seconds));
             _manager.AdvanceTo(_clock.UtcNow);
         }
+
+        /// <summary>In hundredths of a percent: 1,000 is 10%.</summary>
+        private void SetBonus(int hundredths) => _bonuses.Set("mountains", BonusType.TradeReceived, hundredths);
 
         private int Stock(TradeResourceType type) => _ledger.GetTradeResource(type).Amount;
 
@@ -435,6 +441,66 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             Assert.AreEqual(40, result.Received.Sum(a => a.Units));
         }
 
+        // ── The bonus ─────────────────────────────────────────────────────────────
+
+        [Test]
+        public void TheBonus_AddsUnitsToAnAcceptedOffer_AndCostsNothingMore()
+        {
+            LoadOffers(StandardOffer());
+            PayFor(StandardOffer());
+            SetBonus(1_000);
+
+            var result = _manager.AcceptOffer("o1");
+
+            Assert.AreEqual(33, Stock(Clay), "10% of 40 units is 4: three here and one there.");
+            Assert.AreEqual(11, Stock(Metal));
+            CollectionAssert.AreEqual(new[] { 33, 11 }, result.Received.Select(a => a.Units));
+            Assert.AreEqual(0, Stock(Stone));
+            Assert.AreEqual(0, Stock(Wood));
+        }
+
+        [Test]
+        public void TheBonus_CountsAtItsSizeAtTheAccept_AndLeavesTheOfferAsItIs()
+        {
+            SetBonus(5_000);
+            LoadOffers(StandardOffer());
+            PayFor(StandardOffer());
+
+            Assert.AreEqual(40, _manager.Offers.Single().TotalReceive);
+            Assert.AreEqual(60, _manager.ReceivedFrom(_manager.Offers.Single()).Sum(a => a.Units));
+
+            SetBonus(1_000);
+            Assert.AreEqual(44, _manager.AcceptOffer("o1").Received.Sum(a => a.Units));
+        }
+
+        /// <summary>The extra units need room like any others, and what does not fit is warned of and lost the same way.</summary>
+        [Test]
+        public void TheBonus_IsPartOfTheOverflowWarning_AndOfWhatIsLost()
+        {
+            LoadOffers(StandardOffer());
+            PayFor(StandardOffer());
+            _ledger.AddTradeResource(Clay, 70);   // room for exactly the 30 offered
+            SetBonus(1_000);
+
+            var warning = _manager.Evaluate("o1").Issues.Single();
+            Assert.AreEqual(TradeIssueKind.WouldOverflowWarehouse, warning.Kind);
+            Assert.AreEqual(3, warning.Units);
+
+            var result = _manager.AcceptOffer("o1");
+            Assert.AreEqual(100, Stock(Clay));
+            Assert.AreEqual(3, result.Forfeited.Single().Units);
+        }
+
+        [Test]
+        public void ABonusOfAnotherKind_AddsNothing()
+        {
+            LoadOffers(StandardOffer());
+            PayFor(StandardOffer());
+            _bonuses.Set("valley", BonusType.EconomyIncome, 5_000);
+
+            Assert.AreEqual(40, _manager.AcceptOffer("o1").Received.Sum(a => a.Units));
+        }
+
         // ── Warehouse upgrades ────────────────────────────────────────────────────
 
         [Test]
@@ -651,7 +717,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
         private TradeManager Reloaded()
         {
             var dto = _manager.ToDto();
-            var manager = new TradeManager(_ledger, _clock, _config, new System.Random(999));
+            var manager = new TradeManager(_ledger, _clock, _bonuses, _config, new System.Random(999));
             manager.LoadFromDto(dto);
             return manager;
         }
@@ -826,7 +892,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             _manager.InitializeNewGame();
 
             var json     = Newtonsoft.Json.JsonConvert.SerializeObject(_manager.ToDto());
-            var restored = new TradeManager(_ledger, _clock, _config, new System.Random(7));
+            var restored = new TradeManager(_ledger, _clock, _bonuses, _config, new System.Random(7));
             restored.LoadFromDto(Newtonsoft.Json.JsonConvert.DeserializeObject<TradeStateDto>(json));
 
             CollectionAssert.AreEqual(_manager.Offers.Select(o => o.Id), restored.Offers.Select(o => o.Id));

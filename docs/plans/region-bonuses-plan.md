@@ -1,6 +1,6 @@
 # Region bonuses — implementation plan
 
-**Progress:** accepted by the user on 2026-12-28. Steps 1 and 2 of 5 are done. Next: step 3.
+**Progress:** accepted by the user on 2026-12-28. Steps 1 to 3 of 5 are done. Next: step 4.
 
 > Implements **GDD §9, "Region bonus"**, stage 4 of `docs/plans/roadmap.md`. One step per prompt, and only when the user
 > asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step is
@@ -154,9 +154,33 @@ storages, so most tests are here: past hours at the old rate, time away, a demol
 > **Seen on the way:** the first percents are hardly visible. One bakery makes 35 gold an hour, and +0.4% of that is less than
 > one gold, so its rate stays 35 while the panel already names the bonus.
 
-### Step 3 — More received goods in Trade
+### Step 3 — More received goods in Trade ✔
 The extra units in the confirmation, the warehouse warning, the receipt and the flights. Tests: rounding, sharing between
 resources, small offers, a full warehouse.
+
+> **Done 2026-12-29.** 950 EditMode tests pass (935 + 15 new).
+>
+> **What was built**
+> - **`TradeBonus.Apply`** works out the extra units on the whole offer, halves up, and shares them in proportion.
+> - **`TradeManager.ReceivedFrom`** is what an offer brings right now, with the bonus. The confirmation, the warning about a full
+>   warehouse and the accept all use it, so they always agree.
+> - **The confirmation** shows the full amounts, and under them the part from the bonus: "With bonus: +12 (+3%)". The line is
+>   hidden when the bonus adds no unit to that offer.
+>
+> **Rules it keeps**
+> - The offers on the list and in the save never change. The bonus counts at its size at the moment of the accept.
+> - Extra units need room like all others: they are warned of, lost, listed in the receipt and flown to the tiles the same way.
+>
+> **Different from Economy:** the rate there is rounded down, the units here to the nearest one. An early offer moves 40 to 60
+> units, and rounding down would give nothing at all for a long time.
+>
+> **Checked in Play mode** with real taps, on a test copy of the player's save with Snowy Mountains at 100%:
+> - 300 Clay and 100 Metal became 309 and 103 in the confirmation, the warehouses, the receipt and the flights.
+> - The largest offers there can be, 45,666 of three resources, with two full warehouses: what was warned of was lost.
+> - An offer of 16 units showed no bonus.
+> - The confirmation in all five shapes, and in both languages on a phone: nothing cut off.
+>
+> **Seen on the way:** with +3%, an offer needs at least 17 units to get one more, and with +1% at least 50.
 
 ### Step 4 — The bonus on the map
 The region's plate shows the bonus now and what 100% would give. A locked region shows what it will bring. After a build

@@ -248,7 +248,7 @@ places are the corner above the plate on the right, and the top right corner.
 | **Gold costs less here than in Economy** | Bigger amounts cost less per coin (`GDD.md` §12). This window sells all the missing gold at once, Economy one unit at a time, and bought gold is free to spend anywhere. So gold bought here is about 30% cheaper than the same businesses bought one by one. **To be settled: gold must cost the same everywhere** (`docs/plans/roadmap.md`, "To settle"). |
 | Placeholder content and art | Two regions of the finished game, names and costs that will be tuned, pictures drawn by a script. Cities of one tier share theirs. |
 | No icons for resources and characteristics | The cost names them instead. An icon set in their registries appears by itself; that layout has not been seen yet. |
-| Region bonuses are not shown on this screen, and the Trade one has no effect | Economy uses its bonus and shows it in the business panel. `docs/plans/region-bonuses-plan.md`, steps 3 and 4. |
+| Region bonuses are not shown on this screen | Economy and Trade use them and show them where they act. `docs/plans/region-bonuses-plan.md`, step 4. |
 | Sounds and haptics are stubs | As everywhere, until stage 6. |
 | Not run on a phone | The feel of the swipe distances and speeds is still open. They are fields on `MapView`. |
 | Decimal separator follows the device | As in `docs/modules/Economy.md` §9. |
