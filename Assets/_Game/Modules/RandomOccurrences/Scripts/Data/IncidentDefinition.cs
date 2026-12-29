@@ -13,5 +13,7 @@ namespace KingdomRuler.Modules.RandomOccurrences
         public OccurrenceEffects Effects = new();
 
         public override OccurrenceKind Kind => IsGood ? OccurrenceKind.GoodIncident : OccurrenceKind.BadIncident;
+
+        public override bool TakesGold => Effects.GoldPercent < 0;
     }
 }

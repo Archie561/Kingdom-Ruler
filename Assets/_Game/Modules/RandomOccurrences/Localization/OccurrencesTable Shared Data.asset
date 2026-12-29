@@ -195,6 +195,142 @@ MonoBehaviour:
     m_Key: occurrence.city_guard.outcome3
     m_Metadata:
       m_Items: []
+  - m_Id: 17842486353920
+    m_Key: occurrence.river_clay.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17842612183040
+    m_Key: occurrence.river_clay.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843270688768
+    m_Key: occurrence.new_star.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843270688769
+    m_Key: occurrence.new_star.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843971137536
+    m_Key: occurrence.goat_shortcut.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843971137537
+    m_Key: occurrence.goat_shortcut.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17844562534400
+    m_Key: occurrence.spelling_contest.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17844562534401
+    m_Key: occurrence.spelling_contest.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845091016704
+    m_Key: occurrence.lake_monster.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845091016705
+    m_Key: occurrence.lake_monster.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190784
+    m_Key: occurrence.tower_bear.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190785
+    m_Key: occurrence.tower_bear.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190786
+    m_Key: occurrence.tower_bear.option1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190787
+    m_Key: occurrence.tower_bear.outcome1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190788
+    m_Key: occurrence.tower_bear.option2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190789
+    m_Key: occurrence.tower_bear.outcome2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190790
+    m_Key: occurrence.tower_bear.option3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190791
+    m_Key: occurrence.tower_bear.outcome3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004736
+    m_Key: occurrence.counting_machine.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004737
+    m_Key: occurrence.counting_machine.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004738
+    m_Key: occurrence.counting_machine.option1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004739
+    m_Key: occurrence.counting_machine.outcome1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004740
+    m_Key: occurrence.counting_machine.option2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004741
+    m_Key: occurrence.counting_machine.outcome2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004742
+    m_Key: occurrence.counting_machine.option3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004743
+    m_Key: occurrence.counting_machine.outcome3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098432
+    m_Key: occurrence.creaking_bridge.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098433
+    m_Key: occurrence.creaking_bridge.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098434
+    m_Key: occurrence.creaking_bridge.option1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098435
+    m_Key: occurrence.creaking_bridge.outcome1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098436
+    m_Key: occurrence.creaking_bridge.option2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098437
+    m_Key: occurrence.creaking_bridge.outcome2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098438
+    m_Key: occurrence.creaking_bridge.option3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098439
+    m_Key: occurrence.creaking_bridge.outcome3
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

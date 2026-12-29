@@ -35,6 +35,12 @@ namespace KingdomRuler.Modules.RandomOccurrences
 
         public abstract OccurrenceKind Kind { get; }
 
+        /// <summary>
+        /// Whether the player can lose or spend gold on it. Such a one comes only to a player with an income: a new game starts
+        /// with exactly the price of the first business, and without that gold there is no way to earn any.
+        /// </summary>
+        public abstract bool TakesGold { get; }
+
         public string TitleKey => BuildTitleKey(OccurrenceId);
         public string TextKey  => BuildTextKey(OccurrenceId);
 

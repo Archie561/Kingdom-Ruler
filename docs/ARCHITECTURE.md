@@ -357,7 +357,7 @@ Assets/
                             # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
                             # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
-      RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md.
+      RandomOccurrences/    # the letters on the Kingdom screen (GDD §10), docs/modules/RandomOccurrences.md.
                             # Data/ (OccurrenceDefinition with a type each for news, incidents and decisions,
                             # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
                             # OccurrencePicker: which one comes next, OccurrenceAmounts: from shares to
@@ -385,6 +385,8 @@ docs/
     Laws.md              # per-module architecture — see note below
     Trade.md             # ditto, for the Trade mechanic
     Economy.md           # ditto, for the Economy mechanic
+    Cities.md            # ditto, for the Cities mechanic
+    RandomOccurrences.md # ditto, for the Random Occurrences mechanic
     Popups.md            # the popup system
     ResourceHeader.md    # the resource header, also a system
 CLAUDE.md

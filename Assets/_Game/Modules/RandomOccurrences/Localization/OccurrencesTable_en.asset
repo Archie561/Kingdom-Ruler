@@ -214,6 +214,151 @@ MonoBehaviour:
     m_Localized: It did, until the first nail.
     m_Metadata:
       m_Items: []
+  - m_Id: 17842486353920
+    m_Localized: The river has moved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17842612183040
+    m_Localized: After the flood the river runs somewhere else and has left a bank
+      of fine clay behind. The potters are happy. The ferryman is not.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843270688768
+    m_Localized: A star of your own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843270688769
+    m_Localized: Our astronomers have found a new star and named it after you. It
+      is rather small, but it never blinks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843971137536
+    m_Localized: The goats' shortcut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17843971137537
+    m_Localized: The goats of Goat Ridge took a shortcut, and half a hillside came
+      down after them. The goats are well, and there is plenty of stone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17844562534400
+    m_Localized: The spelling contest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17844562534401
+    m_Localized: The school of {0} has won the kingdom's spelling contest. The diploma
+      has two mistakes in it, and the children found both.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845091016704
+    m_Localized: The monster in the lake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845091016705
+    m_Localized: The fishermen of Lakeside have seen a monster again. They say it
+      is polite and likes cheese. The cheese seller says so too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190784
+    m_Localized: A bear in the watchtower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190785
+    m_Localized: A bear has moved into the watchtower. It sleeps by day and snores
+      by night, and nobody wants to wake it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190786
+    m_Localized: Hire a bear tamer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190787
+    m_Localized: The bear now guards the tower itself. It has not been late once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190788
+    m_Localized: Fence off the tower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190789
+    m_Localized: The bear took the fence upstairs and made a bed of it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190790
+    m_Localized: Let it sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17845699190791
+    m_Localized: The guards now keep watch from below. They see mostly the tower.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004736
+    m_Localized: The counting machine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004737
+    m_Localized: The merchant has brought a machine that counts by itself. He cannot
+      explain how it works, but he can explain the price.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004738
+    m_Localized: Buy the machine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004739
+    m_Localized: The scholars argued with it for three days and lost. Now they study
+      it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004740
+    m_Localized: Trade for the drawings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004741
+    m_Localized: The drawings made no sense until someone turned them over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004742
+    m_Localized: Fingers will do
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846278004743
+    m_Localized: The merchant nods, counts his money on his fingers and leaves.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098432
+    m_Localized: The bridge creaks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098433
+    m_Localized: The bridge of {0} creaks so loudly that people greet it. Something
+      should be done before it answers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098434
+    m_Localized: Build it of stone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098435
+    m_Localized: The new bridge is silent. Some people miss the old one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098436
+    m_Localized: Collect a toll for repairs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098437
+    m_Localized: People pay and grumble. The bridge creaks, and now so do they.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098438
+    m_Localized: Put up a warning sign
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17846798098439
+    m_Localized: The sign fell off the bridge first.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

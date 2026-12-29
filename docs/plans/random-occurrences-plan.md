@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 6 of 7 are done. Next: step 7.
+**Progress:** finished on 2026-12-29, all 7 steps. `docs/modules/RandomOccurrences.md` is the reference from here on.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -327,9 +327,36 @@ The character, the options with their costs, the outcome, and putting a decision
 >
 > **Not shown:** how much is missing. The manager says only whether an option can be paid.
 
-### Step 7 — Content, balance and documentation
+### Step 7 — Content, balance and documentation ✔
 The placeholder stories filled up to about 20, the pace checked with the simulation, `docs/modules/RandomOccurrences.md`, a
 full pass, the pull request and the merge.
+
+> **Done 2026-12-29.** 1,046 EditMode tests pass (1,044 + 2 new).
+>
+> **The content**: 20 stories, 8 of them new, in both languages. There are as many of each kind as the bag asks for, twice over,
+> so none repeats sooner than the others. Every trade resource and every characteristic is in at least one.
+>
+> | | No city | One city | Any city |
+> |---|---:|---:|---:|
+> | Good incidents | 4 | 2 | 2 |
+> | Bad incidents | 2 | | |
+> | News | 2 | 1 | 1 |
+> | Decisions | 4 | | 2 |
+>
+> Of 11 paid options 2 lead to nothing, and one free option brings gold and costs Welfare.
+>
+> **What the simulation found**, with 160 players compared one by one with the same players without letters:
+> - **A new player could lose the gold for their first business** and then had no way to earn more. Now nothing that can take
+>   gold comes before there is an income (`GDD.md` §10).
+> - **Gold for an option was too dear.** At ¾ to 1 hour of income, a player who always paid had 12 to 15% less income on days 10
+>   to 20. It is 0.4 to ½ hour now, and that player reaches every region at the usual time, with levels 0.7 higher on day 30.
+> - **Letters do not change the pace.** With four short visits a day every milestone stays within 0.3 days. An hour in one
+>   go every day brings 6% more income on day 20, four more hours a day 15%, and characteristics three levels higher on day 30.
+>
+> **Checked in Play mode** with real taps: a new game with 13 letters before the first business and 12 after it, and all 20
+> stories in both languages. The highest window is 1,080 of the 1,500 there are.
+>
+> **Left open:** the time between letters for someone who plays for hours, and how much is missing for an option.
 
 ## 5. Smaller defaults
 

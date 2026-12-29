@@ -18,7 +18,7 @@ MonoBehaviour:
   Character: {fileID: 11400000, guid: bb348b947aa7e1040a7645134ec7dc15, type: 2}
   Options:
   - Cost:
-      GoldPercent: 100
+      GoldPercent: 50
       TradeResources: []
     Effects:
       GoldPercent: 0

@@ -19,8 +19,8 @@ namespace KingdomRuler.Modules.RandomOccurrences
     /// says which. The countdown starts when a letter is dealt with: news and incidents when they are opened, a decision when
     /// it is answered.</para>
     ///
-    /// <para><b>What is in a letter is drawn when it is opened</b>, not when it arrives. So it always fits the cities the player
-    /// has at that moment.</para>
+    /// <para><b>What is in a letter is drawn when it is opened</b>, not when it arrives. So it always fits the cities and
+    /// the income the player has at that moment.</para>
     ///
     /// <para><b>An opened decision is kept until it is answered</b>, and saved, so putting it aside or closing the game never
     /// swaps it for another one.</para>
@@ -130,7 +130,7 @@ namespace KingdomRuler.Modules.RandomOccurrences
             var cities = _ledger.Kingdom.Cities;
             if (_openDecision != null && OccurrencePicker.StillFits(_openDecision, cities)) return _openDecision;
 
-            var occurrence = _picker.Pick(cities);
+            var occurrence = _picker.Pick(cities, hasIncome: _ledger.GoldPerHour > 0);
             if (occurrence == null)
                 Debug.LogError("[OccurrencesManager] No occurrence fits this player; the next one is tried later.");
 

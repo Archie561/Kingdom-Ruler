@@ -36,6 +36,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             _clock   = new FakeClock();
             _bus     = new EventBus();
             _ledger  = new KingdomLedger(_bus);
+            _ledger.SetGoldPerHour(35);   // one bakery: without an income nothing that takes gold comes
             Start(_content.ConfigOf(OccurrenceKind.News, _content.News("a"), _content.News("b"), _content.News("c")));
         }
 
@@ -394,6 +395,34 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             Build("city.mill");
 
             Assert.AreEqual("city.mill", _manager.Open().CityId);
+        }
+
+        /// <summary>The letter knows the player's income from the Ledger, at the moment it is opened.</summary>
+        [Test]
+        public void WhatTakesGold_WaitsForTheFirstBusiness()
+        {
+            var mice = _content.Incident("mice", isGood: false);
+            mice.Effects.GoldPercent = -50;
+            var config = _content.ConfigOf(OccurrenceKind.BadIncident, mice, _content.News("news"));
+            config.News = 1;
+            _ledger.SetGoldPerHour(0);
+            _ledger.AddGold(100);
+            Start(config);
+
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.AreEqual("news", _manager.Open().Definition.OccurrenceId);
+                Elapse(TimeSpan.FromMinutes(10));
+            }
+            Assert.AreEqual(100, _ledger.Gold);
+
+            _ledger.SetGoldPerHour(35);
+            for (int i = 0; i < 2; i++)
+            {
+                _manager.Open();
+                Elapse(TimeSpan.FromMinutes(10));
+            }
+            Assert.Less(_ledger.Gold, 100, "With a bakery it comes like any other.");
         }
 
         [Test]

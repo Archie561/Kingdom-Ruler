@@ -50,6 +50,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             _haptics      = new FakeHapticService();
             _localization = new FakeLocalizationService();
             _ledger       = new KingdomLedger(new EventBus());
+            _ledger.SetGoldPerHour(35);   // one bakery: without an income nothing that takes gold comes
 
             var config = _content.ConfigOf(OccurrenceKind.News, _content.News("a"), _content.News("b"));
             Start(config);

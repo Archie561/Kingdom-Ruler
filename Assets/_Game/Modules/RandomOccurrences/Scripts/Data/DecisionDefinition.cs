@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace KingdomRuler.Modules.RandomOccurrences
@@ -11,6 +12,8 @@ namespace KingdomRuler.Modules.RandomOccurrences
         public DecisionOption[] Options = new DecisionOption[0];
 
         public override OccurrenceKind Kind => OccurrenceKind.Decision;
+
+        public override bool TakesGold => Options.Any(option => option.Cost.GoldPercent > 0 || option.Effects.GoldPercent < 0);
 
         /// <summary>What the button of an option says.</summary>
         /// <param name="option">Its place in <see cref="Options"/>, from 0. The keys count from 1.</param>

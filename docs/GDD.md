@@ -526,7 +526,7 @@ opening them.
   |---|---|
   | Trade resource | that resource's warehouse **capacity** |
   | Characteristic | the points **required for its current level** |
-  | Gold | the kingdom's total **gold per hour** from businesses (§8) |
+  | Gold | the kingdom's total **gold per hour** from businesses (§8), at least one unit of the cheapest one's |
 
 - **An Incident's loss takes at most what is there.** A player with too little simply loses all of
   it; no occurrence is skipped for that reason. A characteristic loss never crosses the permanent level
@@ -548,7 +548,9 @@ opening them.
   the same kind of shuffle bag as the law deck (§6). A repeated joke kills news.
 - **Eligibility:** an occurrence tied to a city is offered only while the player owns that city, and a template only
   while they own any.
-  There is no "has enough of this resource" check (see Effects).
+  There is no "has enough of this resource" check (see Effects), with one exception: **nothing that can take gold is offered
+  before the player has an income.** A new game starts with exactly the price of the first business (§8), and without that
+  gold there would be no way to earn any.
 - **The mix**, of every ten: 4 good incidents, 3 decisions, 2 news, 1 bad incident. Accepted for now, tuned later.
 
 ### Making the button worth tapping
@@ -685,8 +687,7 @@ animates on selection. See `ARCHITECTURE.md` §4.6; re-adding a screen transitio
 isolated change if it turns out to be missed.
 
 **Build status.** The bar is built and all five tabs are drawn. Laws is the only complete screen;
-Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets the Random Occurrences
-and Settings buttons. Shop is
+Trade, Economy and Kingdom are complete but have placeholder art, and Kingdom still gets the Settings button. Shop is
 rendered dimmed and is not tappable until its screen exists. The app launches on **Kingdom**.
 
 ## 14. Settings

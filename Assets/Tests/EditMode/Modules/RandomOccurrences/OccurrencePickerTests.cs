@@ -10,7 +10,7 @@ using KingdomRuler.Systems.Ledger;
 
 namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
 {
-    /// <summary>Which occurrence comes next: the mix, no repeats, and only what fits the player's cities.</summary>
+    /// <summary>Which occurrence comes next: the mix, no repeats, and only what fits the player.</summary>
     [TestFixture]
     public sealed class OccurrencePickerTests
     {
@@ -119,6 +119,33 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             CollectionAssert.AreEquivalent(cities.Select(c => c.CityId), drawn);
         }
 
+        // ── Gold ──────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// A new game has exactly the gold for the first business. A letter that took some of it would leave the player
+        /// without any way to earn more.
+        /// </summary>
+        [Test]
+        public void WithoutAnIncome_NothingThatTakesGoldComes()
+        {
+            var mice = _content.Incident("mice", isGood: false);
+            mice.Effects.GoldPercent = -50;
+            var paid = _content.Decision("paid");
+            paid.Options[0].Cost.GoldPercent = 40;
+            var fined = _content.Decision("fined");
+            fined.Options[1].Effects.GoldPercent = -10;
+            var picker = New(_content.Config(_content.Incident("gift", isGood: true), _content.Incident("rain", isGood: false),
+                                             _content.Decision("free"), mice, paid, fined));
+
+            var before = Draw(picker, 40, hasIncome: false).Select(o => o.Definition.OccurrenceId).Distinct();
+            var after  = Draw(picker, 40).Select(o => o.Definition.OccurrenceId).Distinct();
+
+            CollectionAssert.AreEquivalent(new[] { "gift", "rain", "free" }, before);
+            CollectionAssert.AreEquivalent(new[] { "gift", "rain", "free", "mice", "paid", "fined" }, after);
+        }
+
+        // ── When little fits ──────────────────────────────────────────────────────
+
         /// <summary>A kind with nothing for this player must not leave the letter empty.</summary>
         [Test]
         public void AKindWithNothingThatFits_IsPassedOver()
@@ -133,8 +160,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
         {
             var picker = New(_content.Config(_content.News("template", CityTie.AnyCity)));
 
-            Assert.IsNull(picker.Pick(NoCities));
-            Assert.IsNotNull(picker.Pick(Cities("city.a")), "It works again once a city stands.");
+            Assert.IsNull(picker.Pick(NoCities, hasIncome: true));
+            Assert.IsNotNull(picker.Pick(Cities("city.a"), hasIncome: true), "It works again once a city stands.");
         }
 
         // ── Content mistakes ──────────────────────────────────────────────────────
@@ -148,7 +175,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             var picker = New(_content.ConfigOf(OccurrenceKind.News, _content.News("a"), null, _content.News("a")));
 
             Assert.IsTrue(picker.HasContent);
-            Assert.AreEqual("a", picker.Pick(NoCities).Definition.OccurrenceId);
+            Assert.AreEqual("a", picker.Pick(NoCities, hasIncome: true).Definition.OccurrenceId);
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────────
@@ -160,8 +187,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             return picker;
         }
 
-        private static List<Occurrence> Draw(OccurrencePicker picker, int count, IReadOnlyList<StandingCity> cities = null) =>
-            Enumerable.Range(0, count).Select(_ => picker.Pick(cities ?? NoCities)).ToList();
+        private static List<Occurrence> Draw(OccurrencePicker picker, int count, IReadOnlyList<StandingCity> cities = null,
+                                             bool hasIncome = true) =>
+            Enumerable.Range(0, count).Select(_ => picker.Pick(cities ?? NoCities, hasIncome)).ToList();
 
         private static StandingCity[] Cities(params string[] ids) =>
             ids.Select((id, spot) => new StandingCity(id, "valley", spot)).ToArray();

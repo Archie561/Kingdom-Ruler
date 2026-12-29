@@ -7,5 +7,7 @@ namespace KingdomRuler.Modules.RandomOccurrences
     public sealed class NewsDefinition : OccurrenceDefinition
     {
         public override OccurrenceKind Kind => OccurrenceKind.News;
+
+        public override bool TakesGold => false;
     }
 }

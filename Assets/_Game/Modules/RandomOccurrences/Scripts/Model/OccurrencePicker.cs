@@ -7,15 +7,15 @@ using KingdomRuler.Systems.Ledger;
 namespace KingdomRuler.Modules.RandomOccurrences
 {
     /// <summary>
-    /// Which occurrence comes next (GDD §10): first its kind, from a bag, then one of that kind that fits the player's
-    /// cities. Pure: handed the cities, never reading the Ledger.
+    /// Which occurrence comes next (GDD §10): first its kind, from a bag, then one of that kind that fits the player.
+    /// Pure: handed the cities and whether there is an income, never reading the Ledger.
     /// </summary>
     /// <remarks>
     /// <para><b>A bag, not a chance for each letter.</b> The bag is emptied before it is filled again, so the mix is exact and
     /// bad incidents cannot pile up.</para>
     ///
     /// <para><b>None comes twice before all of its kind that fit have been seen.</b> The seen ones are remembered and not a
-    /// shuffled list of what is left, because which ones fit changes whenever a city is built or demolished.</para>
+    /// shuffled list of what is left, because which ones fit changes whenever a city is built or demolished, and with the first business.</para>
     /// </remarks>
     public sealed class OccurrencePicker
     {
@@ -64,7 +64,8 @@ namespace KingdomRuler.Modules.RandomOccurrences
         }
 
         /// <summary>Draw the next one. Null only when nothing at all fits, which <c>OccurrencesContentTests</c> rules out.</summary>
-        public Occurrence Pick(IReadOnlyList<StandingCity> cities)
+        /// <param name="hasIncome">False for a player without a single business: nothing that <see cref="OccurrenceDefinition.TakesGold"/>.</param>
+        public Occurrence Pick(IReadOnlyList<StandingCity> cities, bool hasIncome)
         {
             // A kind that has nothing for this player is passed over. What is left of this bag and one full bag hold every
             // kind there is, so looking further would find nothing new.
@@ -76,7 +77,7 @@ namespace KingdomRuler.Modules.RandomOccurrences
                     var kind = _bag[0];
                     _bag.RemoveAt(0);
 
-                    var definition = PickOfKind(kind, cities);
+                    var definition = PickOfKind(kind, cities, hasIncome);
                     if (definition != null) return new Occurrence(definition, CityFor(definition, cities));
                 }
             }
@@ -92,9 +93,9 @@ namespace KingdomRuler.Modules.RandomOccurrences
 
         // ── Private ───────────────────────────────────────────────────────────────
 
-        private OccurrenceDefinition PickOfKind(OccurrenceKind kind, IReadOnlyList<StandingCity> cities)
+        private OccurrenceDefinition PickOfKind(OccurrenceKind kind, IReadOnlyList<StandingCity> cities, bool hasIncome)
         {
-            var fitting = _all.FindAll(o => o.Kind == kind && Fits(o, cities));
+            var fitting = _all.FindAll(o => o.Kind == kind && FitsCities(o, cities) && (hasIncome || !o.TakesGold));
             if (fitting.Count == 0) return null;
 
             var candidates = fitting.FindAll(o => !_seen.Contains(o.OccurrenceId));
@@ -111,7 +112,7 @@ namespace KingdomRuler.Modules.RandomOccurrences
             return picked;
         }
 
-        private static bool Fits(OccurrenceDefinition occurrence, IReadOnlyList<StandingCity> cities) => occurrence.CityTie switch
+        private static bool FitsCities(OccurrenceDefinition occurrence, IReadOnlyList<StandingCity> cities) => occurrence.CityTie switch
         {
             CityTie.None    => true,
             CityTie.AnyCity => cities.Count > 0,
