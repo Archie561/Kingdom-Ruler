@@ -359,7 +359,8 @@ Assets/
       RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md. No UI/ yet.
                             # Data/ (OccurrenceDefinition with a type each for news, incidents and decisions,
                             # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
-                            # OccurrencePicker: which one comes next); ScriptableObjects/ Config/,
+                            # OccurrencePicker: which one comes next, OccurrenceAmounts: from shares to
+                            # amounts); ScriptableObjects/ Config/,
                             # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
@@ -820,8 +821,8 @@ The clock knows none of its subscribers, so no central list can forget a module.
 another system's result: the offer refresh does not read amounts, and neither does law
 replenishment or a business storage. **Whoever decides from an accruing amount, or changes a rate,
 settles that accrual itself first** — `AcceptOffer`, the warehouse upgrade,
-`TradeManager.LoadFromDto` (the first moment capacities are final at load), and building a city or buying
-its missing units for warehouse regen;
+`TradeManager.LoadFromDto` (the first moment capacities are final at load), building a city or buying
+its missing units, and an occurrence that gives, takes or is paid for, for warehouse regen;
 buying units, the crystal top-up, a change of the income bonus, collecting and `EconomyManager.LoadFromDto` for business storages,
 where `BusinessHolding` settles inside every mutation. Correctness therefore never depends on
 whether a tick happened to land first.

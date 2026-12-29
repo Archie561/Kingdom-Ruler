@@ -14,13 +14,17 @@ using KingdomRuler.Tests.EditMode.Systems;
 
 namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
 {
-    /// <summary>When a letter waits, what opening and answering do, and a defensive save.</summary>
+    /// <summary>When a letter waits, what opening and answering give and take, and a defensive save.</summary>
     /// <remarks>The next letter comes after 5 to 10 minutes, as in the game.</remarks>
     [TestFixture]
     public sealed class OccurrencesManagerTests
     {
+        private const TradeResourceType  Wood     = TradeResourceType.Wood;
+        private const CharacteristicType Medicine = CharacteristicType.Medicine;
+
         private TestOccurrences    _content;
         private FakeClock          _clock;
+        private EventBus           _bus;
         private KingdomLedger      _ledger;
         private OccurrencesConfig  _config;
         private OccurrencesManager _manager;
@@ -30,7 +34,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
         {
             _content = new TestOccurrences();
             _clock   = new FakeClock();
-            _ledger  = new KingdomLedger(new EventBus());
+            _bus     = new EventBus();
+            _ledger  = new KingdomLedger(_bus);
             Start(_content.ConfigOf(OccurrenceKind.News, _content.News("a"), _content.News("b"), _content.News("c")));
         }
 
@@ -134,12 +139,12 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             var first = _manager.Open();
             Elapse(TimeSpan.FromHours(1));
 
-            Assert.IsFalse(_manager.Answer(2), "It has two options.");
-            Assert.IsFalse(_manager.Answer(-1));
-            Assert.IsTrue(_manager.Answer(1));
+            Assert.IsNull(_manager.Answer(2), "It has two options.");
+            Assert.IsNull(_manager.Answer(-1));
+            Assert.IsNotNull(_manager.Answer(1));
 
             Assert.IsFalse(_manager.IsWaiting);
-            Assert.IsFalse(_manager.Answer(1), "It is answered already.");
+            Assert.IsNull(_manager.Answer(1), "It is answered already.");
             Elapse(TimeSpan.FromMinutes(4.99));
             Assert.IsFalse(_manager.IsWaiting, "The time runs from the answer, not from the opening.");
             Elapse(TimeSpan.FromMinutes(5.01));
@@ -149,9 +154,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
         [Test]
         public void Answer_WithoutAnOpenDecision_IsRefused()
         {
-            Assert.IsFalse(_manager.Answer(0), "The letter was not even opened.");
+            Assert.IsNull(_manager.Answer(0), "The letter was not even opened.");
             _manager.Open();
-            Assert.IsFalse(_manager.Answer(0), "News has nothing to answer.");
+            Assert.IsNull(_manager.Answer(0), "News has nothing to answer.");
         }
 
         [Test]
@@ -165,6 +170,218 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             _ledger.RemoveCity("city.mill");
 
             Assert.AreEqual("free", _manager.Open().Definition.OccurrenceId);
+        }
+
+        // ── Incidents give and take ───────────────────────────────────────────────
+
+        [Test]
+        public void AGoodIncident_GivesTheMomentItIsOpened()
+        {
+            _ledger.SetGoldPerHour(1_000);
+            StartWithIncident(gold: 50, Units(Wood, 10), Points(Medicine, 8));
+
+            var changes = _manager.Open().Changes;
+
+            Assert.AreEqual(500, _ledger.Gold);
+            Assert.AreEqual(10, Stock(Wood));
+            Assert.AreEqual(8, _ledger.GetCharacteristic(Medicine).PointsIntoCurrentLevel);
+            Assert.AreEqual(500, changes.Gold);
+            Assert.AreEqual(10, changes.TradeResources.Single().Units);
+            Assert.AreEqual(8, changes.Characteristics.Single().Points);
+        }
+
+        [Test]
+        public void ABadIncident_TakesTheMomentItIsOpened()
+        {
+            _ledger.SetGoldPerHour(1_000);
+            _ledger.AddGold(2_000);
+            _ledger.AddTradeResource(Wood, 60);
+            _ledger.AddCharacteristicPoints(Medicine, 50);
+            StartWithIncident(gold: -50, Units(Wood, -5), Points(Medicine, -4));
+
+            var changes = _manager.Open().Changes;
+
+            Assert.AreEqual(1_500, _ledger.Gold);
+            Assert.AreEqual(55, Stock(Wood));
+            Assert.AreEqual(46, _ledger.GetCharacteristic(Medicine).PointsIntoCurrentLevel);
+            Assert.AreEqual(-500, changes.Gold);
+            Assert.AreEqual(-5, changes.TradeResources.Single().Units);
+            Assert.AreEqual(-4, changes.Characteristics.Single().Points);
+        }
+
+        /// <summary>GDD §10: a player with too little loses all of it, and is told what was really lost.</summary>
+        [Test]
+        public void ALoss_TakesAtMostWhatIsThere_AndNeverALevel()
+        {
+            _ledger.SetGoldPerHour(1_000);
+            _ledger.AddGold(120);
+            _ledger.AddTradeResource(Wood, 3);
+            _ledger.AddCharacteristicPoints(Medicine, 102);   // level 2, two points in
+            StartWithIncident(gold: -50, Units(Wood, -5), Points(Medicine, -50));
+
+            var changes = _manager.Open().Changes;
+
+            Assert.AreEqual(0, _ledger.Gold);
+            Assert.AreEqual(0, Stock(Wood));
+            Assert.AreEqual(2, _ledger.GetCharacteristic(Medicine).Level);
+            Assert.AreEqual(0, _ledger.GetCharacteristic(Medicine).PointsIntoCurrentLevel);
+            Assert.AreEqual(-120, changes.Gold);
+            Assert.AreEqual(-3, changes.TradeResources.Single().Units);
+            Assert.AreEqual(-2, changes.Characteristics.Single().Points);
+        }
+
+        [Test]
+        public void ALossWithNothingToLose_ChangesNothing_AndAnnouncesNothing()
+        {
+            int announced = 0;
+            _bus.Subscribe<GoldChangedEvent>(_ => announced++);
+            _bus.Subscribe<TradeResourceChangedEvent>(_ => announced++);
+            StartWithIncident(gold: -50, Units(Wood, -5), Points(Medicine, -4));
+
+            Assert.IsTrue(_manager.Open().Changes.IsEmpty);
+            Assert.AreEqual(0, announced);
+        }
+
+        [Test]
+        public void WhatDoesNotFitAFullWarehouse_IsLost_AndReported()
+        {
+            _ledger.AddTradeResource(Wood, 94);
+            StartWithIncident(gold: 0, Units(Wood, 10), null);
+
+            var wood = _manager.Open().Changes.TradeResources.Single();
+
+            Assert.AreEqual(100, Stock(Wood));
+            Assert.AreEqual(6, wood.Units);
+            Assert.AreEqual(4, wood.Forfeited);
+        }
+
+        [Test]
+        public void EnoughPoints_LevelACharacteristicUp()
+        {
+            _ledger.AddCharacteristicPoints(Medicine, 95);
+            StartWithIncident(gold: 0, null, Points(Medicine, 8));
+
+            Assert.AreEqual(8, _manager.Open().Changes.Characteristics.Single().Points);
+            Assert.AreEqual(2, _ledger.GetCharacteristic(Medicine).Level);
+            Assert.AreEqual(3, _ledger.GetCharacteristic(Medicine).PointsIntoCurrentLevel);
+        }
+
+        /// <summary>A loss decides from the stock, so the units that landed since the last tick count.</summary>
+        [Test]
+        public void ALoss_SettlesTheWarehousesFirst()
+        {
+            _ledger.ResetRegenBaseline(_clock.UtcNow);
+            StartWithIncident(gold: 0, Units(Wood, -5), null);
+            _clock.Advance(TimeSpan.FromHours(12));   // half a warehouse of 100, and no tick
+
+            Assert.AreEqual(-5, _manager.Open().Changes.TradeResources.Single().Units);
+            Assert.AreEqual(45, Stock(Wood));
+        }
+
+        [Test]
+        public void News_ChangesNothing()
+        {
+            Assert.IsTrue(_manager.Open().Changes.IsEmpty);
+        }
+
+        // ── Options cost and pay back ─────────────────────────────────────────────
+
+        [Test]
+        public void AnOption_CostsWhatWasShown_ThenBringsItsEffects()
+        {
+            _ledger.SetGoldPerHour(1_000);
+            _ledger.AddGold(5_000);
+            _ledger.AddTradeResource(Wood, 60);
+            StartWithDecision(Option(gold: 100, Units(Wood, 5), points: Points(Medicine, 16)), Option());
+
+            var cost = _manager.CostOf(0);
+            Assert.AreEqual(1_000, cost.Gold);
+            Assert.AreEqual(5, cost.UnitsOf(Wood));
+            Assert.IsTrue(_manager.CanAfford(0));
+
+            var changes = _manager.Answer(0);
+
+            Assert.AreEqual(4_000, _ledger.Gold);
+            Assert.AreEqual(55, Stock(Wood));
+            Assert.AreEqual(16, _ledger.GetCharacteristic(Medicine).PointsIntoCurrentLevel);
+            Assert.AreEqual(16, changes.Characteristics.Single().Points);
+            Assert.AreEqual(0, changes.Gold, "The cost is not a change to be shown twice.");
+            Assert.IsEmpty(changes.TradeResources);
+        }
+
+        [Test]
+        public void AnOptionShortOfAnything_IsRefused_AndTheDecisionStaysOpen()
+        {
+            _ledger.SetGoldPerHour(1_000);
+            _ledger.AddGold(5_000);
+            _ledger.AddTradeResource(Wood, 4);   // one short
+            StartWithDecision(Option(gold: 100, Units(Wood, 5), points: Points(Medicine, 16)), Option());
+
+            Assert.IsFalse(_manager.CanAfford(0));
+            Assert.IsNull(_manager.Answer(0));
+
+            Assert.AreEqual(5_000, _ledger.Gold);
+            Assert.AreEqual(4, Stock(Wood));
+            Assert.AreEqual(0, _ledger.GetCharacteristic(Medicine).PointsIntoCurrentLevel);
+            Assert.IsTrue(_manager.IsWaiting);
+            Assert.IsTrue(_manager.CanAfford(1), "The free one is always there.");
+            Assert.IsTrue(_manager.Answer(1).IsEmpty);
+        }
+
+        [Test]
+        public void PayingDoesNotAlwaysPayOff()
+        {
+            _ledger.AddGold(100);
+            StartWithDecision(Option(gold: 100), Option());
+
+            Assert.IsTrue(_manager.Answer(0).IsEmpty);
+            Assert.AreEqual(65, _ledger.Gold, "35 for nothing: an hour of one bakery.");
+            Assert.IsFalse(_manager.IsWaiting);
+        }
+
+        [Test]
+        public void AFreeOption_CanStillCostSomethingAfterwards()
+        {
+            _ledger.AddCharacteristicPoints(Medicine, 50);
+            StartWithDecision(Option(points: Points(Medicine, -4)), Option());
+
+            Assert.IsTrue(_manager.CostOf(0).IsEmpty);
+            Assert.AreEqual(-4, _manager.Answer(0).Characteristics.Single().Points);
+        }
+
+        [Test]
+        public void TheCost_GrowsWithThePlayer_WhileADecisionIsPutAside()
+        {
+            _ledger.SetGoldPerHour(1_000);
+            StartWithDecision(Option(gold: 100), Option());
+            Assert.AreEqual(1_000, _manager.CostOf(0).Gold);
+
+            _ledger.SetGoldPerHour(3_000);
+            _ledger.AddGold(3_000);
+
+            Assert.AreEqual(3_000, _manager.CostOf(0).Gold);
+            _manager.Answer(0);
+            Assert.AreEqual(0, _ledger.Gold);
+        }
+
+        [Test]
+        public void WithoutAnOpenDecision_NothingHasACost()
+        {
+            Assert.IsNull(_manager.CostOf(0));
+            Assert.IsFalse(_manager.CanAfford(0));
+        }
+
+        /// <summary>Whoever hears that the letter is gone may read the Ledger, so everything must be in place by then.</summary>
+        [Test]
+        public void WaitingChanged_ComesAfterTheChanges()
+        {
+            StartWithIncident(gold: 100, null, null);
+            long goldThen = -1;
+            _manager.WaitingChanged += () => goldThen = _ledger.Gold;
+
+            _manager.Open();
+
+            Assert.AreEqual(35, goldThen);
         }
 
         // ── Cities ────────────────────────────────────────────────────────────────
@@ -315,6 +532,40 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             _manager = new OccurrencesManager(_ledger, _clock, config, new System.Random(seed));
             _manager.InitializeNewGame();
         }
+
+        /// <summary>A game whose first letter is an incident with these effects, in percent.</summary>
+        private void StartWithIncident(int gold, TradeResourceShare? units, CharacteristicShare? points)
+        {
+            var incident = _content.Incident("incident", isGood: true);
+            incident.Effects = Effects(gold, units, points);
+            Start(_content.ConfigOf(OccurrenceKind.GoodIncident, incident));
+        }
+
+        /// <summary>A game whose first letter is a decision with these options, opened already.</summary>
+        private void StartWithDecision(params DecisionOption[] options)
+        {
+            var decision = _content.Decision("decision");
+            decision.Options = options;
+            Start(_content.ConfigOf(OccurrenceKind.Decision, decision));
+            _manager.Open();
+        }
+
+        /// <summary>What it costs in gold and units, and the points that come of it, all in percent.</summary>
+        private static DecisionOption Option(int gold = 0, TradeResourceShare? units = null, CharacteristicShare? points = null) => new()
+        {
+            Cost    = new OccurrenceCost { GoldPercent = gold, TradeResources = Lines(units) },
+            Effects = Effects(0, null, points)
+        };
+
+        private static OccurrenceEffects Effects(int gold, TradeResourceShare? units, CharacteristicShare? points) =>
+            new() { GoldPercent = gold, TradeResources = Lines(units), Characteristics = Lines(points) };
+
+        private static T[] Lines<T>(T? line) where T : struct => line.HasValue ? new[] { line.Value } : Array.Empty<T>();
+
+        private static TradeResourceShare  Units(TradeResourceType type, int percent)   => new(type, percent);
+        private static CharacteristicShare Points(CharacteristicType type, int percent) => new(type, percent);
+
+        private int Stock(TradeResourceType type) => _ledger.GetTradeResource(type).Amount;
 
         /// <summary>A second manager on the same Ledger and clock, loaded through real JSON.</summary>
         private OccurrencesManager Reload(OccurrencesStateDto dto, int seed = 1)

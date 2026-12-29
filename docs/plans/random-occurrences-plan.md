@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 and 2 of 7 are done. Next: step 3.
+**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 3 of 7 are done. Next: step 4.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -213,9 +213,32 @@ included. Nothing on screen yet.
 >
 > **For step 3:** choosing an option (`OccurrencesManager.Answer`) only ends the decision so far. It costs and brings nothing yet.
 
-### Step 3 — Effects and decisions
+### Step 3 — Effects and decisions ✔
 Shares become amounts, incidents give and take, options are paid and pay back. All through the Ledger, tested without a
 screen.
+
+> **Done 2026-12-29.** 1,025 EditMode tests pass (994 + 31 new). The whole mechanic works; only the screen is missing.
+>
+> **What was built**
+> - **`OccurrenceAmounts`** turns shares into whole gold, units and points for this player. Rounded to the nearest, and never to
+>   nothing. An hour of income counts as at least one bakery's.
+> - **`OccurrencesManager.Open`** gives or takes what an incident brings, at that moment.
+> - **`CostOf`, `CanAfford` and `Answer`** are a decision's options: the cost, whether it can be paid in full, and choosing it.
+>   `Answer` pays the whole cost or nothing, then applies what comes of it.
+> - **`OccurrenceChanges`** records what really changed, for the window: gold, units with what did not fit, and points.
+>
+> **Rules it keeps**
+> - A loss takes at most what is there, and never a level. The record says what was really lost.
+> - What does not fit a full warehouse is lost, and the record says how much.
+> - An option that cannot be paid in full is refused. Nothing is paid, and the decision stays open.
+> - The cost is read again when the option is chosen. For a decision put aside it follows the player's income.
+> - A cost is not part of the record: the player has seen it on the option.
+>
+> The Ledger needed no change, as §3 expected.
+>
+> **Checked in Play mode** on the player's own save with the real stories: 30 letters, every option taken in turn. After each
+> one, what the Ledger had really done was the same as the record and the cost. Seen among them: "Wood 3, lost 7" at a full
+> warehouse, and an Army loss of 4 points that took only the one point there was.
 
 ### Step 4 — A letter is waiting
 The letter on the Kingdom screen, which is there only while one waits, and the badge on the Kingdom tab. An animation and a

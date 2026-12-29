@@ -11,8 +11,8 @@ using VContainer;
 namespace KingdomRuler.Modules.RandomOccurrences
 {
     /// <summary>
-    /// The Random Occurrences mechanic's entry point (GDD §10): when a letter waits, what is in it, and when the next one
-    /// comes. The only class in the module that touches the Ledger or the clock.
+    /// The Random Occurrences mechanic's entry point (GDD §10): when a letter waits, what is in it, what it gives and takes,
+    /// and when the next one comes. The only class in the module that touches the Ledger or the clock.
     /// </summary>
     /// <remarks>
     /// <para><b>One at a time.</b> Either a letter waits or a countdown to the next one runs, never both, so the due time alone
@@ -24,6 +24,9 @@ namespace KingdomRuler.Modules.RandomOccurrences
     ///
     /// <para><b>An opened decision is kept until it is answered</b>, and saved, so putting it aside or closing the game never
     /// swaps it for another one.</para>
+    ///
+    /// <para><b>Whoever decides from a trade amount settles regeneration first</b> (<c>ARCHITECTURE.md</c> §4.5), so every
+    /// loss, gain and payment here starts with that.</para>
     /// </remarks>
     public sealed class OccurrencesManager
     {
@@ -117,8 +120,9 @@ namespace KingdomRuler.Modules.RandomOccurrences
         public bool IsWaiting => !_nextDueUtc.HasValue && _picker.HasContent;
 
         /// <summary>
-        /// Open the waiting letter. News and incidents are dealt with by that. A decision stays, the same one however often it
-        /// is opened, until <see cref="Answer"/>. Null when none waits.
+        /// Open the waiting letter. News and incidents are dealt with by that, and an incident gives or takes at this moment
+        /// (<see cref="Occurrence.Changes"/>). A decision stays, the same one however often it is opened, until
+        /// <see cref="Answer"/>. Null when none waits.
         /// </summary>
         public Occurrence Open()
         {
@@ -132,25 +136,106 @@ namespace KingdomRuler.Modules.RandomOccurrences
                 Debug.LogError("[OccurrencesManager] No occurrence fits this player; the next one is tried later.");
 
             _openDecision = occurrence?.Definition is DecisionDefinition ? occurrence : null;
-            if (_openDecision == null) StartCountdown();
+            if (_openDecision != null) return occurrence;
+
+            if (occurrence?.Definition is IncidentDefinition incident)
+                occurrence = new Occurrence(incident, occurrence.CityId, Apply(incident.Effects));
+            StartCountdown();
             return occurrence;
         }
 
-        /// <summary>
-        /// Choose an option of the open decision, by its place in the list. False when no decision is open or it has no such
-        /// option. What the option costs and brings is not applied yet.
-        /// </summary>
-        public bool Answer(int option)
-        {
-            if (_openDecision?.Definition is not DecisionDefinition decision) return false;
-            if (option < 0 || option >= decision.Options.Length) return false;
+        // ── A decision's options, each by its place in the list ───────────────────
 
+        /// <summary>What an option of the open decision costs now. Null when no decision is open or it has no such option.</summary>
+        public ResourceCost CostOf(int option) =>
+            OptionAt(option) is { } chosen ? OccurrenceAmounts.Cost(chosen.Cost, _ledger) : null;
+
+        /// <summary>
+        /// Whether the player can pay an option in full. Never only in part: emptying a warehouse first would then be the
+        /// cheapest way to choose (GDD §10).
+        /// </summary>
+        public bool CanAfford(int option) => CostOf(option) is { } cost && _ledger.MissingFrom(cost).IsEmpty;
+
+        /// <summary>
+        /// Choose an option of the open decision: pay its whole cost, then take what comes of it. The cost is read again now,
+        /// whatever the player was shown.
+        /// </summary>
+        /// <returns>What came of it. Null when refused, with nothing paid and the decision still open.</returns>
+        public OccurrenceChanges Answer(int option)
+        {
+            var chosen = OptionAt(option);
+            if (chosen == null) return null;
+
+            SettleRegeneration();
+            if (!_ledger.TrySpend(CostOf(option))) return null;
+
+            var changes = Apply(chosen.Effects);
             _openDecision = null;
             StartCountdown();
-            return true;
+            return changes;
         }
 
         // ── Private ───────────────────────────────────────────────────────────────
+
+        private DecisionOption OptionAt(int option) =>
+            _openDecision?.Definition is DecisionDefinition decision && option >= 0 && option < decision.Options.Length
+                ? decision.Options[option]
+                : null;
+
+        private void SettleRegeneration() => _ledger.AccruePassiveResourceRegen(_clock.UtcNow);
+
+        /// <summary>Give and take, and record what really changed. A loss takes at most what is there.</summary>
+        private OccurrenceChanges Apply(OccurrenceEffects effects)
+        {
+            SettleRegeneration();
+
+            var resources = new List<TradeResourceChange>();
+            foreach (var share in effects.TradeResources)
+            {
+                var change = ChangeTradeResource(share.Type, OccurrenceAmounts.Units(share, _ledger));
+                if (change.Units != 0 || change.Forfeited != 0) resources.Add(change);
+            }
+
+            var characteristics = new List<CharacteristicChange>();
+            foreach (var share in effects.Characteristics)
+            {
+                int points = ChangeCharacteristic(share.Type, OccurrenceAmounts.Points(share, _ledger));
+                if (points != 0) characteristics.Add(new CharacteristicChange(share.Type, points));
+            }
+
+            return new OccurrenceChanges(ChangeGold(OccurrenceAmounts.Gold(effects.GoldPercent, _ledger)), resources, characteristics);
+        }
+
+        private long ChangeGold(long amount)
+        {
+            if (amount >= 0) return _ledger.AddGold(amount);
+
+            long taken = Math.Min(-amount, _ledger.Gold);
+            if (taken > 0) _ledger.SpendGold(taken);
+            return -taken;
+        }
+
+        private TradeResourceChange ChangeTradeResource(TradeResourceType type, int units)
+        {
+            if (units >= 0)
+            {
+                int fitted = _ledger.AddTradeResource(type, units);
+                return new TradeResourceChange(type, fitted, forfeited: units - fitted);
+            }
+
+            int taken = Math.Min(-units, _ledger.GetTradeResource(type).Amount);
+            if (taken > 0) _ledger.SpendTradeResource(type, taken);
+            return new TradeResourceChange(type, -taken);
+        }
+
+        /// <summary>The Ledger never lets a loss cost a level, and says how many points were really lost.</summary>
+        private int ChangeCharacteristic(CharacteristicType type, int points)
+        {
+            if (points < 0) return -_ledger.ReduceCharacteristicPoints(type, -points);
+
+            if (points > 0) _ledger.AddCharacteristicPoints(type, points);
+            return points;
+        }
 
         private void StartCountdown()
         {
