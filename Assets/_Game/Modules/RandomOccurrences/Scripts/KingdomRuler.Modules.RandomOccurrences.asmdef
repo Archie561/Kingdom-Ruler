@@ -4,7 +4,8 @@
     "references": [
         "KingdomRuler.Systems",
         "KingdomRuler.Shared",
-        "VContainer"
+        "VContainer",
+        "DOTween.Modules"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

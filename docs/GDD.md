@@ -640,7 +640,7 @@ Bottom navigation, 5 tabs:
 5. **Shop** (§11)
 
 **Kingdom tab badge.** While a random occurrence is waiting, the Kingdom tab shows a badge, so
-the player notices it from any screen (§10).
+the player notices it from any screen (§10). It also stays while the Kingdom screen is open.
 
 Tapping a tab shows that screen and hides the others; there is no back stack and no nested
 navigation. Switching tabs never pauses a mechanic — every timer runs off the game clock and a

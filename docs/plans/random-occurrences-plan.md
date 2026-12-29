@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 3 of 7 are done. Next: step 4.
+**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 4 of 7 are done. Next: step 5, which starts with sketches.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -240,9 +240,29 @@ screen.
 > one, what the Ledger had really done was the same as the record and the cost. Seen among them: "Wood 3, lost 7" at a full
 > warehouse, and an Army loss of 4 points that took only the one point there was.
 
-### Step 4 — A letter is waiting
+### Step 4 — A letter is waiting ✔
 The letter on the Kingdom screen, which is there only while one waits, and the badge on the Kingdom tab. An animation and a
 sound when a letter arrives.
+
+> **Done 2026-12-29.** 1,029 EditMode tests pass (1,025 + 4 new). The mechanic is on screen for the first time. A tap on the
+> letter does nothing yet: opening it without a window would give and take without telling the player.
+>
+> **What was built**
+> - **`LetterView`**, the letter in the corner above the region's plate. It drops in when it arrives, shakes a little every
+>   three seconds, and shrinks away when it is dealt with. It has its own Canvas, so its shaking redraws nothing else.
+> - **`LetterBadgeView`**, the red badge on the Kingdom tab while a letter waits, on every screen.
+> - **`OccurrencesPresenter`** tells both, and plays the sound of an arriving letter (`sfx_occurrences_letter_arrived`).
+> - Placeholder pictures for both, drawn by script.
+>
+> **Rules it keeps**
+> - A letter is heard only on the Kingdom screen. Elsewhere it arrives silently and the badge appears, as with law cards.
+> - Both views belong to this module and are only placed in the prefabs of Cities and Navigation. No code there knows them,
+>   and no event crosses between modules, as planned in §3.
+> - Building spots stay clear of the letter's corner. The content test for the regions checks it.
+>
+> **Checked in Play mode** on the player's own save: arriving, shaking, leaving, a letter that arrives while Trade is open, and
+> coming back. The letter and the badge in all five screen shapes. A screenshot showed the letter hanging half off the edge
+> although its frame was in place; the picture now moves from the middle of its frame.
 
 ### Step 5 — The window: news and incidents
 The first letters that can be read. What was gained flies to the header, what was lost drops from it. **Before this step** the

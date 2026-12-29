@@ -356,11 +356,12 @@ Assets/
                             # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
                             # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
-      RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md. No UI/ yet.
+      RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md.
                             # Data/ (OccurrenceDefinition with a type each for news, incidents and decisions,
                             # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
                             # OccurrencePicker: which one comes next, OccurrenceAmounts: from shares to
-                            # amounts); ScriptableObjects/ Config/,
+                            # amounts), UI/ (OccurrencesPresenter; Letter/ — the letter on the Kingdom screen
+                            # and the badge on its tab); ScriptableObjects/ Config/,
                             # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
@@ -541,9 +542,9 @@ message and keeps a plain name, like `LawsManager.QueueChanged`.)
 **A cross-module bus event that is not about a Ledger resource has no home yet**, deliberately: no such
 event has a publisher and a subscriber today. (`ActiveBonuses.Changed` is a plain event: whoever listens
 holds that object anyway, §4.9.) Modules cannot reference each other, so the first real
-one has to live in `Systems/`; it decides where then, rather than a folder existing for it now. The
-first one in sight is the Kingdom tab's badge for a waiting random occurrence (`GDD.md` §10, §13):
-Random Occurrences publishes, Navigation subscribes (§4.6).
+one has to live in `Systems/`; it decides where then, rather than a folder existing for it now. Check first whether a
+small view will do: the badge on the Kingdom tab for a waiting letter is a view of Random Occurrences placed on the
+tab, so nothing has to cross from one module to the other (§4.6).
 
 Not every cross-module need is an event. Random Occurrences needs to know which cities the player
 owns. That is **state**, so it lives in the Ledger and is read there (§4.3), rather than being
@@ -1032,12 +1033,12 @@ now is the speculative abstraction `CLAUDE.md` §1.4 warns against. **Add one** 
 needs derived state — a card-count badge, or availability driven by progression — because that
 is where a View would otherwise start computing. Note that a card-count badge is also the
 trigger named in §4.2 for promoting `LawsManager.QueueChanged` to a tier-2 bus event; the two
-changes arrive together. **The first badge planned is the Kingdom tab's waiting-occurrence badge**
-(`GDD.md` §10, §13), so the Navigation presenter and the cross-module event in §4.2 arrive with
-Random Occurrences.
+changes arrive together. **The badge for a waiting letter needs neither.** `LetterBadgeView` is a view of Random
+Occurrences on the Kingdom tab, with that module's own Presenter. A tab, like a screen, may carry a view from another
+module, and that is the simplest way whenever the badge belongs to one module alone.
 
 **A screen may host Views from more than one module.** The Kingdom screen belongs to Cities, but
-its occurrence button is a Random Occurrences View with that module's own Presenter, and its
+its waiting letter is a Random Occurrences View (`LetterView`) with that module's own Presenter, and its
 Settings button opens the Settings system. Each View is placed in the screen's prefab and injected
 on its own, so no code in Cities refers to either. This is the same reason a screen needs no
 knowledge of the nav bar: a prefab can hold components from any assembly, while code cannot.

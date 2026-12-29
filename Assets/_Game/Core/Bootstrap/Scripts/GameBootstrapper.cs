@@ -22,6 +22,7 @@ using KingdomRuler.Modules.Economy.UI;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Modules.RandomOccurrences;
+using KingdomRuler.Modules.RandomOccurrences.UI;
 
 namespace KingdomRuler.Core
 {
@@ -90,6 +91,7 @@ namespace KingdomRuler.Core
             // Random Occurrences module.
             builder.RegisterInstance(ResolveOccurrencesConfig());
             builder.Register<OccurrencesManager>(Lifetime.Singleton);
+            builder.Register<OccurrencesPresenter>(Lifetime.Singleton);
 
             // Services
             // Explicit factory: picks the persistentDataPath constructor over the test-only one.

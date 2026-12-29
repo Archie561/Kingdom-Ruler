@@ -44,8 +44,7 @@ namespace KingdomRuler.Modules.RandomOccurrences
 
         /// <summary>
         /// <see cref="IsWaiting"/> changed: a letter has arrived, or was dealt with. Not raised by a load, so that a letter
-        /// that came while the app was closed makes no sound at startup. Its first subscriber is the letter on the Kingdom
-        /// screen.
+        /// that came while the app was closed makes no sound at startup.
         /// </summary>
         public event Action WaitingChanged;
 

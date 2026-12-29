@@ -203,8 +203,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         /// <summary>
         /// GDD §9: spots stay on the part of the art every phone shows, clear of each other and of the screen's own
-        /// parts: the header and the kingdom's level above, the region's plate and the tabs below, and the
-        /// column of dots on the right. The canvas is never less than 1080 × 1920 units (<c>ARCHITECTURE.md</c> §4.8).
+        /// parts: the header and the kingdom's level above, the region's plate and the tabs below, the waiting letter in
+        /// the corner above the plate, and the column of dots on the right. The canvas is never less than 1080 × 1920 units (<c>ARCHITECTURE.md</c> §4.8).
         /// </summary>
         [Test]
         public void EverySpot_IsVisibleOnEveryScreen_AndApartFromTheOthers()
@@ -219,6 +219,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
                 {
                     if (spots[i].x < left || spots[i].x > right || spots[i].y < bottom || spots[i].y > top)
                         problems.Add($"{region.name}: spot {i} at {spots[i]} is too close to an edge.");
+                    if (spots[i].x > 285f && spots[i].y < -340f)
+                        problems.Add($"{region.name}: spot {i} at {spots[i]} is under the waiting letter.");
                     for (int j = 0; j < i; j++)
                         if (Vector2.Distance(spots[i], spots[j]) < apart) problems.Add($"{region.name}: spots {j} and {i} overlap.");
                 }
