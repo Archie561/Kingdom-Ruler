@@ -1,6 +1,6 @@
 # Region bonuses — implementation plan
 
-**Progress:** accepted by the user on 2026-12-28. Steps 1 to 3 of 5 are done. Next: step 4.
+**Progress:** accepted by the user on 2026-12-28. Steps 1 to 4 of 5 are done. Next: step 5.
 
 > Implements **GDD §9, "Region bonus"**, stage 4 of `docs/plans/roadmap.md`. One step per prompt, and only when the user
 > asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step is
@@ -182,9 +182,26 @@ resources, small offers, a full warehouse.
 >
 > **Seen on the way:** with +3%, an offer needs at least 17 units to get one more, and with +1% at least 50.
 
-### Step 4 — The bonus on the map
+### Step 4 — The bonus on the map ✔
 The region's plate shows the bonus now and what 100% would give. A locked region shows what it will bring. After a build
 the bonus counts up with the other numbers.
+
+> **Done 2026-12-29.** 952 EditMode tests pass (950 + 2 new).
+>
+> **What was built**
+> - **A line on the region's plate**, under the goal: "Economy income: +0.4% (at 100%: +6%)". A perfect region shows only what
+>   it grants, "Economy income: +6%", and a locked one what it will bring, "Goods from trade: up to +3%".
+> - **`CitiesPresenter.RegionBonusText`** words it for any percentage. The screen asks with the percentage it is drawing, so the
+>   bonus needs no animation of its own: it counts with the population and jumps at 100.
+> - **The plate is a little taller** (220 instead of 206) with tighter rows, because the goal fills its whole width. Building
+>   spots may therefore be at most 460 below the middle of the art, not 480. Both regions already were.
+>
+> **Checked in Play mode**
+> - The player's own save, with an open and a locked region, in four shapes and both languages, and the notch in Ukrainian:
+>   nothing cut off, and no spot under the plate.
+> - The last expensive city: 78% and +3.1% counted up to 99% and +3.9%, then 100% and +6%. A demolish counted it back.
+> - Swiping away in the middle of a count shows the other region's own bonus, and coming back shows the exact number. What the
+>   plate shows is what is active.
 
 ### Step 5 — Balance and documentation
 The simulation of the Cities stage, extended with both bonuses, checks the numbers in §5. Then the docs, a full pass, the pull

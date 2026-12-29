@@ -334,10 +334,11 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **Locked regions are visible but fogged**, showing what unlocks them ("Reach 50% population
   in Green Valleys"). All of them can be visited, not only the next one, and each names the region right before it.
   Their building spots are not marked. Seeing what comes next is part of the motivation.
-- **Region header:** each region shows its name, its population as a percentage, and the
-  bonus it currently grants. It is a plate at the bottom of the screen, where the map is seen best. It also
+- **Region header:** each region shows its name, its population as a percentage, and its bonus: what it grants now, and
+  what it would grant at 100%. It is a plate at the bottom of the screen, where the map is seen best. It also
   says what the region is heading for: the percentage that opens the next region, marked on its bar, and
-  after that 100%. On a locked region it shows the name, a lock and what unlocks it instead.
+  after that 100%. On a locked region it shows the name, a lock, what unlocks it
+  and the largest bonus it can bring.
 - **Art constraint.** The background is full-bleed and every device crops it differently (§3). It is painted
   **2400 units high and at least 1680 wide**: a phone shows only the middle 1080 of the width, a tablet or an
   open foldable almost all of it. Spots must be painted inside the middle part that every device shows, and

@@ -4,6 +4,7 @@ using System.Globalization;
 using Cysharp.Threading.Tasks;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
@@ -128,6 +129,21 @@ namespace KingdomRuler.Modules.Cities.UI
         {
             int index = ShownRegionIndex + step;
             return IsOnMap(index) ? Describe(index) : null;
+        }
+
+        /// <summary>
+        /// The bonus of the region on screen at a population of <paramref name="percent"/>, and what it can become. The
+        /// screen passes the percentage it is drawing, so the bonus counts together with it.
+        /// </summary>
+        public string RegionBonusText(int percent)
+        {
+            var    region = ShownRegion;
+            string kind   = _localization.Resolve(BonusText.StringTable, BonusText.NameKey(region.BonusType));
+            string full   = BonusSize(region, 100);
+
+            return !_manager.IsUnlocked(region) ? Resolve(CitiesUIText.BonusLocked, kind, full)
+                 : percent >= 100               ? Resolve(CitiesUIText.BonusPerfect, kind, full)
+                 :                                Resolve(CitiesUIText.Bonus, kind, BonusSize(region, percent), full);
         }
 
         /// <summary>
@@ -463,6 +479,9 @@ namespace KingdomRuler.Modules.Cities.UI
 
         /// <summary>Every digit, grouped: "12,345".</summary>
         private static string InFull(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
+        private static string BonusSize(RegionDefinition region, int percent) =>
+            BonusText.Amount(RegionBonus.At(region, percent), CultureInfo.CurrentCulture);
 
         private string XpText(CityDefinition city) => Resolve(CitiesUIText.CityXp, Amount(city.Xp));
 

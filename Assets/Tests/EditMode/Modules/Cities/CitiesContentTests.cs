@@ -209,7 +209,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         [Test]
         public void EverySpot_IsVisibleOnEveryScreen_AndApartFromTheOthers()
         {
-            const float left = -430f, right = 390f, bottom = -480f, top = 480f, apart = 240f;
+            const float left = -430f, right = 390f, bottom = -460f, top = 480f, apart = 240f;
 
             var problems = new List<string>();
             foreach (var region in Config.Regions)

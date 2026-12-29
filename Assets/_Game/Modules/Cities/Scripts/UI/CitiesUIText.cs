@@ -25,6 +25,17 @@ namespace KingdomRuler.Modules.Cities.UI
         /// </summary>
         public const string Locked = "ui.region.locked";
 
+        // ── What a region grants, below that ──────────────────────────────────────
+
+        /// <summary>{0} = the kind of bonus, {1} = its size now, {2} = its size at 100%.</summary>
+        public const string Bonus = "ui.region.bonus";
+
+        /// <summary>At 100%. {0} = the kind of bonus, {1} = its size.</summary>
+        public const string BonusPerfect = "ui.region.bonus_perfect";
+
+        /// <summary>What a locked region will bring. {0} = the kind of bonus, {1} = its size at 100%.</summary>
+        public const string BonusLocked = "ui.region.bonus_locked";
+
         // ── The city list and the city window ─────────────────────────────────────────────────────────
 
         /// <summary>{0} = the XP a city grants.</summary>
@@ -89,6 +100,7 @@ namespace KingdomRuler.Modules.Cities.UI
         public static readonly string[] AllKeys =
         {
             NextRegion, PerfectGoal, Perfect, Locked,
+            Bonus, BonusPerfect, BonusLocked,
             CityXp, CostGold, CostUnits, CostLevel, Missing, CurrentLevel, WarehouseTooSmall,
             BuyTitle, BuyGold, BuyUnits, BuyLevels, NotEnoughCrystals,
             DemolishTitle, DemolishBody,

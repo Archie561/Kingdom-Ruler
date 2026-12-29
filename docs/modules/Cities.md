@@ -88,7 +88,7 @@ module it helps reads it there (`ARCHITECTURE.md` §4.9).
 
 | Class | Responsibility |
 |---|---|
-| `CitiesPresenter` | Turns the kingdom into localized view data; remembers the region on screen; runs the popups; owns sound and haptics. Raises `StateChanged`, `CityBuilt(spot)`, `CityDemolished(spot, picture)` and `Announced`. |
+| `CitiesPresenter` | Turns the kingdom into localized view data; remembers the region on screen and words its bonus; runs the popups; owns sound and haptics. Raises `StateChanged`, `CityBuilt(spot)`, `CityDemolished(spot, picture)` and `Announced`. |
 | `KingdomScreenView` | The screen root. Redraws on `StateChanged`, and lets the numbers count after a build or a demolish. |
 | `MapView` | The swipe, with two `RegionView`s for any number of regions (§4.2). |
 | `RegionView` | One region: background, fog while it is locked, spots. One prefab draws any region. |
@@ -146,14 +146,16 @@ swipe or a tab switch ends it, and the last frame draws the exact numbers. The l
 play its sound, and the haptic for a new level.
 
 ### 4.10 Where a spot may be
-From −430 to 390 across and ±480 up and down from the middle of the art, and 240 apart: clear of the header, the
+From −430 to 390 across and from −460 to 480 up and down from the middle of the art, and 240 apart: clear of the header, the
 kingdom panel, the dots, the plate and the tabs on every screen shape (`ARCHITECTURE.md` §4.8). A content test checks it.
 
 ### 4.11 The region bonuses are reported last
 - `CitiesManager` reports every region's bonus after a build, after a demolish and at the end of
   `ReconcileLoadedKingdom`: once the cities stand as they will and the regions are unlocked, because subscribers run
   inside that call.
-- The bonus follows the percentage the plate shows, so both change together.
+- The bonus follows the percentage the plate shows, so both change together. The plate asks
+  `CitiesPresenter.RegionBonusText` for the percentage it is drawing at that moment, so after a build the bonus counts up
+  with it and jumps when the count reaches 100.
 - A new game reports nothing. No city stands, and every bonus starts at 0.
 - On load this happens **before Economy loads**, because Economy settles the time away inside its own load
   (`GameStateCoordinator`).
@@ -207,7 +209,8 @@ No prefab and no code. The art is 2400 units high and at least 1680 wide.
 
 **Ask for more than six things** — `CityRowView.CostLineCount`, and the slots on `CityRow` and `CityPopup`.
 
-**Add a kind of bonus** — `ARCHITECTURE.md` §4.9. The plate has room for the bonus beside the goal.
+**Add a kind of bonus** — `ARCHITECTURE.md` §4.9. The plate shows any kind by its name in `SharedTable`, at most about 25
+letters long.
 
 **The occurrence and Settings buttons** are placed on `KingdomScreen` by their own systems (`ARCHITECTURE.md` §4.6). Their
 places are the corner above the plate on the right, and the top right corner.
@@ -221,7 +224,7 @@ places are the corner above the plate on the right, and the top right corner.
 | File | Covers |
 |---|---|
 | `CitiesManagerTests` | building, all or nothing; demolishing; population and unlocking; the three purchases at the quoted price; the warehouse limit; the region bonuses (§4.11); every case of §4.5 |
-| `CitiesPresenterTests` | the kingdom's numbers; every kind of region; moving to both ends; the region staying after an unlock and a demolish; the list and the window; buying line by line; building; the banners and their sounds; demolishing; the language |
+| `CitiesPresenterTests` | the kingdom's numbers; every kind of region; moving to both ends; the region staying after an unlock and a demolish; the list and the window; buying line by line; building; the banners and their sounds; demolishing; the bonus of an open, a perfect and a locked region; the language |
 | `RegionPopulationTests` | the percentage and its rounding |
 | `RegionBonusTests` | the growing part, the jump at 100%, rounding |
 | `CitiesContentTests` | the real assets: ids, texts, tiers, order and prices, any full region opening the next, payable costs, places of the spots, art size, a bonus on every region |
@@ -248,7 +251,6 @@ places are the corner above the plate on the right, and the top right corner.
 | **Gold costs less here than in Economy** | Bigger amounts cost less per coin (`GDD.md` §12). This window sells all the missing gold at once, Economy one unit at a time, and bought gold is free to spend anywhere. So gold bought here is about 30% cheaper than the same businesses bought one by one. **To be settled: gold must cost the same everywhere** (`docs/plans/roadmap.md`, "To settle"). |
 | Placeholder content and art | Two regions of the finished game, names and costs that will be tuned, pictures drawn by a script. Cities of one tier share theirs. |
 | No icons for resources and characteristics | The cost names them instead. An icon set in their registries appears by itself; that layout has not been seen yet. |
-| Region bonuses are not shown on this screen | Economy and Trade use them and show them where they act. `docs/plans/region-bonuses-plan.md`, step 4. |
 | Sounds and haptics are stubs | As everywhere, until stage 6. |
 | Not run on a phone | The feel of the swipe distances and speeds is still open. They are fields on `MapView`. |
 | Decimal separator follows the device | As in `docs/modules/Economy.md` §9. |
