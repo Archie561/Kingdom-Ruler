@@ -1,12 +1,14 @@
 using DG.Tweening;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
 
 namespace KingdomRuler.Modules.RandomOccurrences.UI
 {
     /// <summary>
     /// The letter on the Kingdom screen, there only while one waits (GDD §10). It drops in when it arrives, and shakes a
-    /// little every few seconds so that it is not overlooked.
+    /// little every few seconds so that it is not overlooked. A tap opens it.
     /// </summary>
     /// <remarks>
     /// A view of this module on a screen of Cities: the prefab holds it, and no code there knows of it
@@ -18,6 +20,7 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
         [Tooltip("The picture, anchored to the middle of this object. A child, so that this object stays active and knows " +
                  "whether its screen is shown.")]
         [SerializeField] private RectTransform _letter;
+        [SerializeField] private Button        _button;
 
         [Header("Arriving and leaving")]
         [Tooltip("In canvas units.")]
@@ -47,6 +50,7 @@ namespace KingdomRuler.Modules.RandomOccurrences.UI
                 return;
             }
 
+            _button.onClick.AddListener(() => _presenter.OpenLetter().Forget());
             _presenter.LetterChanged += PlayChange;
             _presenter.SetScreenVisible(isActiveAndEnabled);   // OnEnable ran before the injection
             Show();

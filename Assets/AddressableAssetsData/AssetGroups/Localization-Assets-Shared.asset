@@ -73,6 +73,12 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ec0f150e6dd92364a8859fd15a6dd289
+    m_Address: Assets/_Game/Modules/RandomOccurrences/Localization/OccurrencesUITable
+      Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 1
   m_Settings: {fileID: 11400000, guid: c5869c7c48d601342a6101bab66a5fbe, type: 2}
   m_SchemaSet:

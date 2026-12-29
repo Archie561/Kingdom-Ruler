@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 4 of 7 are done. Next: step 5, which starts with sketches.
+**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 to 5 of 7 are done. Next: step 6.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -264,9 +264,35 @@ sound when a letter arrives.
 > coming back. The letter and the badge in all five screen shapes. A screenshot showed the letter hanging half off the edge
 > although its frame was in place; the picture now moves from the middle of its frame.
 
-### Step 5 — The window: news and incidents
+### Step 5 — The window: news and incidents ✔
 The first letters that can be read. What was gained flies to the header, what was lost drops from it. **Before this step** the
 user chooses the look from 2–3 sketches, for this window and the one of step 6.
+
+> **Done 2026-12-29.** 1,036 EditMode tests pass (1,029 + 7 new). The user chose **sketch A, the opened letter**, for now
+> (https://claude.ai/artifact/1TSNXWE1dej1rfxTAusSZx, together with B "a visitor speaks" and C "a picture tells it").
+>
+> **What was built**
+> - **A tap on the letter opens it** as a sheet of paper with a broken seal: the title, the story, and a line for everything it
+>   gave or took. The sheet is as high as what is written on it.
+> - **What was gained flies to the header** out of its line, and what was lost drops from it. For that the header can now drop
+>   gold and trade resources too, not only characteristics.
+> - **What did not fit a full warehouse** has a red line of its own and does not fly. A bad incident that finds nothing to take
+>   says so.
+> - **Templates name the city.** `CityText` in the Ledger says where a city's name is, so both modules use the same one (§3).
+> - Three sounds: a good incident, a bad one, and any other letter. The placeholder seal is drawn by script.
+>
+> **Rules it keeps**
+> - The window is created before the letter is opened. An incident counts at that moment, so it must never do so unseen.
+> - The header does not jump ahead: a gain is held back until its first icon lands.
+> - Close and a tap outside mean the same. The effects have already happened.
+> - No effect may have more than six lines. A content test checks it.
+>
+> **Until step 6** a decision opens in the same window without its options. It can be closed and waits again, but not answered,
+> so no other letter comes after it.
+>
+> **Checked in Play mode** with real taps: a gain with a full warehouse, a loss, a loss with nothing to lose, news with a city's
+> name, a resource that did not fit at all, and a decision put aside and opened again. Both languages, and all five screen
+> shapes: nothing cut off.
 
 ### Step 6 — Decisions
 The character, the options with their costs, the outcome, and putting a decision aside for later.

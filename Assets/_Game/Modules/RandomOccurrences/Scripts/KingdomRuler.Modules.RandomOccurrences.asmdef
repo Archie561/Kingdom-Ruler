@@ -5,7 +5,9 @@
         "KingdomRuler.Systems",
         "KingdomRuler.Shared",
         "VContainer",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Unity.TextMeshPro",
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

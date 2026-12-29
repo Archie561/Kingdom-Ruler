@@ -157,8 +157,8 @@
   | `Systems/Localization/Tables/SharedTable` | characteristic names, bonus names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
-  | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together |
-  | `Modules/RandomOccurrences/Localization/OccurrencesTable` | every occurrence's texts, keyed by `OccurrenceId`, and the characters' names, keyed by `CharacterId` | written and translated together, like regions and cities |
+  | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together. Random Occurrences shows city names too and finds them through `CityText` in the Ledger |
+  | `Modules/RandomOccurrences/Localization/OccurrencesUITable`, `OccurrencesTable` | the letter window's messages (`OccurrencesUIText`); every occurrence's texts, keyed by `OccurrenceId`, and the characters' names, keyed by `CharacterId` | the same split as Laws |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
   | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
@@ -267,7 +267,8 @@ Assets/
           Costs/            # ResourceCost: gold, trade resources and characteristic levels asked for
                             # at once, checked and paid as one (§4.3)
           Kingdom/          # KingdomState: the cities standing, the furthest region and the XP;
-                            # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3)
+                            # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3).
+                            # CityText: where a city's name is, for whoever knows only its id
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
         ScriptableObjects/  # mirrors Scripts/: one folder per resource
           Characteristics/  # the CharacteristicRegistry + one CharacteristicDefinition each
@@ -361,7 +362,8 @@ Assets/
                             # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
                             # OccurrencePicker: which one comes next, OccurrenceAmounts: from shares to
                             # amounts), UI/ (OccurrencesPresenter; Letter/ — the letter on the Kingdom screen
-                            # and the badge on its tab); ScriptableObjects/ Config/,
+                            # and the badge on its tab; OccurrencePopup/ — the opened letter; ChangeLine/ —
+                            # one line of what it gave or took); ScriptableObjects/ Config/,
                             # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/

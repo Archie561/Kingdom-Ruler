@@ -147,8 +147,7 @@ something belongs in `Core/`.
 A module's own popups live in that module — a component folder under `Modules/<X>/Scripts/UI/`
 (`ARCHITECTURE.md` §3) and `Modules/<X>/Prefabs/` — and are added to the same shared registry. Today
 those are Laws' `CharacteristicsPopup`, Trade's `TradeOfferPopup` and `WarehousePopup`, Economy's
-`BusinessPopup` and Cities' `CityListPopup` and `CityPopup`; an
-occurrence letter will be the next. A serialized reference crosses assemblies freely, so this creates
+`BusinessPopup`, Cities' `CityListPopup` and `CityPopup`, and Random Occurrences' `OccurrencePopup`. A serialized reference crosses assemblies freely, so this creates
 no asmdef cycle.
 
 ---

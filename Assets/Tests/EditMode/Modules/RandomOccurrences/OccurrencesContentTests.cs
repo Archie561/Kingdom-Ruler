@@ -6,6 +6,7 @@ using UnityEditor.Localization;
 using UnityEngine;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.RandomOccurrences;
+using KingdomRuler.Modules.RandomOccurrences.UI;
 using KingdomRuler.Tests.EditMode.Systems;
 
 namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
@@ -54,6 +55,14 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             foreach (var occurrence in Config.Occurrences)
                 foreach (var key in KeysOf(occurrence)) text.Require(key);
             foreach (var character in ProjectAssets.All<CharacterDefinition>()) text.Require(character.NameKey);
+            text.Report();
+        }
+
+        [Test]
+        public void EveryCodeResolvedMessage_ExistsInEveryLocale()
+        {
+            var text = new LocalizationCheck(OccurrencesUIText.StringTable);
+            foreach (var key in OccurrencesUIText.AllKeys) text.Require(key);
             text.Report();
         }
 
@@ -174,6 +183,19 @@ namespace KingdomRuler.Tests.EditMode.Modules.RandomOccurrences
             }
 
             AssertNone(problems);
+        }
+
+        /// <summary>At worst every trade resource takes two lines: what fitted, and what did not.</summary>
+        [Test]
+        public void EveryEffect_FitsTheWindow()
+        {
+            AssertNone(Config.Occurrences
+                .SelectMany(o => o is DecisionDefinition d ? d.Options.Select(option => (o.name, option.Effects))
+                               : o is IncidentDefinition i ? new[] { (o.name, i.Effects) }
+                               : Array.Empty<(string, OccurrenceEffects)>())
+                .Where(e => (e.Item2.GoldPercent != 0 ? 1 : 0) + e.Item2.TradeResources.Length * 2 + e.Item2.Characteristics.Length
+                            > OccurrencePopup.ChangeLineCount)
+                .Select(e => $"{e.Item1}: an effect with more than {OccurrencePopup.ChangeLineCount} lines."));
         }
 
         /// <summary>Missing art is normal mid-project: one grouped warning, never a failure.</summary>

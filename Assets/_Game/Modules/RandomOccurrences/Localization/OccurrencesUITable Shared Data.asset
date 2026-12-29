@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: OccurrencesUITable Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: OccurrencesUITable
+  m_TableCollectionNameGuidString: ec0f150e6dd92364a8859fd15a6dd289
+  m_Entries:
+  - m_Id: 2316279808
+    m_Key: ui.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2639241216
+    m_Key: ui.change.gold_gained
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2647629824
+    m_Key: ui.change.gold_lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2647629825
+    m_Key: ui.change.gained
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2651824128
+    m_Key: ui.change.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2651824129
+    m_Key: ui.change.forfeited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2651824130
+    m_Key: ui.change.nothing_to_lose
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 1309347490011545687
+  references:
+    version: 2
+    RefIds:
+    - rid: 1309347490011545687
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1798542486721

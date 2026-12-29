@@ -158,8 +158,10 @@ what the Ledger returned.
 **Give a screen its own counter** — implement `IResourceCounter` on its view, put `AmountLabel.prefab` on it, and
 read the header's number for it (§2).
 
-**Drop gold or trade resources** — nothing takes them away yet, so only `DropCharacteristic` exists. Random
-Occurrences will need the same for them.
+**Drop something that was lost** — `Drop` for gold, `DropTradeResource` and `DropCharacteristic`, with what was really lost.
+Not for spending, which is no loss (GDD §13).
+
+**Show the same icon beside a text** — `IconOf` gives the icon that flies, also while a resource has none of its own.
 
 **Add text** — a constant on `ResourceHeaderUIText`, also in `AllKeys`, and an entry in both languages.
 

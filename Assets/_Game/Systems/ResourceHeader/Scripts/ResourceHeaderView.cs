@@ -109,8 +109,7 @@ namespace KingdomRuler.Systems.ResourceHeader
         {
             if (amount <= 0) return;
 
-            var icon = IconOr(_presenter.TradeResourceIcon(type), HeaderItem.TradeResources);
-            Play(_presenter.StartFlight(type, amount), icon, from, to ?? FindItem(HeaderItem.TradeResources),
+            Play(_presenter.StartFlight(type, amount), IconOf(type), from, to ?? FindItem(HeaderItem.TradeResources),
                  _presenter.GainText(amount));
         }
 
@@ -124,21 +123,44 @@ namespace KingdomRuler.Systems.ResourceHeader
         {
             if (points <= 0) return;
 
-            var icon = IconOr(_presenter.CharacteristicIcon(type), HeaderItem.Characteristics);
-            Play(_presenter.StartFlight(type, points), icon, from, to ?? FindItem(HeaderItem.Characteristics),
+            Play(_presenter.StartFlight(type, points), IconOf(type), from, to ?? FindItem(HeaderItem.Characteristics),
                  _presenter.GainText(points));
         }
 
-        /// <summary>Points a characteristic just lost drop from its counter, with the amount in red.</summary>
-        /// <param name="points">What was really lost, as a positive number. Nothing lost drops nothing.</param>
-        /// <param name="from">As the target of <see cref="FlyCharacteristic"/>.</param>
-        public void DropCharacteristic(CharacteristicType type, int points, IResourceCounter from = null)
-        {
-            if (points <= 0) return;
+        /// <summary>
+        /// Gold or crystals the player just lost drop from their item, with the amount in red. Not for spending, which is
+        /// no loss (GDD §13).
+        /// </summary>
+        /// <param name="amount">What was really lost, as a positive number. Nothing lost drops nothing.</param>
+        public void Drop(HeaderItem item, long amount) => PlayDrop(IconOf(item), amount, FindItem(item), null);
 
-            var item = FindItem(HeaderItem.Characteristics);
-            var icon = IconOr(_presenter.CharacteristicIcon(type), HeaderItem.Characteristics);
-            _flights.Drop(icon, _presenter.LossText(points), (from ?? item).IconPosition);
+        /// <summary>Units of a trade resource the player just lost drop from its counter, as <see cref="Drop"/>.</summary>
+        /// <param name="from">As the target of <see cref="FlyTradeResource"/>.</param>
+        public void DropTradeResource(TradeResourceType type, int amount, IResourceCounter from = null) =>
+            PlayDrop(IconOf(type), amount, FindItem(HeaderItem.TradeResources), from);
+
+        /// <summary>Points a characteristic just lost drop from its counter, as <see cref="Drop"/>.</summary>
+        /// <param name="from">As the target of <see cref="FlyCharacteristic"/>.</param>
+        public void DropCharacteristic(CharacteristicType type, int points, IResourceCounter from = null) =>
+            PlayDrop(IconOf(type), points, FindItem(HeaderItem.Characteristics), from);
+
+        // ── The icons that fly, for whoever shows the same thing beside its text ──
+
+        public Sprite IconOf(HeaderItem item) => FindItem(item).IconSprite;
+
+        /// <summary>A resource without art of its own borrows its header item's icon; an Image with no sprite is a white box.</summary>
+        public Sprite IconOf(TradeResourceType type) => IconOr(_presenter.TradeResourceIcon(type), HeaderItem.TradeResources);
+
+        /// <summary>As for a trade resource.</summary>
+        public Sprite IconOf(CharacteristicType type) => IconOr(_presenter.CharacteristicIcon(type), HeaderItem.Characteristics);
+
+        // ── Private ───────────────────────────────────────────────────────────────
+
+        private void PlayDrop(Sprite icon, long amount, HeaderItemView item, IResourceCounter from)
+        {
+            if (amount <= 0) return;
+
+            _flights.Drop(icon, _presenter.LossText(amount), (from ?? item).IconPosition);
             _presenter.PlayLossSound();
             item.PlayLoss();
         }
@@ -161,10 +183,7 @@ namespace KingdomRuler.Systems.ResourceHeader
             });
         }
 
-        /// <summary>
-        /// A resource without art of its own borrows its header item's icon; an Image with no sprite is a white box.
-        /// </summary>
-        private Sprite IconOr(Sprite icon, HeaderItem item) => icon != null ? icon : FindItem(item).IconSprite;
+        private Sprite IconOr(Sprite icon, HeaderItem item) => icon != null ? icon : IconOf(item);
 
         private HeaderItemView FindItem(HeaderItem item) => Array.Find(_items, i => i.Item == item);
 

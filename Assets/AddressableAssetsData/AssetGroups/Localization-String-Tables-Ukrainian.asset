@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-uk
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1ec7b156038b50045bba8297b0c18050
+    m_Address: OccurrencesUITable_uk
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-uk
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3456df5755f5b3c49a71489a29952e6c
     m_Address: LawCardsTable_uk
     m_ReadOnly: 1

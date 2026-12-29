@@ -18,7 +18,7 @@ namespace KingdomRuler.Modules.Cities
     public sealed class CityDefinition : ScriptableObject
     {
         /// <summary>String Table holding every city's name and description, and every region's name.</summary>
-        public const string StringTable = "CitiesTable";
+        public const string StringTable = CityText.StringTable;
 
         [Tooltip("Unique id, used in save data and as the localization key: the text lives at \"<CityId>.name\" and " +
                  "\"<CityId>.description\" in CitiesTable. Renaming it removes the city from every player's kingdom.")]
@@ -48,10 +48,9 @@ namespace KingdomRuler.Modules.Cities
                  "for more than the largest warehouse holds.")]
         public ResourceCost Cost = new ResourceCost(1);
 
-        public string NameKey        => BuildNameKey(CityId);
+        public string NameKey        => CityText.NameKey(CityId);
         public string DescriptionKey => BuildDescriptionKey(CityId);
 
-        public static string BuildNameKey(string cityId)        => cityId + ".name";
         public static string BuildDescriptionKey(string cityId) => cityId + ".description";
     }
 }
