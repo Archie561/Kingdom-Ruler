@@ -21,6 +21,7 @@ using KingdomRuler.Modules.Economy;
 using KingdomRuler.Modules.Economy.UI;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.Cities.UI;
+using KingdomRuler.Modules.RandomOccurrences;
 
 namespace KingdomRuler.Core
 {
@@ -38,6 +39,7 @@ namespace KingdomRuler.Core
         [SerializeField] private TradeConfig   _tradeConfig;
         [SerializeField] private EconomyConfig _economyConfig;
         [SerializeField] private CitiesConfig  _citiesConfig;
+        [SerializeField] private OccurrencesConfig _occurrencesConfig;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -84,6 +86,10 @@ namespace KingdomRuler.Core
             builder.RegisterInstance(ResolveCitiesConfig());
             builder.Register<CitiesManager>(Lifetime.Singleton);
             builder.Register<CitiesPresenter>(Lifetime.Singleton);
+
+            // Random Occurrences module.
+            builder.RegisterInstance(ResolveOccurrencesConfig());
+            builder.Register<OccurrencesManager>(Lifetime.Singleton);
 
             // Services
             // Explicit factory: picks the persistentDataPath constructor over the test-only one.
@@ -148,6 +154,16 @@ namespace KingdomRuler.Core
                 "[GameBootstrapper] No CitiesConfig assigned — falling back to defaults, with no regions. " +
                 "Assign the asset on the Bootstrap scene's GameBootstrapper.", this);
             return ScriptableObject.CreateInstance<CitiesConfig>();
+        }
+
+        private OccurrencesConfig ResolveOccurrencesConfig()
+        {
+            if (_occurrencesConfig != null) return _occurrencesConfig;
+
+            Debug.LogWarning(
+                "[GameBootstrapper] No OccurrencesConfig assigned — no random occurrence will ever come. " +
+                "Assign the asset on the Bootstrap scene's GameBootstrapper.", this);
+            return ScriptableObject.CreateInstance<OccurrencesConfig>();
         }
 
         private TradeResourceRegistry ResolveTradeResourceRegistry()

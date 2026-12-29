@@ -356,9 +356,10 @@ Assets/
                             # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
                             # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
-      RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md. Only Data/ so far:
-                            # OccurrenceDefinition with a type each for news, incidents and decisions,
-                            # CharacterDefinition, OccurrencesConfig. ScriptableObjects/ Config/,
+      RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md. No UI/ yet.
+                            # Data/ (OccurrenceDefinition with a type each for news, incidents and decisions,
+                            # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
+                            # OccurrencePicker: which one comes next); ScriptableObjects/ Config/,
                             # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
@@ -790,7 +791,8 @@ player who was away 10 hours shouldn't cause 10 hours of simulated frames.
 deadline beyond `now + period` back to that point. Moving the device clock forward cannot be
 prevented with a local save (`GDD.md` §12), but moving it back must not then stall a timer for as
 long as the clock moved — that would punish the player, against `GDD.md` §2. Laws does this in
-`ReplenishmentTimer.Advance` and Trade in `OfferRefreshTimer.Advance`; every new timer must do the same.
+`ReplenishmentTimer.Advance`, Trade in `OfferRefreshTimer.Advance` and Random Occurrences in `OccurrencesManager`; every
+new timer must do the same.
 
 **The Manager owns its timer and its schedule; the View only displays it.** A timer must never be
 advanced from a View's `Update()` — that couples the mechanic's progress to a UI object being alive
@@ -808,6 +810,7 @@ when that screen is open; the state change itself happens either way.
 | `LawsManager.AdvanceTo` | its own constructor | the replenishment slots |
 | `TradeManager.AdvanceTo` | its own constructor | the offer refresh |
 | `EconomyManager.AdvanceTo` | its own constructor | every business storage; raises `StoragesFilled` at most once per tick |
+| `OccurrencesManager.AdvanceTo` | its own constructor | the countdown to the next letter; raises `WaitingChanged` when it arrives |
 | `KingdomLedger.AccruePassiveResourceRegen` | `GameBootstrapper` — the Ledger deliberately holds no clock | warehouse regen |
 
 **Adding a time-driven module is one line in its own constructor**, `_clock.Ticked += AdvanceTo;`.

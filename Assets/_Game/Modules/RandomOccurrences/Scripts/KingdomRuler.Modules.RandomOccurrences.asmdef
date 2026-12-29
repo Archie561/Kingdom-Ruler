@@ -3,7 +3,8 @@
     "rootNamespace": "KingdomRuler.Modules.RandomOccurrences",
     "references": [
         "KingdomRuler.Systems",
-        "KingdomRuler.Shared"
+        "KingdomRuler.Shared",
+        "VContainer"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Step 1 of 7 is done. Next: step 2.
+**Progress:** the user answered every question on 2026-12-29 (§6). Steps 1 and 2 of 7 are done. Next: step 3.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -184,9 +184,34 @@ is good and a bad one bad.
 > **Left for later steps:** the place for the names of cities that two modules share (§3) comes with the window, which is the
 > first to show one, and the portraits with it.
 
-### Step 2 — What comes next, and when 🟡
+### Step 2 — What comes next, and when 🟡 ✔
 The random time between letters, the bag, no repeats, the check for cities and the random city of a template. Saved and loaded, away time
 included. Nothing on screen yet.
+
+> **Done 2026-12-29.** 994 EditMode tests pass (964 + 30 new). The mechanic runs in the game now, but nothing shows it yet.
+>
+> **What was built**
+> - **`OccurrencePicker`** draws the kind from the bag and then an occurrence of that kind that fits the player's cities. It
+>   remembers which ones were seen, not a shuffled list of what is left, because what fits changes with every city.
+> - **`OccurrencesManager`** knows whether a letter waits, opens it, and counts down to the next one. News and incidents are
+>   dealt with when they are opened, a decision when it is answered.
+> - **`Occurrence`** is an opened letter: which one it is, and its city.
+> - **The save** is version 11, with an `occurrences` section: when the next letter comes, what is left in the bag, what was
+>   seen, and an open decision with its city. An older save loads and starts with a waiting letter, a good one.
+>
+> **Rules it keeps**
+> - Either a letter waits or the countdown runs, never both. So letters do not pile up, however long the player is away.
+> - A letter's content is drawn when it is opened, not when it arrives, so it fits the cities of that moment.
+> - A decision put aside stays the same, also after a restart. It is replaced only when its city was demolished.
+> - A kind that has nothing for the player is passed over, so a letter is never empty.
+> - A device clock moved back delays the next letter by ten minutes at most.
+> - A letter that came while the app was closed is not announced at the start.
+>
+> **Checked in Play mode** on the player's own save, from before this stage: 26 letters in a row had exactly the mix in every
+> ten, no letter came before five minutes or after ten, and Millbrook's name was filled in. A decision put aside was there
+> after a restart, and after a demolish another letter came and nothing tied to a city any more.
+>
+> **For step 3:** choosing an option (`OccurrencesManager.Answer`) only ends the decision so far. It costs and brings nothing yet.
 
 ### Step 3 — Effects and decisions
 Shares become amounts, incidents give and take, options are paid and pay back. All through the Ledger, tested without a

@@ -6,6 +6,7 @@ using KingdomRuler.Modules.Laws;
 using KingdomRuler.Modules.Trade;
 using KingdomRuler.Modules.Economy;
 using KingdomRuler.Modules.Cities;
+using KingdomRuler.Modules.RandomOccurrences;
 
 namespace KingdomRuler.Core
 {
@@ -26,6 +27,7 @@ namespace KingdomRuler.Core
         private readonly TradeManager            _trade;
         private readonly EconomyManager          _economy;
         private readonly CitiesManager           _cities;
+        private readonly OccurrencesManager      _occurrences;
 
         private bool _isHydrated;
 
@@ -35,7 +37,8 @@ namespace KingdomRuler.Core
             LawsManager             laws,
             TradeManager            trade,
             EconomyManager          economy,
-            CitiesManager           cities)
+            CitiesManager           cities,
+            OccurrencesManager      occurrences)
         {
             _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
             _ledger      = ledger      ?? throw new ArgumentNullException(nameof(ledger));
@@ -43,6 +46,7 @@ namespace KingdomRuler.Core
             _trade       = trade       ?? throw new ArgumentNullException(nameof(trade));
             _economy     = economy     ?? throw new ArgumentNullException(nameof(economy));
             _cities      = cities      ?? throw new ArgumentNullException(nameof(cities));
+            _occurrences = occurrences ?? throw new ArgumentNullException(nameof(occurrences));
 
             Application.focusChanged += OnFocusChanged;
             Application.quitting     += OnQuitting;
@@ -86,6 +90,8 @@ namespace KingdomRuler.Core
             // the balance it already has.
             if (state.Economy           != null) _economy.LoadFromDto(state.Economy);
             else                                 _economy.InitializeNewGame();
+            if (state.Occurrences       != null) _occurrences.LoadFromDto(state.Occurrences);
+            else                                 _occurrences.InitializeNewGame();
         }
 
         /// <summary>Write current state to disk. Safe to call at any time.</summary>
@@ -104,7 +110,8 @@ namespace KingdomRuler.Core
                 Ledger            = _ledger.ToDto(),
                 Laws              = _laws.ToDto(),
                 Trade             = _trade.ToDto(),
-                Economy           = _economy.ToDto()
+                Economy           = _economy.ToDto(),
+                Occurrences       = _occurrences.ToDto()
             });
         }
 
@@ -123,6 +130,8 @@ namespace KingdomRuler.Core
             _trade.InitializeNewGame();
             // Grants the starting gold: exactly the cheapest business's price (GDD §8).
             _economy.InitializeNewGame();
+            // The first letter waits at once.
+            _occurrences.InitializeNewGame();
         }
 
         private void OnFocusChanged(bool hasFocus)
