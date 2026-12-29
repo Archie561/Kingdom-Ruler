@@ -8,6 +8,7 @@ using UnityEngine;
 using KingdomRuler.Modules.Economy;
 using KingdomRuler.Modules.Economy.UI;
 using KingdomRuler.Shared.Text;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Popups;
@@ -33,6 +34,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
         private FakeClock               _clock;
         private KingdomLedger           _ledger;
+        private ActiveBonuses           _bonuses;
         private EconomyConfig           _config;
         private EconomyManager          _manager;
         private FakeAudioService        _audio;
@@ -51,7 +53,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
             _clock   = new FakeClock();
             _ledger  = new KingdomLedger(new EventBus());
-            _manager = new EconomyManager(_ledger, _clock,
+            _bonuses = new ActiveBonuses();
+            _manager = new EconomyManager(_ledger, _clock, _bonuses,
                 _config = Config(Business(Bakery, price: 100, perHour: 60), Business(Tavern, price: 1_500, perHour: 1_000)));
 
             _audio        = new FakeAudioService();
@@ -176,6 +179,16 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         }
 
         // ── The panel's data ──────────────────────────────────────────────────────
+
+        [Test]
+        public void GetBusiness_NamesTheBonusBesideTheRateItRaises()
+        {
+            Buy(Bakery, 10);
+            _bonuses.Set("valley", BonusType.EconomyIncome, 216);
+
+            Assert.AreEqual(Text(EconomyUIText.RateWithBonus) + "(612,+2.1%)", _presenter.GetBusiness(Bakery).RateText);
+            Assert.AreEqual(Text(EconomyUIText.Rate) + "(0)", _presenter.GetBusiness(Tavern).RateText, "Nothing is produced there.");
+        }
 
         [Test]
         public void GetBusiness_DescribesTheBusiness()

@@ -4,6 +4,7 @@ using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Modules.Navigation;
 using KingdomRuler.Systems.Popups;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Clock;
 using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Localization;
@@ -54,6 +55,9 @@ namespace KingdomRuler.Core
 
             builder.RegisterInstance(ResolveCharacteristicRegistry());
             builder.RegisterInstance(ResolveTradeResourceRegistry());
+
+            // Reported by Cities, read by the modules a bonus helps (GDD §9).
+            builder.Register<ActiveBonuses>(Lifetime.Singleton);
 
             // The resource header (GDD §13).
             builder.Register<ResourceHeaderPresenter>(Lifetime.Singleton);

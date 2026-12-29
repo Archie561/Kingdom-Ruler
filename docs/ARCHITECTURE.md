@@ -154,7 +154,7 @@
 
   | Table | Holds | Because |
   |---|---|---|
-  | `Systems/Localization/Tables/SharedTable` | characteristic names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
+  | `Systems/Localization/Tables/SharedTable` | characteristic names, bonus names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
   | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together |
@@ -271,6 +271,8 @@ Assets/
         ScriptableObjects/  # mirrors Scripts/: one folder per resource
           Characteristics/  # the CharacteristicRegistry + one CharacteristicDefinition each
           TradeResources/   # the TradeResourceRegistry + one TradeResourceDefinition each
+      Bonuses/              # the passive bonuses active now, by source and kind (§4.9)
+        Scripts/            # ActiveBonuses, BonusType, BonusText (where the kinds' names are)
       Popups/               # the popup system — see §4.7
         Scripts/
           Core/             # the mechanism: PopupSystem, popup base classes, registry
@@ -532,8 +534,9 @@ that "event" means exactly that here. Call sites still read as a sentence:
 `Subscribe<CharacteristicLeveledUpEvent>(…)`. (A plain C# `event Action` on a class is not a bus
 message and keeps a plain name, like `LawsManager.QueueChanged`.)
 
-**A cross-module event that is not about a Ledger resource has no home yet**, deliberately: no such
-event has a publisher and a subscriber today. Modules cannot reference each other, so the first real
+**A cross-module bus event that is not about a Ledger resource has no home yet**, deliberately: no such
+event has a publisher and a subscriber today. (`ActiveBonuses.Changed` is a plain event: whoever listens
+holds that object anyway, §4.9.) Modules cannot reference each other, so the first real
 one has to live in `Systems/`; it decides where then, rather than a folder existing for it now. The
 first one in sight is the Kingdom tab's badge for a waiting random occurrence (`GDD.md` §10, §13):
 Random Occurrences publishes, Navigation subscribes (§4.6).
@@ -654,7 +657,7 @@ valuation). Almost none of them belong in `Systems/Ledger`. Ask one question:
   to move. The Ledger neither knows nor cares how it was derived, and nothing else computes it.
   Trade's `WarehouseCurve` is this kind
   today, as are Economy's unit prices and production rate (`BusinessPricing`, `BusinessProduction`),
-  and Cities' region population percentage and region bonus will be. The storage *fill* is shared instead: business storages and
+  and Cities' region population percentage and region bonus (`RegionPopulation`, `RegionBonus`). The storage *fill* is shared instead: business storages and
   warehouses must fill identically, so the algorithm lives in `Shared/Accrual/WholeUnitAccrual`,
   which the Ledger and Economy both call — while each keeps its own state (§4.5).
 
@@ -693,9 +696,9 @@ worth to its region, stay in Cities: only Cities asks those questions.
 **Economy reports its total gold per hour to the Ledger** (`SetGoldPerHour`). The header's gold tooltip shows it
 (`GDD.md` §13) and occurrences scale with it (§10), and only Economy can calculate it. This
 follows the warehouse precedent exactly: Trade owns the levels and hands the Ledger a capacity;
-Economy owns the units and hands the Ledger a rate, on a new game, on every load and after every
-purchase. The Ledger stores the figure as reported and never calculates it. It is not in the save,
-because it follows from the units owned.
+Economy owns the units and hands the Ledger a rate, on a new game, on every load, after every
+purchase and when the income bonus changes. The Ledger stores the figure as reported and never calculates it. It is not in the save,
+because it follows from the units owned and the bonus.
 
 #### Shared *display* data: the registry pattern
 
@@ -814,7 +817,7 @@ replenishment or a business storage. **Whoever decides from an accruing amount, 
 settles that accrual itself first** — `AcceptOffer`, the warehouse upgrade,
 `TradeManager.LoadFromDto` (the first moment capacities are final at load), and building a city or buying
 its missing units for warehouse regen;
-buying units, the crystal top-up, collecting and `EconomyManager.LoadFromDto` for business storages,
+buying units, the crystal top-up, a change of the income bonus, collecting and `EconomyManager.LoadFromDto` for business storages,
 where `BusinessHolding` settles inside every mutation. Correctness therefore never depends on
 whether a tick happened to land first.
 
@@ -1114,6 +1117,25 @@ would no longer line up. `ScreenShapeTests` checks all of them, in the prefabs a
   shrunk, and grows only on a screen larger than itself, together with everything placed on it. `MapView` stacks such
   pictures by their own height, not the screen's, so two regions never overlap or leave a gap during a swipe.
 
+### 4.9 Passive bonuses (`Systems/Bonuses`)
+
+A region's population makes something better in another module (`GDD.md` §9), and modules cannot call each other.
+`ActiveBonuses` is where they meet: whoever grants a bonus reports it, and whoever it helps reads the total of its kind.
+
+- **It knows sources only by id.** Cities reports one bonus per region, under the region's id. How large it is stays
+  Cities' own math (`RegionBonus`).
+- **Bonuses of one kind add up**, in whole hundredths of a percent (250 is 2.5%), so no rounding creeps in.
+- **Nothing is saved.** The bonuses follow from the standing cities, so Cities reports them on load, and retuned
+  numbers reach existing saves. `GameStateCoordinator` therefore loads Cities before the modules a bonus helps.
+- **`Changed` is raised only when a value really changed, with the new total already in place.** Subscribers run inside
+  the call that changed it, so whoever reports does so last, once its own state is settled. A module whose accrual
+  depends on a bonus keeps the total it is producing with: on `Changed` it settles at that one, then takes the new one
+  (§4.5). Economy does (`BusinessHolding.SetIncomeBonus`). One that needs the bonus only at a single moment, as Trade does
+  at an accept, just reads the total then.
+
+**A new kind of bonus** takes a `BonusType`, its name in `SharedTable` under the derived key (`BonusText.NameKey`), and
+the place that reads it. Any region can then have it.
+
 ## 5. Save system
 
 - `ISaveService` with `Save(GameStateDto)` / `Load() -> GameStateDto?`.
@@ -1216,6 +1238,7 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   - a region filled with its least populated cities reaches the unlock threshold;
   - every region lists as many cities of each tier as it has spots, and no city is in two regions;
   - a dearer tier costs and gives more, and no city asks for more than the largest warehouse holds;
+  - every region grants a bonus, with a part that grows and one for 100%;
   - every spot is visible on every screen, clear of the screen's own parts and the other spots, and every
     background is wide enough for a tablet (§4.8);
   - no city asks for more things than its line in the city list has room for.

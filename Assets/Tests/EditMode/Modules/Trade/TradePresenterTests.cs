@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using KingdomRuler.Modules.Trade;
 using KingdomRuler.Modules.Trade.UI;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Popups;
@@ -33,6 +34,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
 
         private FakeClock               _clock;
         private KingdomLedger           _ledger;
+        private ActiveBonuses           _bonuses;
         private TradeConfig             _config;
         private TradeManager            _manager;
         private FakeAudioService        _audio;
@@ -52,7 +54,8 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             _ledger  = new KingdomLedger(new EventBus());
             _config  = ScriptableObject.CreateInstance<TradeConfig>();
             _created.Add(_config);
-            _manager = new TradeManager(_ledger, _clock, _config, new System.Random(42));
+            _bonuses = new ActiveBonuses();
+            _manager = new TradeManager(_ledger, _clock, _bonuses, _config, new System.Random(42));
 
             _audio        = new FakeAudioService();
             _haptics      = new FakeHapticService();
@@ -222,6 +225,29 @@ namespace KingdomRuler.Tests.EditMode.Modules.Trade
             Assert.IsNull(popup.Blockers);
             StringAssert.Contains(Text(TradeUIText.OfferOverflow) + "(17," + Name(Clay) + ")", popup.Warnings, "The units lost, not the room left.");
             StringAssert.Contains(Text(TradeUIText.OfferOverflow) + "(5," + Name(Metal) + ")", popup.Warnings);
+        }
+
+        [Test]
+        public void OfferPopup_ShowsWhatThePlayerGets_AndNamesThePartFromTheBonus()
+        {
+            LoadStandardOffer();
+            Assert.IsNull(_presenter.GetOfferPopup("o1").BonusNote);
+
+            _bonuses.Set("mountains", BonusType.TradeReceived, 300);   // 1.2 units
+
+            var popup = _presenter.GetOfferPopup("o1");
+            CollectionAssert.AreEqual(new[] { 31, 10 }, popup.Receive.Select(r => r.Units));
+            Assert.AreEqual(Text(TradeUIText.OfferBonus) + "(1,+3%)", popup.BonusNote);
+            CollectionAssert.AreEqual(new[] { 30, 10 }, _presenter.GetOffers().Single().Receive.Select(r => r.Units), "The list shows the terms.");
+        }
+
+        [Test]
+        public void OfferPopup_WhenTheBonusAddsNoUnit_DoesNotNameIt()
+        {
+            LoadStandardOffer();
+            _bonuses.Set("mountains", BonusType.TradeReceived, 100);   // 0.4 of a unit
+
+            Assert.IsNull(_presenter.GetOfferPopup("o1").BonusNote);
         }
 
         [Test]

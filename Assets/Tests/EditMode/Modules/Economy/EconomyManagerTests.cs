@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using KingdomRuler.Modules.Economy;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Save;
@@ -15,7 +16,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 {
     /// <summary>
     /// The mechanic: the starting gold, buying (quoted == charged), the crystal top-up as one
-    /// transaction, storages filling and collecting, the clock, and a defensive save.
+    /// transaction, storages filling and collecting, the income bonus, the clock, and a defensive save.
     /// </summary>
     /// <remarks>
     /// The bakery used throughout makes 60 gold an hour per unit: a 1,440-coin storage, one coin a
@@ -32,19 +33,21 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         private FakeClock      _clock;
         private EventBus       _bus;
         private KingdomLedger  _ledger;
+        private ActiveBonuses  _bonuses;
         private EconomyConfig  _config;
         private EconomyManager _manager;
 
         [SetUp]
         public void SetUp()
         {
-            _clock  = new FakeClock();
-            _bus    = new EventBus();
-            _ledger = new KingdomLedger(_bus);
+            _clock   = new FakeClock();
+            _bus     = new EventBus();
+            _ledger  = new KingdomLedger(_bus);
+            _bonuses = new ActiveBonuses();
 
             // The tavern is listed first on purpose: the starting gold is the cheapest, not the first.
             _config  = Config(Business(Tavern, price: 1_500, perHour: 1_000), Business(Bakery, price: 100, perHour: 60));
-            _manager = new EconomyManager(_ledger, _clock, _config);
+            _manager = new EconomyManager(_ledger, _clock, _bonuses, _config);
         }
 
         [TearDown]
@@ -92,7 +95,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         [Test]
         public void NewGame_WithNoBusinesses_GrantsNothing()
         {
-            var manager = new EconomyManager(_ledger, _clock, Config());
+            var manager = new EconomyManager(_ledger, _clock, _bonuses, Config());
 
             manager.InitializeNewGame();
 
@@ -106,7 +109,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             LogAssert.Expect(LogType.Error, new Regex("empty business"));
             LogAssert.Expect(LogType.Error, new Regex("listed twice"));
 
-            var manager = new EconomyManager(_ledger, _clock,
+            var manager = new EconomyManager(_ledger, _clock, _bonuses,
                 Config(Business(Bakery, 100, 60), null, Business(Bakery, 5, 5), Business(Tavern, 1_500, 1_000)));
 
             CollectionAssert.AreEqual(new[] { Bakery, Tavern }, IdsOf(manager.Businesses));
@@ -315,7 +318,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             var dto = _manager.ToDto();
 
             _clock.Advance(TimeSpan.FromHours(20));
-            var reloaded = new EconomyManager(_ledger, _clock, _config);
+            var reloaded = new EconomyManager(_ledger, _clock, _bonuses, _config);
             int filled = 0;
             reloaded.StoragesFilled += () => filled++;
             reloaded.LoadFromDto(dto);
@@ -414,7 +417,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         [TestCase(3_000_000L, 200_000L, 10, 40_000_000L, 252L)]  // a bank, owning ten jewellers
         public void CrystalTopUpCost_IsPricedByTheIncomeOfTheUnitsOwned(long ownedPrice, long perHour, int owned, long price, long crystals)
         {
-            var manager = new EconomyManager(_ledger, _clock,
+            var manager = new EconomyManager(_ledger, _clock, _bonuses,
                 Config(Business("business.owned", ownedPrice, perHour), Business("business.next", price, 1)));
             var dto = new EconomyStateDto();
             dto.Businesses["business.owned"] = new BusinessStateDto { UnitsOwned = owned };
@@ -518,7 +521,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void ACrystalPriceBeyondAnyBalance_IsUnaffordable_NotAnError()
         {
             // The dearest unit there can be, with no income: over 5 billion crystals, past int.
-            var manager = new EconomyManager(_ledger, _clock, Config(Business("business.vault", KingdomLedger.MaxGold, 1)));
+            var manager = new EconomyManager(_ledger, _clock, _bonuses, Config(Business("business.vault", KingdomLedger.MaxGold, 1)));
             _ledger.AddCrystals(int.MaxValue);
 
             Assert.IsTrue(manager.CanBuyMore("business.vault"));
@@ -594,6 +597,149 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
             Assert.IsTrue(_manager.IsStorageFull(Bakery));
             Assert.AreEqual(60, _ledger.GoldPerHour);
+        }
+
+        // ── The income bonus ──────────────────────────────────────────────────────
+
+        [Test]
+        public void TheIncomeBonus_RaisesTheRate_TheStorage_AndTheReportedIncome()
+        {
+            BuyOneBakery();
+
+            SetIncomeBonus(5_000);
+
+            Assert.AreEqual(90, _manager.GoldPerHour(Bakery));
+            Assert.AreEqual(2_160, _manager.StorageCapacity(Bakery), "Still 24 hours of production.");
+            Assert.AreEqual(90, _ledger.GoldPerHour, "Crystal prices follow it, as after a purchase.");
+            Assert.AreEqual(5_000, _manager.IncomeBonus);
+        }
+
+        /// <summary>No tick in between: only the change itself settles, with the total already new.</summary>
+        [Test]
+        public void HoursBeforeAChange_CountAtTheOldRate_InBothDirections()
+        {
+            BuyOneBakery();
+
+            _clock.Advance(TimeSpan.FromHours(2));
+            SetIncomeBonus(5_000);
+            Assert.AreEqual(120, _manager.Stored(Bakery), "Two hours at 60.");
+
+            _clock.Advance(TimeSpan.FromHours(2));
+            SetIncomeBonus(0);
+            Assert.AreEqual(300, _manager.Stored(Bakery), "And two at 90.");
+
+            Elapse(TimeSpan.FromHours(2));
+            Assert.AreEqual(420, _manager.Stored(Bakery), "And two at 60 again.");
+        }
+
+        [Test]
+        public void AChange_KeepsTheCoinInProgress()
+        {
+            BuyOneBakery();
+            _clock.Advance(TimeSpan.FromSeconds(40));   // a coin takes 60 s, and 40 s with the bonus
+
+            SetIncomeBonus(5_000);
+            _clock.Tick();
+
+            Assert.AreEqual(1, _manager.Stored(Bakery));
+        }
+
+        [Test]
+        public void AFullStorage_HasRoomAgainWhenTheBonusGrows_ButGetsNothingForTheTimeItWasFull()
+        {
+            BuyOneBakery();
+            Elapse(TimeSpan.FromHours(40));
+            int filled = 0;
+            _manager.StoragesFilled += () => filled++;
+
+            SetIncomeBonus(5_000);
+            Assert.AreEqual(1_440, _manager.Stored(Bakery));
+            Assert.IsFalse(_manager.IsStorageFull(Bakery));
+
+            Elapse(TimeSpan.FromHours(1));
+            Assert.AreEqual(1_530, _manager.Stored(Bakery));
+
+            Elapse(TimeSpan.FromHours(24));
+            Assert.AreEqual(2_160, _manager.Stored(Bakery));
+            Assert.AreEqual(1, filled);
+        }
+
+        [Test]
+        public void AFullStorage_KeepsItsGoldWhenTheBonusFalls_AndWaitsForACollect()
+        {
+            SetIncomeBonus(5_000);
+            BuyOneBakery();
+            Elapse(TimeSpan.FromHours(24));
+            int filled = 0;
+            _manager.StoragesFilled += () => filled++;
+
+            SetIncomeBonus(0);
+            Elapse(TimeSpan.FromHours(5));
+
+            Assert.AreEqual(1_440, _manager.StorageCapacity(Bakery));
+            Assert.AreEqual(2_160, _manager.Stored(Bakery), "More than it holds now, and all of it the player's.");
+            Assert.IsTrue(_manager.IsStorageFull(Bakery));
+            Assert.AreEqual(0, filled, "It was full before.");
+
+            Assert.AreEqual(2_160, _manager.Collect(Bakery));
+            Elapse(TimeSpan.FromHours(1));
+            Assert.AreEqual(60, _manager.Stored(Bakery), "It fills again from the collect on.");
+        }
+
+        [Test]
+        public void ABonusOfAnotherKind_ChangesNothing()
+        {
+            BuyOneBakery();
+
+            _bonuses.Set("mountains", BonusType.TradeReceived, 5_000);
+
+            Assert.AreEqual(60, _manager.GoldPerHour(Bakery));
+            Assert.AreEqual(0, _manager.IncomeBonus);
+        }
+
+        [Test]
+        public void ABonusFromBeforeTheManager_Counts()
+        {
+            SetIncomeBonus(5_000);
+            _ledger.AddGold(100);
+
+            var manager = new EconomyManager(_ledger, _clock, _bonuses, _config);
+            manager.TryBuy(Bakery);
+
+            Assert.AreEqual(90, manager.GoldPerHour(Bakery));
+        }
+
+        /// <summary>The order of a real start: every manager is built, Cities reports, Economy loads.</summary>
+        [Test]
+        public void Load_CountsTheTimeAwayWithTheBonusReportedJustBefore()
+        {
+            SetIncomeBonus(5_000);
+            BuyOneBakery();
+            var dto = _manager.ToDto();
+            _clock.Advance(TimeSpan.FromHours(2));
+
+            _bonuses = new ActiveBonuses();   // a new launch
+            var restarted = new EconomyManager(_ledger, _clock, _bonuses, _config);
+            SetIncomeBonus(5_000);
+            restarted.LoadFromDto(dto);
+
+            Assert.AreEqual(180, restarted.Stored(Bakery));
+            Assert.AreEqual(90, _ledger.GoldPerHour);
+        }
+
+        [Test]
+        public void Load_AStorageOverItsLimit_KeepsItsGold()
+        {
+            SetIncomeBonus(5_000);
+            BuyOneBakery();
+            Elapse(TimeSpan.FromHours(24));
+            SetIncomeBonus(0);
+
+            var restored = Reload(_manager.ToDto());
+            Elapse(TimeSpan.FromHours(3));
+
+            Assert.AreEqual(2_160, restored.Stored(Bakery));
+            Assert.IsTrue(restored.IsStorageFull(Bakery));
         }
 
         // ── Save / load ───────────────────────────────────────────────────────────
@@ -672,12 +818,12 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         public void Load_DamagedNumbers_AreClamped()
         {
             var dto = new EconomyStateDto();
-            dto.Businesses[Bakery] = new BusinessStateDto { UnitsOwned = 3, Stored = 999_999_999 };
+            dto.Businesses[Bakery] = new BusinessStateDto { UnitsOwned = 3, Stored = long.MaxValue };
             dto.Businesses[Tavern] = new BusinessStateDto { UnitsOwned = -5, Stored = -40 };
 
             _manager.LoadFromDto(dto);
 
-            Assert.AreEqual(4_320, _manager.Stored(Bakery), "Never more than the storage holds.");
+            Assert.AreEqual(KingdomLedger.MaxGold, _manager.Stored(Bakery), "Never more than a player can hold.");
             Assert.AreEqual(0, _manager.UnitsOwned(Tavern));
             Assert.AreEqual(0, _manager.Stored(Tavern));
 
@@ -696,7 +842,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             _manager.LoadFromDto(JsonConvert.DeserializeObject<EconomyStateDto>(json));
 
             Assert.AreEqual(3, _manager.UnitsOwned(Bakery), "A decimal count reads as a whole one.");
-            Assert.AreEqual(4_320, _manager.Stored(Bakery), "A huge amount clamps to the storage.");
+            Assert.AreEqual(KingdomLedger.MaxGold, _manager.Stored(Bakery), "A huge amount clamps to the most gold there can be.");
 
             // 1,000 an hour: 16 whole coins in a minute. A timestamp read as some old date would
             // instead have filled the whole 24,000-coin storage for free.
@@ -720,7 +866,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         }
 
         [Test]
-        public void Load_ARetunedSmallerRate_ClampsTheStorageToItsNewSize()
+        public void Load_ARetunedSmallerRate_LeavesTheGoldInTheStorage()
         {
             BuyOneBakery();
             Elapse(TimeSpan.FromHours(24));
@@ -728,7 +874,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
             FindAsset(Bakery).GoldPerHour = 30;
 
-            Assert.AreEqual(720, Reload(dto).Stored(Bakery));
+            var reloaded = Reload(dto);
+            Assert.AreEqual(720, reloaded.StorageCapacity(Bakery));
+            Assert.AreEqual(1_440, reloaded.Stored(Bakery));
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────────
@@ -738,6 +886,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
             _clock.Advance(duration);
             _clock.Tick();
         }
+
+        /// <summary>In hundredths of a percent: 5,000 is 50%, so that the bakery makes 90 an hour.</summary>
+        private void SetIncomeBonus(int hundredths) => _bonuses.Set("valley", BonusType.EconomyIncome, hundredths);
 
         private void BuyOneBakery()
         {
@@ -755,7 +906,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         private EconomyManager Reload(EconomyStateDto dto)
         {
             var json     = JsonConvert.SerializeObject(dto);
-            var restored = new EconomyManager(_ledger, _clock, _config);
+            var restored = new EconomyManager(_ledger, _clock, _bonuses, _config);
             restored.LoadFromDto(JsonConvert.DeserializeObject<EconomyStateDto>(json));
             return restored;
         }

@@ -6,7 +6,7 @@ using KingdomRuler.Systems.Ledger;
 
 namespace KingdomRuler.Tests.EditMode.Modules.Economy
 {
-    /// <summary>The rate seam: linear production, a storage of StorageHours, and saturation at the gold ceiling.</summary>
+    /// <summary>The rate seam: linear production, the income bonus, a storage of StorageHours, and saturation at the gold ceiling.</summary>
     [TestFixture]
     public sealed class BusinessProductionTests
     {
@@ -36,14 +36,24 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         [TestCase(7, 420L)]
         public void GoldPerHour_IsUnitsTimesTheBaseRate(int units, long expected)
         {
-            Assert.AreEqual(expected, BusinessProduction.GoldPerHour(_bakery, units));
+            Assert.AreEqual(expected, BusinessProduction.GoldPerHour(_bakery, units, 0));
+        }
+
+        [TestCase(1, 250,    61L)]    // 61.5
+        [TestCase(7, 250,    430L)]   // 430.5: on all units together, not 7 × 61
+        [TestCase(1, 100,    60L)]    // 60.6: under one gold is nothing
+        [TestCase(7, 10_000, 840L)]
+        public void TheIncomeBonus_RaisesTheRate_RoundedDown(int units, int bonus, long expected)
+        {
+            Assert.AreEqual(expected, BusinessProduction.GoldPerHour(_bakery, units, bonus));
+            Assert.AreEqual(expected * 24, BusinessProduction.StorageCapacity(_bakery, units, bonus, _config));
         }
 
         [TestCase(1, 1_440L)]
         [TestCase(10, 14_400L)]
         public void StorageCapacity_IsStorageHoursOfProduction(int units, long expected)
         {
-            Assert.AreEqual(expected, BusinessProduction.StorageCapacity(_bakery, units, _config));
+            Assert.AreEqual(expected, BusinessProduction.StorageCapacity(_bakery, units, 0, _config));
         }
 
         [Test]
@@ -53,15 +63,15 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
 
             _config.StorageHours = 8;
             Assert.AreEqual(TimeSpan.FromHours(8), BusinessProduction.StoragePeriod(_config));
-            Assert.AreEqual(480L, BusinessProduction.StorageCapacity(_bakery, 1, _config));
+            Assert.AreEqual(480L, BusinessProduction.StorageCapacity(_bakery, 1, 0, _config));
         }
 
         [Test]
         public void NothingOwned_OrNoBusiness_ProducesNothing()
         {
-            Assert.AreEqual(0, BusinessProduction.GoldPerHour(_bakery, -3));
-            Assert.AreEqual(0, BusinessProduction.GoldPerHour(null, 5));
-            Assert.AreEqual(0, BusinessProduction.StorageCapacity(_bakery, 0, _config));
+            Assert.AreEqual(0, BusinessProduction.GoldPerHour(_bakery, -3, 0));
+            Assert.AreEqual(0, BusinessProduction.GoldPerHour(null, 5, 0));
+            Assert.AreEqual(0, BusinessProduction.StorageCapacity(_bakery, 0, 0, _config));
         }
 
         [Test]
@@ -69,8 +79,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Economy
         {
             _bakery.GoldPerHour = long.MaxValue / 2;
 
-            Assert.AreEqual(KingdomLedger.MaxGold, BusinessProduction.GoldPerHour(_bakery, EconomyConfig.MaxUnitsPerType));
-            Assert.AreEqual(KingdomLedger.MaxGold, BusinessProduction.StorageCapacity(_bakery, EconomyConfig.MaxUnitsPerType, _config));
+            Assert.AreEqual(KingdomLedger.MaxGold, BusinessProduction.GoldPerHour(_bakery, EconomyConfig.MaxUnitsPerType, 0));
+            Assert.AreEqual(KingdomLedger.MaxGold, BusinessProduction.StorageCapacity(_bakery, EconomyConfig.MaxUnitsPerType, 0, _config));
+            Assert.AreEqual(KingdomLedger.MaxGold, BusinessProduction.GoldPerHour(_bakery, EconomyConfig.MaxUnitsPerType, 600), "With a bonus on top.");
         }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -5,6 +6,7 @@ using UnityEngine;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Modules.Trade;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Tests.EditMode.Systems;
 
@@ -126,6 +128,17 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         }
 
         [Test]
+        public void EveryRegion_GrantsABonus_WithAPartForPerfection()
+        {
+            foreach (var region in Config.Regions)
+            {
+                Assert.IsTrue(Enum.IsDefined(typeof(BonusType), region.BonusType), $"{region.name}: no such kind of bonus.");
+                Assert.Greater(region.GrowingBonus, 0, $"{region.name}: the growing part.");
+                Assert.Greater(region.PerfectBonus, 0, $"{region.name}: the perfect part.");
+            }
+        }
+
+        [Test]
         public void ADearerTier_CostsMore_AndGivesMore()
         {
             foreach (var region in Config.Regions)
@@ -196,7 +209,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         [Test]
         public void EverySpot_IsVisibleOnEveryScreen_AndApartFromTheOthers()
         {
-            const float left = -430f, right = 390f, bottom = -480f, top = 480f, apart = 240f;
+            const float left = -430f, right = 390f, bottom = -460f, top = 480f, apart = 240f;
 
             var problems = new List<string>();
             foreach (var region in Config.Regions)

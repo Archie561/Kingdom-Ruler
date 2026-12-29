@@ -19,6 +19,9 @@ namespace KingdomRuler.Modules.Economy.UI
         /// <summary>{0} = gold per hour, abbreviated.</summary>
         public const string Rate = "ui.rate";
 
+        /// <summary>{0} = gold per hour, abbreviated and with the bonus in it, {1} = the bonus, "+2.1%".</summary>
+        public const string RateWithBonus = "ui.rate_with_bonus";
+
         /// <summary>Shown instead of the Buy button when no more can be bought.</summary>
         public const string Maxed = "ui.maxed";
 
@@ -35,7 +38,7 @@ namespace KingdomRuler.Modules.Economy.UI
         /// <summary>Every key above, for <c>EconomyContentTests</c>. A new code-resolved key goes here too.</summary>
         public static readonly string[] AllKeys =
         {
-            UnitsOwned, Rate, Maxed,
+            UnitsOwned, Rate, RateWithBonus, Maxed,
             TopUpTitle, TopUpBody, NotEnoughCrystals
         };
     }

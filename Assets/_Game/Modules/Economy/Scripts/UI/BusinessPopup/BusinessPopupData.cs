@@ -18,7 +18,7 @@ namespace KingdomRuler.Modules.Economy.UI
         /// <summary>"12 owned".</summary>
         public readonly string OwnedText;
 
-        /// <summary>"+720 per hour".</summary>
+        /// <summary>"+720 per hour", and with a bonus "+735 per hour (+2.1% bonus)".</summary>
         public readonly string RateText;
 
         public readonly long   Stored;

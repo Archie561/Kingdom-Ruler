@@ -1,5 +1,6 @@
 using System;
 using KingdomRuler.Shared.Accrual;
+using KingdomRuler.Systems.Ledger;
 
 namespace KingdomRuler.Modules.Economy
 {
@@ -14,7 +15,10 @@ namespace KingdomRuler.Modules.Economy
     /// coin now accruing started: the partial coin lives there, not in a fraction.</para>
     ///
     /// <para><b>Every mutation settles first</b> (<c>ARCHITECTURE.md</c> §4.5), so time already elapsed
-    /// is credited at the rate it was earned at, and a coin in progress carries over a purchase.</para>
+    /// is credited at the rate it was earned at, and a coin in progress carries over.</para>
+    ///
+    /// <para><b>A storage may hold more than its capacity.</b> When the income bonus falls, the capacity falls with it and
+    /// the gold stays: nothing more is produced until the player collects.</para>
     /// </remarks>
     public sealed class BusinessHolding
     {
@@ -25,18 +29,22 @@ namespace KingdomRuler.Modules.Economy
         public int  UnitsOwned { get; private set; }
         public long Stored     { get; private set; }
 
+        /// <summary>The income bonus this type is producing with, in hundredths of a percent.</summary>
+        public int IncomeBonus { get; private set; }
+
         /// <summary>When the coin now accruing started. Equals the last settle whenever no partial coin is pending.</summary>
         public DateTime StartedUtc { get; private set; }
 
-        public BusinessHolding(BusinessDefinition business, EconomyConfig config, DateTime now)
+        public BusinessHolding(BusinessDefinition business, EconomyConfig config, int incomeBonus, DateTime now)
         {
-            Business   = business ?? throw new ArgumentNullException(nameof(business));
-            _config    = config   ?? throw new ArgumentNullException(nameof(config));
-            StartedUtc = now;
+            Business    = business ?? throw new ArgumentNullException(nameof(business));
+            _config     = config   ?? throw new ArgumentNullException(nameof(config));
+            IncomeBonus = incomeBonus;
+            StartedUtc  = now;
         }
 
-        public long GoldPerHour     => BusinessProduction.GoldPerHour(Business, UnitsOwned);
-        public long StorageCapacity => BusinessProduction.StorageCapacity(Business, UnitsOwned, _config);
+        public long GoldPerHour     => BusinessProduction.GoldPerHour(Business, UnitsOwned, IncomeBonus);
+        public long StorageCapacity => BusinessProduction.StorageCapacity(Business, UnitsOwned, IncomeBonus, _config);
 
         /// <summary>The storage holds all it can. A type with no units has no storage, so it is never full.</summary>
         public bool IsFull => UnitsOwned > 0 && Stored >= StorageCapacity;
@@ -56,6 +64,13 @@ namespace KingdomRuler.Modules.Economy
             UnitsOwned++;
         }
 
+        /// <summary>Settle with the old bonus, then produce with the new one: the rate and the capacity move together.</summary>
+        public void SetIncomeBonus(int incomeBonus, DateTime now)
+        {
+            Settle(now);
+            IncomeBonus = incomeBonus;
+        }
+
         /// <summary>Settle, then take up to <paramref name="limit"/> from the storage. Returns what was taken; the rest stays.</summary>
         public long TakeStored(DateTime now, long limit)
         {
@@ -70,14 +85,14 @@ namespace KingdomRuler.Modules.Economy
         /// nothing: the caller settles once every holding is restored.
         /// </summary>
         /// <remarks>
-        /// Units are clamped to <c>0..MaxUnitsPerType</c> first, because capacity is derived from them
-        /// through the current content; the stored gold is then clamped to that capacity, so a retuned
-        /// smaller rate or a hand-edited file never holds more than the storage can.
+        /// Units are clamped to <c>0..MaxUnitsPerType</c>. The stored gold is clamped only to what a player can hold
+        /// at all, not to the capacity: a storage over its capacity is a normal state after the bonus fell, and that
+        /// gold is the player's.
         /// </remarks>
         public void Restore(int unitsOwned, long stored, DateTime startedUtc)
         {
             UnitsOwned = Math.Clamp(unitsOwned, 0, EconomyConfig.MaxUnitsPerType);
-            Stored     = Math.Clamp(stored, 0L, StorageCapacity);
+            Stored     = Math.Clamp(stored, 0L, KingdomLedger.MaxGold);
             StartedUtc = startedUtc;
         }
     }

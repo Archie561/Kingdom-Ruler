@@ -17,6 +17,9 @@ namespace KingdomRuler.Modules.Trade.UI
         /// <summary>{0} = units that will be lost, {1} = resource. A warning; Accept stays enabled.</summary>
         public const string OfferOverflow = "ui.offer.overflow";
 
+        /// <summary>{0} = the units the bonus adds, {1} = the bonus, "+2.1%". Under what is received.</summary>
+        public const string OfferBonus = "ui.offer.bonus";
+
         // ── The receipt after an accept ───────────────────────────────────────────
 
         /// <summary>{0} = units, {1} = resource.</summary>
@@ -77,7 +80,7 @@ namespace KingdomRuler.Modules.Trade.UI
         /// <summary>Every key above, for <c>TradeTextTests</c>. A new code-resolved key goes here too.</summary>
         public static readonly string[] AllKeys =
         {
-            BlockerInsufficient, OfferOverflow, ReceiptReceived, ReceiptForfeited,
+            BlockerInsufficient, OfferOverflow, OfferBonus, ReceiptReceived, ReceiptForfeited,
             WarehouseLevel, WarehouseTitle, WarehouseRate, WarehouseFullIn, WarehouseFull,
             UpgradeCostPaired, UpgradeMaxed, UpgradePairTooSmall,
             UpgradeTitle, UpgradeBodyPaired, UpgradeBodyTopUp,

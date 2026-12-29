@@ -51,6 +51,10 @@ MonoBehaviour:
     m_Key: ui.full
     m_Metadata:
       m_Items: []
+  - m_Id: 17013908775608320
+    m_Key: ui.rate_with_bonus
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

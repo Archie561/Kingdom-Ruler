@@ -119,6 +119,18 @@ MonoBehaviour:
     m_Localized: 'Perfect region: {0}!'
     m_Metadata:
       m_Items: []
+  - m_Id: 321906516402176
+    m_Localized: '{0}: {1} (at 100%: {2})'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321906633842688
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321906633842689
+    m_Localized: '{0}: up to {1}'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

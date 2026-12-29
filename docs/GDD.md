@@ -239,6 +239,10 @@ The rules:
   an accept, a short receipt on the Trade screen lists what was received and, separately, what
   was lost to a full warehouse — so the loss is always visible: a choice, never a silent
   deletion.
+- **The trade bonus** (§9) adds extra units to every accepted offer. The offers on the list keep their terms, and the
+  bonus counts at its size at the moment of the accept. It is worked out on everything the offer brings together, rounded to
+  a whole unit, and shared between the resources. The confirmation shows what the player gets and how much of it comes from
+  the bonus. The extra units need room in the warehouse like all others.
 - **The current offers and the refresh deadline are saved.** Relaunching the app cannot reroll
   the list, which would otherwise be a free substitute for the crystal-priced instant refresh.
 
@@ -268,6 +272,9 @@ The rules:
   it is collected. Storages keep filling while the app is closed.
 - **Buying another unit** raises the type's rate and storage capacity at once; gold already
   accumulating is kept, and the partial coin in progress carries over.
+- **The income bonus** (§9) raises the rate of every business, and the storages with it. Gold already produced counts at
+  the old rate. When the bonus falls, no gold is lost: a storage that holds more than its new limit waits, full, until it
+  is collected.
 - **Collecting** empties one type's storage into the player's gold balance. It is per business
   type — there is no "collect all" — and it is offered in two places: a **Collect** button on the
   business's row, shown while its storage holds gold, so a quick session needs no panel; and the
@@ -276,7 +283,7 @@ The rules:
   is the player's first action here. (A tutorial can explain it later; ads and real-money gold
   are later still.)
 - **The business panel.** Tapping a business opens its panel: artwork, flavor text, the number
-  owned, the production per hour, the storage fill with **Collect** (active when it holds gold), and
+  owned, the production per hour with the income bonus beside it, the storage fill with **Collect** (active when it holds gold), and
   **Buy** with the price of the next unit. It stays open across purchases and collections and redraws.
 - **One unit at a time.** There is no ×10 and no Max. Every unit raises the income that sets the crystal
   price (§12), so a bundle would cost a different number of crystals than the same units one by one. The
@@ -300,9 +307,8 @@ The rules:
   occurrences touch only the overall gold balance (§10).
 - A badge on the Economy tab counting businesses ready to collect (`ARCHITECTURE.md` §4.6 names
   this as the trigger for a Navigation presenter).
-- Production multipliers from region-completion bonuses (§9) and Shop boosters (§11). Those come
-  from other modules, so they will need a shared home outside Economy; keep Economy's rate
-  calculation in one place so one can be applied there.
+- Shop boosters (§11) that raise production. They will use the same mechanism as the region bonuses
+  (`ARCHITECTURE.md` §4.9).
 
 ## 9. Mechanic 4 — Cities (the spine of progression)
 
@@ -328,10 +334,11 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **Locked regions are visible but fogged**, showing what unlocks them ("Reach 50% population
   in Green Valleys"). All of them can be visited, not only the next one, and each names the region right before it.
   Their building spots are not marked. Seeing what comes next is part of the motivation.
-- **Region header:** each region shows its name, its population as a percentage, and the
-  bonus it currently grants. It is a plate at the bottom of the screen, where the map is seen best. It also
+- **Region header:** each region shows its name, its population as a percentage, and its bonus: what it grants now, and
+  what it would grant at 100%. It is a plate at the bottom of the screen, where the map is seen best. It also
   says what the region is heading for: the percentage that opens the next region, marked on its bar, and
-  after that 100%. On a locked region it shows the name, a lock and what unlocks it instead.
+  after that 100%. On a locked region it shows the name, a lock, what unlocks it
+  and the largest bonus it can bring.
 - **Art constraint.** The background is full-bleed and every device crops it differently (§3). It is painted
   **2400 units high and at least 1680 wide**: a phone shows only the middle 1080 of the width, a tablet or an
   open foldable almost all of it. Spots must be painted inside the middle part that every device shows, and
@@ -430,6 +437,14 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
 - **The bonus scales linearly with the region's current population percentage:** at 50%, a
   region whose full bonus is +3% grants +1.5%. It follows the percentage live, so demolishing
   lowers it until the spot is rebuilt.
+- **A perfect region gets an extra bonus on top.** At 100% the bonus jumps, for example from +2% to +3%, so that the
+  last expensive cities are worth building.
+- **The first two kinds** are more income in Economy (§8) and more received goods in Trade (§7). Green Valleys gives +4%
+  income as it grows and +2% on top at 100%, Snowy Mountains +2% and +1% received goods **[ASSUMED — CONFIRM]**.
+- **An income bonus is worth more than it says**, because the extra gold is reinvested: +6% leads to about 25 to 35% more
+  income after some weeks. The regions of the finished game have to share a small total (§16).
+- **Ideas for later kinds:** a higher chance of good offers in Trade, more frequent positive occurrences (§10), cheaper
+  businesses in Economy, more points for characteristics in Laws.
 - **100% earns the region a badge**, a medal on its plate beside the percentage. It is there while the region is
   perfect, so a demolish takes it away until the spot is rebuilt.
 - This, together with tier-styled art and larger XP, is what motivates building expensive
@@ -665,8 +680,8 @@ animates on selection. See `ARCHITECTURE.md` §4.6; re-adding a screen transitio
 isolated change if it turns out to be missed.
 
 **Build status.** The bar is built and all five tabs are drawn. Laws is the only complete screen;
-Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets its region bonuses, and the
-Random Occurrences and Settings buttons. Shop is
+Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets the Random Occurrences
+and Settings buttons. Shop is
 rendered dimmed and is not tappable until its screen exists. The app launches on **Kingdom**.
 
 ## 14. Settings
@@ -696,7 +711,8 @@ never touches the save.
 
 - Final list and count of businesses, cities, and regions (content, not architecture — can grow
   after the code framework exists).
-- The bonus type of each region (§9).
+- The bonus of each region after the first two (§9), and how much all income bonuses may add up to. Measured with two
+  regions, +18% in total doubles the income by day 20 (`docs/plans/region-bonuses-plan.md`, step 5).
 - Whether "watch an ad" actions exist at launch or are a fast-follow, and which timers an ad
   can finish (decided with the Shop, §11).
 - Whether random occurrences need the DDA layer (§10) or ship as pure RNG indefinitely.

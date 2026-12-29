@@ -126,6 +126,10 @@ MonoBehaviour:
     m_Localized: "{0} {1} lost \u2014 the warehouse is full"
     m_Metadata:
       m_Items: []
+  - m_Id: 43851838957527040
+    m_Localized: 'With bonus: +{0} ({1})'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

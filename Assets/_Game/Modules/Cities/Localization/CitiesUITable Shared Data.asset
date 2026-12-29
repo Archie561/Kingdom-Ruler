@@ -115,6 +115,18 @@ MonoBehaviour:
     m_Key: ui.announce.perfect
     m_Metadata:
       m_Items: []
+  - m_Id: 321906516402176
+    m_Key: ui.region.bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321906633842688
+    m_Key: ui.region.bonus_perfect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321906633842689
+    m_Key: ui.region.bonus_locked
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

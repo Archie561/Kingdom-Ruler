@@ -51,7 +51,7 @@ namespace KingdomRuler.Systems.Ledger
         /// <summary>
         /// The gold all businesses produce per hour, as last reported by Economy
         /// (<see cref="SetGoldPerHour"/>). The full rate, whether or not some storages are full. Not
-        /// saved: it follows from the units owned, so Economy reports it again on every load.
+        /// saved: it follows from the units owned and the income bonus, so Economy reports it again on every load.
         /// </summary>
         public long GoldPerHour { get; private set; }
 

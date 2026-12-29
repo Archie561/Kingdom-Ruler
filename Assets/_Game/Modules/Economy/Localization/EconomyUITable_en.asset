@@ -56,6 +56,10 @@ MonoBehaviour:
     m_Localized: Full
     m_Metadata:
       m_Items: []
+  - m_Id: 17013908775608320
+    m_Localized: +{0} per hour ({1} bonus)
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

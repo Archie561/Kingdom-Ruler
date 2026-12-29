@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Localization;
@@ -140,7 +141,7 @@ namespace KingdomRuler.Modules.Trade.UI
         public TradeOfferPopupData GetOfferPopup(string offerId)
         {
             if (!_manager.TryGetOffer(offerId, out var offer))
-                return new TradeOfferPopupData(new ResourceAmountViewData[0], new ResourceAmountViewData[0], null, null, false);
+                return new TradeOfferPopupData(new ResourceAmountViewData[0], new ResourceAmountViewData[0], null, null, null, false);
 
             var evaluation = _manager.Evaluate(offerId);
             StringBuilder blockers = null, warnings = null;
@@ -153,7 +154,8 @@ namespace KingdomRuler.Modules.Trade.UI
                     AppendLine(ref warnings, Resolve(TradeUIText.OfferOverflow, Number(issue.Units), ResourceName(issue.Resource)));
             }
 
-            return new TradeOfferPopupData(Amounts(offer.Give), Amounts(offer.Receive),
+            var received = _manager.ReceivedFrom(offer);
+            return new TradeOfferPopupData(Amounts(offer.Give), Amounts(received), DescribeBonus(offer, received),
                                            blockers?.ToString(), warnings?.ToString(), evaluation.CanAccept);
         }
 
@@ -294,6 +296,17 @@ namespace KingdomRuler.Modules.Trade.UI
             string body = Resolve(TradeUIText.RefreshBody, Number(_manager.InstantRefreshCost),
                                   TimeFormat.MinutesSeconds(Mathf.CeilToInt(_manager.SecondsUntilRefresh)));
             return _manager.CanAffordInstantRefresh ? body : body + "\n" + Resolve(TradeUIText.NotEnoughCrystals);
+        }
+
+        /// <summary>Null when the bonus is too small to add a unit to this offer.</summary>
+        private string DescribeBonus(TradeOffer offer, IReadOnlyList<TradeAmount> received)
+        {
+            int extra = 0;
+            for (int i = 0; i < received.Count; i++) extra += received[i].Units - offer.Receive[i].Units;
+
+            return extra == 0
+                ? null
+                : Resolve(TradeUIText.OfferBonus, Number(extra), BonusText.Amount(_manager.ReceivedBonus, CultureInfo.CurrentCulture));
         }
 
         private TradeReceiptViewData DescribeReceipt(TradeAcceptResult result)

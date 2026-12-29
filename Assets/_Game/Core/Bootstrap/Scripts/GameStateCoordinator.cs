@@ -71,7 +71,8 @@ namespace KingdomRuler.Core
 
             _ledger.LoadFromDto(state.Ledger);
 
-            // Cities has no section of its own: what it needs is in the Ledger's.
+            // Cities has no section of its own: what it needs is in the Ledger's. It comes before the modules its
+            // region bonuses help: Economy settles the time away inside its own load, so the bonuses must be complete by then.
             _cities.ReconcileLoadedKingdom();
 
             // Each module settles its own offline progress inside LoadFromDto. Warehouse regen is

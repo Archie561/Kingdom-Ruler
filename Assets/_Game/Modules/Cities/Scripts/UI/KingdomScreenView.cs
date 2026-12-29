@@ -8,8 +8,8 @@ namespace KingdomRuler.Modules.Cities.UI
 {
     /// <summary>
     /// The Kingdom screen, the game's home (GDD §9): the map over the whole screen with a dot for each region at its
-    /// edge, the kingdom's level and population in the top corner, and a plate with the region's name and population at
-    /// the bottom.
+    /// edge, the kingdom's level and population in the top corner, and a plate with the region's name, population and
+    /// bonus at the bottom.
     /// </summary>
     [RequireComponent(typeof(Canvas))]
     public sealed class KingdomScreenView : MonoBehaviour
@@ -41,6 +41,7 @@ namespace KingdomRuler.Modules.Cities.UI
         [Tooltip("A child of the bar. Its anchors are moved to the percentage that opens the next region.")]
         [SerializeField] private RectTransform   _percentMark;
         [SerializeField] private TextMeshProUGUI _goalLabel;
+        [SerializeField] private TextMeshProUGUI _bonusLabel;
 
         [Header("Counting after a build or a demolish")]
         [Tooltip("Seconds before the numbers move, so that the windows over the map have closed.")]
@@ -205,11 +206,13 @@ namespace KingdomRuler.Modules.Cities.UI
             _populationLabel.SetText(_presenter.Amount(kingdom.Population));
         }
 
+        /// <summary>With everything on the plate that follows from it.</summary>
         private void DrawPercent(float percent)
         {
             _percent = percent;
             _percentLabel.SetText((int)percent + "%");
             _percentFill.fillAmount = percent / 100f;
+            _bonusLabel.SetText(_presenter.RegionBonusText((int)percent));
         }
     }
 }

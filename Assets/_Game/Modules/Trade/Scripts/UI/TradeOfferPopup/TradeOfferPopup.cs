@@ -6,7 +6,7 @@ using KingdomRuler.Systems.Popups;
 namespace KingdomRuler.Modules.Trade.UI
 {
     /// <summary>
-    /// The confirmation every offer opens (GDD §7): what is given and received, a line per resource
+    /// The confirmation every offer opens (GDD §7): what is given and received, the part that comes from the bonus, a line per resource
     /// the player cannot pay (Accept disabled), and a line per resource that will lose units to a
     /// full warehouse (Accept still enabled).
     /// </summary>
@@ -18,6 +18,8 @@ namespace KingdomRuler.Modules.Trade.UI
         [SerializeField] private ResourceAmountView[] _give;
         [Tooltip("Three slots: an offer receives 2–3 resources.")]
         [SerializeField] private ResourceAmountView[] _receive;
+        [Tooltip("Under the received resources: the part of them that comes from the bonus. Hidden without one.")]
+        [SerializeField] private TextMeshProUGUI _bonusLabel;
 
         [Header("Messages")]
         [SerializeField] private TextMeshProUGUI _blockersLabel;
@@ -38,6 +40,7 @@ namespace KingdomRuler.Modules.Trade.UI
             ResourceAmountView.ShowAll(_give, data.Give);
             ResourceAmountView.ShowAll(_receive, data.Receive);
 
+            ShowMessage(_bonusLabel, data.BonusNote);
             ShowMessage(_blockersLabel, data.Blockers);
             ShowMessage(_warningsLabel, data.Warnings);
 

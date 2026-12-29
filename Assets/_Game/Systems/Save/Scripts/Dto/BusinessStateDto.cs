@@ -7,7 +7,7 @@ namespace KingdomRuler.Systems.Save
     /// </summary>
     /// <remarks>
     /// <para>Capacity and rate are <b>not</b> saved: they derive from the units owned through the
-    /// current content, so a retuned rate reaches existing saves (as Trade's levels do).</para>
+    /// current content and the region bonuses, so a retuned rate reaches existing saves (as Trade's levels do).</para>
     ///
     /// <para>Whole numbers, read through the whole-number converters so a file holding <c>12.0</c>
     /// still loads instead of being set aside as corrupt.</para>
@@ -18,7 +18,7 @@ namespace KingdomRuler.Systems.Save
         [JsonConverter(typeof(WholeNumberJsonConverter))]
         public int UnitsOwned { get; set; }
 
-        /// <summary>Gold in the storage, not yet collected.</summary>
+        /// <summary>Gold in the storage, not yet collected. May be more than the storage holds, after a bonus fell.</summary>
         [JsonProperty("stored")]
         [JsonConverter(typeof(WholeNumberLongJsonConverter))]
         public long Stored { get; set; }

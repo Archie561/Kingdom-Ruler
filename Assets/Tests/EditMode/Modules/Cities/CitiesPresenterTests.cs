@@ -6,6 +6,7 @@ using UnityEngine;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Shared.Text;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Popups;
@@ -547,6 +548,32 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             CollectionAssert.IsEmpty(_audio.PlayedSfxIds);
         }
 
+        // ── The region's bonus ────────────────────────────────────────────────────
+
+        [Test]
+        public void TheBonus_IsShownForNow_AndForAPerfectRegion()
+        {
+            (_valley.GrowingBonus, _valley.PerfectBonus) = (400, 200);
+            string income = BonusName(BonusType.EconomyIncome);
+
+            Assert.AreEqual(Text(CitiesUIText.Bonus) + "(" + income + ",+0%,+6%)",   _presenter.RegionBonusText(0));
+            Assert.AreEqual(Text(CitiesUIText.Bonus) + "(" + income + ",+1.2%,+6%)", _presenter.RegionBonusText(30));
+            Assert.AreEqual(Text(CitiesUIText.Bonus) + "(" + income + ",+3.9%,+6%)", _presenter.RegionBonusText(99));
+            Assert.AreEqual(Text(CitiesUIText.BonusPerfect) + "(" + income + ",+6%)", _presenter.RegionBonusText(100));
+        }
+
+        [Test]
+        public void ALockedRegion_ShowsTheBonusItWillBring()
+        {
+            _mountains.BonusType = BonusType.TradeReceived;
+            (_mountains.GrowingBonus, _mountains.PerfectBonus) = (200, 100);
+
+            _presenter.Move(1);
+
+            Assert.IsTrue(Shown().IsLocked);
+            Assert.AreEqual(Text(CitiesUIText.BonusLocked) + "(" + BonusName(BonusType.TradeReceived) + ",+3%)", _presenter.RegionBonusText(0));
+        }
+
         // ── Locked and open regions ───────────────────────────────────────────────
 
         [Test]
@@ -632,6 +659,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         private static string Text(string key)    => CitiesUIText.StringTable + ":" + key;
         private static string Shared(string key)  => TradeResourceDefinition.StringTable + ":" + key;
+        private static string BonusName(BonusType type) => BonusText.StringTable + ":" + BonusText.NameKey(type);
         private static string Content(string key) => CityDefinition.StringTable + ":" + key;
 
         private void CreatePresenter(params RegionDefinition[] regions)
@@ -641,7 +669,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             config.Regions = regions;
             _assets.Add(config);
 
-            _manager   = new CitiesManager(_ledger, new FakeClock(), config);
+            _manager   = new CitiesManager(_ledger, new FakeClock(), new ActiveBonuses(), config);
             _presenter = new CitiesPresenter(_manager, _audio, _haptics, _localization, Asset<CharacteristicRegistry>(),
                                              Asset<TradeResourceRegistry>(), _popups);
         }
