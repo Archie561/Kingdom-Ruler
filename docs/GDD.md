@@ -501,8 +501,13 @@ the Kingdom screen.
    immediately reports the consequence, in text and as an actual resource change. The outcome
    of each option is fixed, not rolled.
 
-Any type can be tied to a city the player owns. Occurrences are both positive and negative;
-punishments are part of the mechanic.
+Any type can be tied to a city the player owns, in one of two ways:
+- **to one certain city**, and then it is offered only while that city stands;
+- **as a template for any city**: a general text with a gap for a name. One of the player's own cities, drawn at random,
+  fills it, so that the story happens in their kingdom.
+
+Occurrences are both positive and negative, and **positive ones come clearly more often**. Otherwise players would stop
+opening them.
 
 ### Effects
 
@@ -541,9 +546,10 @@ punishments are part of the mechanic.
 
 - **v1: weighted random**, with **no repeats until every eligible occurrence has appeared once**,
   the same kind of shuffle bag as the law deck (§6). A repeated joke kills news.
-- **Eligibility:** an occurrence tied to a city is offered only while the player owns that city.
+- **Eligibility:** an occurrence tied to a city is offered only while the player owns that city, and a template only
+  while they own any.
   There is no "has enough of this resource" check (see Effects).
-- **Rough mix:** ~25% News, ~35% Incidents, ~40% Decisions **[ASSUMED — CONFIRM]**.
+- **The mix**, of every ten: 4 good incidents, 3 decisions, 2 news, 1 bad incident **[ASSUMED — CONFIRM]**.
 
 ### Making the button worth tapping
 
@@ -565,8 +571,7 @@ speculatively.
 
 ### Characters
 
-Decisions are presented by a character, most likely one recurring narrator, perhaps a small
-cast. This is a presentation question, settled when the mechanic is built.
+Decisions are presented by a character. Until the cast is decided, a few placeholders stand in.
 
 ### Later
 
