@@ -147,7 +147,7 @@ play its sound, and the haptic for a new level.
 
 ### 4.10 Where a spot may be
 From −430 to 390 across and from −460 to 480 up and down from the middle of the art, and 240 apart: clear of the header, the
-kingdom panel, the dots, the plate and the tabs on every screen shape (`ARCHITECTURE.md` §4.8). A content test checks it.
+kingdom panel, the dots, the plate, the waiting letter above it on the right and the tabs on every screen shape (`ARCHITECTURE.md` §4.8). A content test checks it.
 
 ### 4.11 The region bonuses are reported last
 - `CitiesManager` reports every region's bonus after a build, after a demolish and at the end of
@@ -212,8 +212,9 @@ No prefab and no code. The art is 2400 units high and at least 1680 wide.
 **Add a kind of bonus** — `ARCHITECTURE.md` §4.9. The plate shows any kind by its name in `SharedTable`, at most about 25
 letters long.
 
-**The occurrence and Settings buttons** are placed on `KingdomScreen` by their own systems (`ARCHITECTURE.md` §4.6). Their
-places are the corner above the plate on the right, and the top right corner.
+**The waiting letter and the Settings button** are placed on `KingdomScreen` by their own systems (`ARCHITECTURE.md` §4.6).
+The letter is in the corner above the plate on the right, which spots keep clear (§4.10); the Settings button will be in
+the top right corner.
 
 ---
 

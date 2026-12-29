@@ -1,8 +1,8 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
-(stage 2), Cities (stage 3) and region bonuses (stage 4) are built. Next: stage 5, Random Occurrences. The device build
-check is on hold.
+(stage 2), Cities (stage 3), region bonuses (stage 4) and Random Occurrences (stage 5) are built. Next: stage 6, audio,
+haptics and Settings. The device build check is on hold.
 
 **To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
 less per coin, so the missing gold for a city, bought at once, is about 30% cheaper than the same businesses bought one
@@ -20,7 +20,7 @@ progress line.
 | 2 | Crystal prices ✔ | Ledger change | — |
 | 3 | Cities ✔ | new module + Ledger state | 1, 2 |
 | 4 | Region bonuses ✔ | new shared piece | 3 |
-| 5 | Random Occurrences | new module | 2, 3 |
+| 5 | Random Occurrences ✔ | new module | 2, 3 |
 | 6 | Audio, haptics and Settings | systems | sound assets |
 | 7 | Shop | new module | 1, 4 for boosters |
 | 8 | Content, balance and release | — | all |
@@ -77,14 +77,17 @@ What each region grants, and the shared piece that lets one module's bonus chang
 - Builds the mechanism with two kinds of bonus, Economy income and received goods in Trade. More kinds follow later.
 - **To settle:** the bonus of each further region, and a limit for all income bonuses together (`GDD.md` §16).
 
-## 5. Random Occurrences
+## 5. Random Occurrences ✔
+
+Done 2026-12-29: `docs/modules/RandomOccurrences.md`, plan in `docs/plans/random-occurrences-plan.md`.
 
 News, incidents and decisions, one at a time, opened from the Kingdom screen.
 
 - **Why after Cities:** its button lives on the Kingdom screen, and some occurrences depend on which
   cities the player owns. Its gold amounts use the income from stage 1.
 - Brings the first nav-bar badge.
-- **To settle:** the characters, and the mix of the three types.
+- Built with placeholder stories and characters. The rest is content (stage 8).
+- **To settle:** the cast of characters, later.
 
 ## 6. Audio, haptics and Settings
 

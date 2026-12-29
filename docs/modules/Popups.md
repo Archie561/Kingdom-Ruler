@@ -147,8 +147,7 @@ something belongs in `Core/`.
 A module's own popups live in that module — a component folder under `Modules/<X>/Scripts/UI/`
 (`ARCHITECTURE.md` §3) and `Modules/<X>/Prefabs/` — and are added to the same shared registry. Today
 those are Laws' `CharacteristicsPopup`, Trade's `TradeOfferPopup` and `WarehousePopup`, Economy's
-`BusinessPopup` and Cities' `CityListPopup` and `CityPopup`; an
-occurrence letter will be the next. A serialized reference crosses assemblies freely, so this creates
+`BusinessPopup`, Cities' `CityListPopup` and `CityPopup`, and Random Occurrences' `OccurrencePopup`. A serialized reference crosses assemblies freely, so this creates
 no asmdef cycle.
 
 ---
@@ -205,6 +204,10 @@ warehouse bars use (`ARCHITECTURE.md` §4.5).
 compared with `EqualityComparer<TData>.Default` — field by field for a struct, so strings compare
 by value. A data struct holding a list compares the list by reference and so redraws on every
 refresh; give it `IEquatable` if that ever matters.
+
+**`Refresh` is for the popup itself.** A popup that must show a change in the frame it happened calls it
+from a method of its own: `OccurrencePopup.PlayOutcome` draws the outcome first, because the resources
+fly out of its lines. Callers never need it: whatever they changed is on screen within 0.25 s.
 
 **No "declined vs dismissed".** Every caller treated both as "don't do it". Closing without a
 choice is simply `null`; a popup that needs an explicit "later" option makes it a button.

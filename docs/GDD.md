@@ -479,12 +479,11 @@ the Kingdom screen.
 
 - **One occurrence at a time.** There is no queue. An occurrence waits, however long it takes,
   until the player opens it.
-- **The next occurrence's countdown starts when the current one is opened**, roughly 30 minutes
-  **[ASSUMED — CONFIRM]**. It runs in real time, while the app is closed too (`ARCHITECTURE.md`
-  §4.5). An unopened occurrence therefore holds back every later one.
-- **The occurrence button** on the Kingdom screen (§9) carries a badge while an occurrence is
-  waiting. Its icon may change with the occurrence's type. Showing the type is harmless: the
-  player must open it to get the next one either way.
+- **The next occurrence comes 5 to 10 minutes after the current one is dealt with**, at a random moment. For news and
+  incidents that is when they are opened, for a decision when it is answered. The time runs while the app is closed too
+  (`ARCHITECTURE.md` §4.5) and is not shown. An unopened occurrence holds back every later one.
+- **A letter on the Kingdom screen** (§9) is there while an occurrence is waiting, and a tap opens it. Every waiting
+  occurrence looks the same, so that nobody leaves a bad one unopened.
 - **A badge on the Kingdom tab** in the nav bar shows a waiting occurrence while the player is
   on another screen (§13).
 
@@ -499,10 +498,16 @@ the Kingdom screen.
 3. **Decision.** A character describes a problem, and **2–3 options** appear at the bottom. Each
    option shows what it costs before it is chosen. Once one is picked, the character
    immediately reports the consequence, in text and as an actual resource change. The outcome
-   of each option is fixed, not rolled.
+   of each option is fixed, not rolled, and **paying does not always pay off**. A decision can be put
+   aside: the same one waits until it is answered. News and incidents cannot; they are done once opened.
 
-Any type can be tied to a city the player owns. Occurrences are both positive and negative;
-punishments are part of the mechanic.
+Any type can be tied to a city the player owns, in one of two ways:
+- **to one certain city**, and then it is offered only while that city stands;
+- **as a template for any city**: a general text with a gap for a name. One of the player's own cities, drawn at random,
+  fills it, so that the story happens in their kingdom.
+
+Occurrences are both positive and negative, and **positive ones come clearly more often**. Otherwise players would stop
+opening them.
 
 ### Effects
 
@@ -521,7 +526,7 @@ punishments are part of the mechanic.
   |---|---|
   | Trade resource | that resource's warehouse **capacity** |
   | Characteristic | the points **required for its current level** |
-  | Gold | the kingdom's total **gold per hour** from businesses (§8) |
+  | Gold | the kingdom's total **gold per hour** from businesses (§8), at least one unit of the cheapest one's |
 
 - **An Incident's loss takes at most what is there.** A player with too little simply loses all of
   it; no occurrence is skipped for that reason. A characteristic loss never crosses the permanent level
@@ -541,9 +546,12 @@ punishments are part of the mechanic.
 
 - **v1: weighted random**, with **no repeats until every eligible occurrence has appeared once**,
   the same kind of shuffle bag as the law deck (§6). A repeated joke kills news.
-- **Eligibility:** an occurrence tied to a city is offered only while the player owns that city.
-  There is no "has enough of this resource" check (see Effects).
-- **Rough mix:** ~25% News, ~35% Incidents, ~40% Decisions **[ASSUMED — CONFIRM]**.
+- **Eligibility:** an occurrence tied to a city is offered only while the player owns that city, and a template only
+  while they own any.
+  There is no "has enough of this resource" check (see Effects), with one exception: **nothing that can take gold is offered
+  before the player has an income.** A new game starts with exactly the price of the first business (§8), and without that
+  gold there would be no way to earn any.
+- **The mix**, of every ten: 4 good incidents, 3 decisions, 2 news, 1 bad incident. Accepted for now, tuned later.
 
 ### Making the button worth tapping
 
@@ -565,8 +573,7 @@ speculatively.
 
 ### Characters
 
-Decisions are presented by a character, most likely one recurring narrator, perhaps a small
-cast. This is a presentation question, settled when the mechanic is built.
+Decisions are presented by a character. Until the cast is decided, a few placeholders stand in.
 
 ### Later
 
@@ -635,7 +642,7 @@ Bottom navigation, 5 tabs:
 5. **Shop** (§11)
 
 **Kingdom tab badge.** While a random occurrence is waiting, the Kingdom tab shows a badge, so
-the player notices it from any screen (§10).
+the player notices it from any screen (§10). It also stays while the Kingdom screen is open.
 
 Tapping a tab shows that screen and hides the others; there is no back stack and no nested
 navigation. Switching tabs never pauses a mechanic — every timer runs off the game clock and a
@@ -680,8 +687,7 @@ animates on selection. See `ARCHITECTURE.md` §4.6; re-adding a screen transitio
 isolated change if it turns out to be missed.
 
 **Build status.** The bar is built and all five tabs are drawn. Laws is the only complete screen;
-Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets the Random Occurrences
-and Settings buttons. Shop is
+Trade, Economy and Kingdom are complete but have placeholder art, and Kingdom still gets the Settings button. Shop is
 rendered dimmed and is not tappable until its screen exists. The app launches on **Kingdom**.
 
 ## 14. Settings

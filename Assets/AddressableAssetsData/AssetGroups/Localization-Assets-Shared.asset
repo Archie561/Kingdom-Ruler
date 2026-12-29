@@ -45,6 +45,12 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 586a9d0fef523f843b217ba89611e66c
+    m_Address: Assets/_Game/Modules/RandomOccurrences/Localization/OccurrencesTable
+      Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5ea98f5e5bafd1748b7546e8e78029b9
     m_Address: Assets/_Game/Shared/Navigation/Localization/NavigationUITable Shared
       Data.asset
@@ -64,6 +70,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cb5333437f202ac42aa7853a461bca98
     m_Address: Assets/_Game/Modules/Trade/Localization/TradeUITable Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ec0f150e6dd92364a8859fd15a6dd289
+    m_Address: Assets/_Game/Modules/RandomOccurrences/Localization/OccurrencesUITable
+      Shared Data.asset
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

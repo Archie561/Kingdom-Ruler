@@ -157,7 +157,8 @@
   | `Systems/Localization/Tables/SharedTable` | characteristic names, bonus names, cross-cutting words, the big-number suffixes (`{0}K`, `{0} тис.`) | Cities and Random Occurrences need the identical strings; every screen that shows gold needs the suffixes |
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
-  | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together |
+  | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together. Random Occurrences shows city names too and finds them through `CityText` in the Ledger |
+  | `Modules/RandomOccurrences/Localization/OccurrencesUITable`, `OccurrencesTable` | the letter window's messages (`OccurrencesUIText`); every occurrence's texts, keyed by `OccurrenceId`, and the characters' names, keyed by `CharacterId` | the same split as Laws |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
   | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
@@ -266,7 +267,8 @@ Assets/
           Costs/            # ResourceCost: gold, trade resources and characteristic levels asked for
                             # at once, checked and paid as one (§4.3)
           Kingdom/          # KingdomState: the cities standing, the furthest region and the XP;
-                            # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3)
+                            # KingdomLevelCurve. Written only by Cities, read by anyone (§4.3).
+                            # CityText: where a city's name is, for whoever knows only its id
                             # Each resource's bus event lives in its folder (§4.2 tier 2).
         ScriptableObjects/  # mirrors Scripts/: one folder per resource
           Characteristics/  # the CharacteristicRegistry + one CharacteristicDefinition each
@@ -355,9 +357,15 @@ Assets/
                             # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
                             # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
-      RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
-                            # button View sits on the Kingdom screen (§4.6). A module takes Laws'
-                            # shape when it is built
+      RandomOccurrences/    # the letters on the Kingdom screen (GDD §10), docs/modules/RandomOccurrences.md.
+                            # Data/ (OccurrenceDefinition with a type each for news, incidents and decisions,
+                            # CharacterDefinition, OccurrencesConfig), Model/ (OccurrencesManager +
+                            # OccurrencePicker: which one comes next, OccurrenceAmounts: from shares to
+                            # amounts), UI/ (OccurrencesPresenter; Letter/ — the letter on the Kingdom screen
+                            # and the badge on its tab; OccurrencePopup/ — the opened letter; DecisionOption/ —
+                            # one answer to a decision; CostLine/ — one thing it costs; ChangeLine/ — one line of
+                            # what a letter gave or took); ScriptableObjects/ Config/,
+                            # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
       Bootstrap.unity        # loads first: root LifetimeScope, services, then loads Main
@@ -377,6 +385,8 @@ docs/
     Laws.md              # per-module architecture — see note below
     Trade.md             # ditto, for the Trade mechanic
     Economy.md           # ditto, for the Economy mechanic
+    Cities.md            # ditto, for the Cities mechanic
+    RandomOccurrences.md # ditto, for the Random Occurrences mechanic
     Popups.md            # the popup system
     ResourceHeader.md    # the resource header, also a system
 CLAUDE.md
@@ -537,9 +547,9 @@ message and keeps a plain name, like `LawsManager.QueueChanged`.)
 **A cross-module bus event that is not about a Ledger resource has no home yet**, deliberately: no such
 event has a publisher and a subscriber today. (`ActiveBonuses.Changed` is a plain event: whoever listens
 holds that object anyway, §4.9.) Modules cannot reference each other, so the first real
-one has to live in `Systems/`; it decides where then, rather than a folder existing for it now. The
-first one in sight is the Kingdom tab's badge for a waiting random occurrence (`GDD.md` §10, §13):
-Random Occurrences publishes, Navigation subscribes (§4.6).
+one has to live in `Systems/`; it decides where then, rather than a folder existing for it now. Check first whether a
+small view will do: the badge on the Kingdom tab for a waiting letter is a view of Random Occurrences placed on the
+tab, so nothing has to cross from one module to the other (§4.6).
 
 Not every cross-module need is an event. Random Occurrences needs to know which cities the player
 owns. That is **state**, so it lives in the Ledger and is read there (§4.3), rather than being
@@ -788,7 +798,8 @@ player who was away 10 hours shouldn't cause 10 hours of simulated frames.
 deadline beyond `now + period` back to that point. Moving the device clock forward cannot be
 prevented with a local save (`GDD.md` §12), but moving it back must not then stall a timer for as
 long as the clock moved — that would punish the player, against `GDD.md` §2. Laws does this in
-`ReplenishmentTimer.Advance` and Trade in `OfferRefreshTimer.Advance`; every new timer must do the same.
+`ReplenishmentTimer.Advance`, Trade in `OfferRefreshTimer.Advance` and Random Occurrences in `OccurrencesManager`; every
+new timer must do the same.
 
 **The Manager owns its timer and its schedule; the View only displays it.** A timer must never be
 advanced from a View's `Update()` — that couples the mechanic's progress to a UI object being alive
@@ -806,6 +817,7 @@ when that screen is open; the state change itself happens either way.
 | `LawsManager.AdvanceTo` | its own constructor | the replenishment slots |
 | `TradeManager.AdvanceTo` | its own constructor | the offer refresh |
 | `EconomyManager.AdvanceTo` | its own constructor | every business storage; raises `StoragesFilled` at most once per tick |
+| `OccurrencesManager.AdvanceTo` | its own constructor | the countdown to the next letter; raises `WaitingChanged` when it arrives |
 | `KingdomLedger.AccruePassiveResourceRegen` | `GameBootstrapper` — the Ledger deliberately holds no clock | warehouse regen |
 
 **Adding a time-driven module is one line in its own constructor**, `_clock.Ticked += AdvanceTo;`.
@@ -815,8 +827,8 @@ The clock knows none of its subscribers, so no central list can forget a module.
 another system's result: the offer refresh does not read amounts, and neither does law
 replenishment or a business storage. **Whoever decides from an accruing amount, or changes a rate,
 settles that accrual itself first** — `AcceptOffer`, the warehouse upgrade,
-`TradeManager.LoadFromDto` (the first moment capacities are final at load), and building a city or buying
-its missing units for warehouse regen;
+`TradeManager.LoadFromDto` (the first moment capacities are final at load), building a city or buying
+its missing units, and an occurrence that gives, takes or is paid for, for warehouse regen;
 buying units, the crystal top-up, a change of the income bonus, collecting and `EconomyManager.LoadFromDto` for business storages,
 where `BusinessHolding` settles inside every mutation. Correctness therefore never depends on
 whether a tick happened to land first.
@@ -1026,12 +1038,12 @@ now is the speculative abstraction `CLAUDE.md` §1.4 warns against. **Add one** 
 needs derived state — a card-count badge, or availability driven by progression — because that
 is where a View would otherwise start computing. Note that a card-count badge is also the
 trigger named in §4.2 for promoting `LawsManager.QueueChanged` to a tier-2 bus event; the two
-changes arrive together. **The first badge planned is the Kingdom tab's waiting-occurrence badge**
-(`GDD.md` §10, §13), so the Navigation presenter and the cross-module event in §4.2 arrive with
-Random Occurrences.
+changes arrive together. **The badge for a waiting letter needs neither.** `LetterBadgeView` is a view of Random
+Occurrences on the Kingdom tab, with that module's own Presenter. A tab, like a screen, may carry a view from another
+module, and that is the simplest way whenever the badge belongs to one module alone.
 
 **A screen may host Views from more than one module.** The Kingdom screen belongs to Cities, but
-its occurrence button is a Random Occurrences View with that module's own Presenter, and its
+its waiting letter is a Random Occurrences View (`LetterView`) with that module's own Presenter, and its
 Settings button opens the Settings system. Each View is placed in the screen's prefab and injected
 on its own, so no code in Cities refers to either. This is the same reason a screen needs no
 knowledge of the nav bar: a prefab can hold components from any assembly, while code cannot.
@@ -1233,7 +1245,7 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   errors, so a logged warning shows in the console and the test output without failing.)
   `LocalizationCheck` in `Tests/EditMode/Systems/` implements that split for String Tables.
 
-  Every module with authored content or code-resolved text gets one — Random Occurrences next.
+  Every module with authored content or code-resolved text gets one.
   `CitiesContentTests` also checks the balance guarantees `GDD.md` §9 states as rules:
   - a region filled with its least populated cities reaches the unlock threshold;
   - every region lists as many cities of each tier as it has spots, and no city is in two regions;
@@ -1245,10 +1257,11 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
 
   `ScreenShapeTests` checks the scaling of every canvas in the real prefabs and scenes (§4.8).
 
-  Random Occurrences' must check that every city id an occurrence names exists. It names a city
+  `OccurrencesContentTests` checks that every city id an occurrence names exists. It names a city
   by **id string**, not by asset reference, because the two modules cannot reference each
-  other's types. Fixed chrome on a prefab is not checked: it is on screen the moment its
-  screen opens.
+  other's types. It also checks the rules of `GDD.md` §10: good incidents outnumber bad ones, every decision has a free
+  option, and only templates have a gap for a city's name. Fixed chrome on a prefab is not checked: it is on screen the
+  moment its screen opens.
 - **Not worth testing:** exact pixel layout, DOTween easing feel, art. Polish is verified by
   playing the game.
 

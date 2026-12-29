@@ -15,7 +15,7 @@ namespace KingdomRuler.Systems.Save
     /// </remarks>
     public sealed class GameStateDto
     {
-        public const int CurrentSchemaVersion = 10;
+        public const int CurrentSchemaVersion = 11;
 
         [JsonProperty("schemaVersion")]
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -31,5 +31,8 @@ namespace KingdomRuler.Systems.Save
 
         [JsonProperty("economy")]
         public EconomyStateDto Economy { get; set; }
+
+        [JsonProperty("occurrences")]
+        public OccurrencesStateDto Occurrences { get; set; }
     }
 }

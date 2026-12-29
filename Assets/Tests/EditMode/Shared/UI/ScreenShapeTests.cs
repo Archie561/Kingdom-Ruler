@@ -20,6 +20,12 @@ namespace KingdomRuler.Tests.EditMode.Shared.UI
     {
         private const string GameFolder = "Assets/_Game";
 
+        /// <summary>
+        /// Pieces of a screen that take taps on a sub-canvas of their own. Named one by one, because nothing on such a prefab
+        /// tells it from a screen whose scaler was forgotten.
+        /// </summary>
+        private static readonly string[] PiecesThatTakeTaps = { "WaitingLetter" };
+
         [Test]
         public void EveryCanvasInAPrefab_FitsEveryScreenShape()
         {
@@ -60,7 +66,8 @@ namespace KingdomRuler.Tests.EditMode.Shared.UI
             foreach (var canvas in root.GetComponentsInChildren<Canvas>(true).Where(IsOutermost))
             {
                 // A piece that is always placed on a screen's canvas has a sub-canvas of its own and needs no scaler.
-                bool isAPiece = canvas.GetComponent<GraphicRaycaster>() == null && canvas.GetComponent<CanvasScaler>() == null;
+                bool isAPiece = canvas.GetComponent<CanvasScaler>() == null
+                                && (canvas.GetComponent<GraphicRaycaster>() == null || PiecesThatTakeTaps.Contains(canvas.name));
                 if (isAPiece) continue;
 
                 var scaler = canvas.GetComponent<CanvasScaler>();

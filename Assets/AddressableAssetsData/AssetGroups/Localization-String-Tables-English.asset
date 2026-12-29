@@ -21,6 +21,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-en
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18f25845bd73d124fa4d935cea178673
+    m_Address: OccurrencesTable_en
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 21413f483cc2141469e8a3e434176f57
     m_Address: SharedTable_en
     m_ReadOnly: 1
@@ -47,6 +53,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4f0b5434337d0bc46bcd81a7ce36faa0
     m_Address: LawsUITable_en
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a14eee6fed8492a4c98ee2ccab7eefbf
+    m_Address: OccurrencesUITable_en
     m_ReadOnly: 1
     m_SerializedLabels:
     - Locale-en
