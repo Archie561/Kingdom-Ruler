@@ -479,12 +479,11 @@ the Kingdom screen.
 
 - **One occurrence at a time.** There is no queue. An occurrence waits, however long it takes,
   until the player opens it.
-- **The next occurrence's countdown starts when the current one is opened**, roughly 30 minutes
-  **[ASSUMED — CONFIRM]**. It runs in real time, while the app is closed too (`ARCHITECTURE.md`
-  §4.5). An unopened occurrence therefore holds back every later one.
-- **The occurrence button** on the Kingdom screen (§9) carries a badge while an occurrence is
-  waiting. Its icon may change with the occurrence's type. Showing the type is harmless: the
-  player must open it to get the next one either way.
+- **The next occurrence comes 5 to 10 minutes after the current one is dealt with**, at a random moment. For news and
+  incidents that is when they are opened, for a decision when it is answered. The time runs while the app is closed too
+  (`ARCHITECTURE.md` §4.5) and is not shown. An unopened occurrence holds back every later one.
+- **A letter on the Kingdom screen** (§9) is there while an occurrence is waiting, and a tap opens it. Every waiting
+  occurrence looks the same, so that nobody leaves a bad one unopened.
 - **A badge on the Kingdom tab** in the nav bar shows a waiting occurrence while the player is
   on another screen (§13).
 
@@ -499,7 +498,8 @@ the Kingdom screen.
 3. **Decision.** A character describes a problem, and **2–3 options** appear at the bottom. Each
    option shows what it costs before it is chosen. Once one is picked, the character
    immediately reports the consequence, in text and as an actual resource change. The outcome
-   of each option is fixed, not rolled.
+   of each option is fixed, not rolled, and **paying does not always pay off**. A decision can be put
+   aside: the same one waits until it is answered. News and incidents cannot; they are done once opened.
 
 Any type can be tied to a city the player owns, in one of two ways:
 - **to one certain city**, and then it is offered only while that city stands;
@@ -549,7 +549,7 @@ opening them.
 - **Eligibility:** an occurrence tied to a city is offered only while the player owns that city, and a template only
   while they own any.
   There is no "has enough of this resource" check (see Effects).
-- **The mix**, of every ten: 4 good incidents, 3 decisions, 2 news, 1 bad incident **[ASSUMED — CONFIRM]**.
+- **The mix**, of every ten: 4 good incidents, 3 decisions, 2 news, 1 bad incident. Accepted for now, tuned later.
 
 ### Making the button worth tapping
 

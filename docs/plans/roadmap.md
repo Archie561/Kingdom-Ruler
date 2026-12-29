@@ -2,7 +2,7 @@
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
 (stage 2), Cities (stage 3) and region bonuses (stage 4) are built. Now: stage 5, Random
-Occurrences. Its plan is `docs/plans/random-occurrences-plan.md`, a draft with open questions. The device build check is on
+Occurrences. Its plan is `docs/plans/random-occurrences-plan.md`, with the user's answers from 2026-12-29. The device build check is on
 hold.
 
 **To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
@@ -86,7 +86,7 @@ News, incidents and decisions, one at a time, opened from the Kingdom screen.
   cities the player owns. Its gold amounts use the income from stage 1.
 - Brings the first nav-bar badge.
 - Built with placeholder stories and characters. The rest is content (stage 8).
-- **To settle:** the mix of the types, and the cast of characters later.
+- **To settle:** the cast of characters, later.
 
 ## 6. Audio, haptics and Settings
 

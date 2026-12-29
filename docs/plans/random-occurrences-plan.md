@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** draft of 2026-12-29, waiting for the user's answers to §6. No step has been started.
+**Progress:** the user answered every question on 2026-12-29 (§6). Steps 0 of 7 done. Next: step 1.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -12,7 +12,7 @@
 
 ## 1. Summary
 
-**Goal.** Every half hour or so a letter waits on the Kingdom screen. Opening it tells a small story, and most of the time
+**Goal.** Every 5 to 10 minutes a letter waits on the Kingdom screen. Opening it tells a small story, and most of the time
 the player is better off for it. This stage builds the **mechanism**; the final stories come later.
 
 **In scope**
@@ -29,8 +29,12 @@ the player is better off for it. This stage builds the **mechanism**; the final 
 
 ## 2. How it works
 
-**One letter at a time.** When its time comes, a letter waits as long as it takes. The countdown to the next one starts when
-the player has dealt with it.
+**One letter at a time.** When its time comes, a letter waits as long as it takes. All letters look the same until they are
+opened, and no countdown is shown.
+- **News and incidents are a done deal.** They count the moment the letter is opened, and closing the window ends them.
+- **A decision can be put aside.** A tap outside closes it, and the same decision waits until it is answered.
+- **The next letter** comes 5 to 10 minutes later, at a random moment, also while the app is closed. The time runs from the
+  opening of news or an incident, and from the answer to a decision.
 
 **What comes next** is decided when the player opens the letter, in two draws:
 
@@ -40,13 +44,13 @@ the player has dealt with it.
    | Kind | Of ten | |
    |---|---:|---|
    | Good incident | 4 | something good has happened |
-   | Decision | 3 | paying is worth it, and one option is free |
+   | Decision | 3 | 2–3 options, one of them free |
    | News | 2 | a joke or a rumor, no effect |
    | Bad incident | 1 | a small loss |
 
 2. **The occurrence of that kind.** Any that fits the player's cities, and none twice until all that fit have been seen.
 
-Why a bag and not plain chance, over a month of letters:
+Why a bag and not plain chance, over 130 letters, which is about three weeks:
 
 | | Bag | Plain chance, same mix |
 |---|---:|---:|
@@ -68,28 +72,31 @@ Why a bag and not plain chance, over a month of letters:
 
 **What it gives and takes.** Every amount is a share, so it fits every stage of the game (GDD §10). To start with:
 
-| | Good incident | Bad incident | A decision's paid option |
-|---|---:|---:|---|
-| Gold, in hours of income | 1–2 | ½–1 | gives back about twice what it costs |
-| A trade resource, of its warehouse | 20% | 10% | the same |
-| A characteristic, of its level | 15% | 8% | the same |
+| | Good incident | Bad incident |
+|---|---:|---:|
+| Gold, in hours of income | ½–1 | ¼–½ |
+| A trade resource, of its warehouse | 10% | 5% |
+| A characteristic, of its level | 8% | 4% |
 
 - A loss is about half of a gain and never takes more than there is. A characteristic never loses a level.
 - With almost no income, gold counts as if the player owned one bakery, as crystal prices do.
-- At four or five letters a day this adds about 2% to trade and 3 to 6% to gold. Step 7 checks that all letters together
-  speed the game up by no more than about 5%.
+- The amounts are small because letters come often. Four short visits a day bring about 5 to 8 letters, an hour of playing
+  in one go about 8. Step 7 measures how much all of them together speed the game up.
 
-**Decisions.** Each option shows its cost. One is always free. An option the player cannot fully pay is switched off. After
-the choice the character says what came of it, and the resources move.
+**Decisions.** Each option shows its cost, and never what comes of it. One is always free. An option the player cannot fully
+pay is switched off. After the choice the character says what came of it, and the resources move. **Paying does not always
+pay off:** what an option leads to is fixed on its asset, good or bad. How often it goes wrong is a matter of balance and
+content, not of the mechanism.
 
 ## 3. Structure
 
 ```
 Modules/RandomOccurrences/        NEW 🟡 the usual Data / Model / UI
   Scripts/Data/
-    OccurrenceDefinition          one occurrence: id, kind, its tie to a city, character, effects or options
+    OccurrenceDefinition          what every occurrence has: id, its tie to a city, character
+    NewsDefinition, IncidentDefinition, DecisionDefinition     the three types, each with only its own fields
     CharacterDefinition           one character: id and portrait
-    OccurrencesConfig             the list, the bag's mix, the time between two letters
+    OccurrencesConfig             the list, the bag's mix, the shortest and longest time between two letters
   Scripts/Model/
     OccurrencesManager            the entry point; the only class that touches the Ledger and the clock
     OccurrencePicker              the bag, no repeats, which ones fit the cities; pure
@@ -101,6 +108,29 @@ Systems/Save                      🟡 a new section; save version 10 → 11, ol
 Systems/ResourceHeader            gold and trade resources can drop from their counter, as characteristics do
 Systems/Ledger/Kingdom            🟡 where the names of cities are found, now that two modules show them
 ```
+
+### How an occurrence is set up
+
+**One ScriptableObject per occurrence**, as for cities, law cards and businesses. The asset holds what a designer decides, and
+no logic and no text:
+
+| Field | News | Incident | Decision |
+|---|:-:|:-:|:-:|
+| Id, for example `occurrence.giant_pie` | ✔ | ✔ | ✔ |
+| Tied to: nothing, one city (its id), or any city (a template) | ✔ | ✔ | ✔ |
+| Character | optional | optional | ✔ |
+| Good or bad | | ✔ | |
+| Effects: shares of gold, trade resources and characteristics, plus or minus | | ✔ | per option |
+| 2–3 options, each with a cost and its effects | | | ✔ |
+
+- **Three asset types on a common base**, not one type with a switch. The Inspector then shows only the fields that count,
+  and news with a price cannot even be made.
+- **Texts are found by the id** in the String Table, in both languages: `<id>.title`, `<id>.text`, and for a decision
+  `<id>.option1` and `<id>.outcome1`. In a template `{0}` is the city.
+- **A new story** is one asset, its texts and an entry in the config, without code. The content tests report what was
+  forgotten: a missing text, a city that does not exist, a decision without a free option, a template without `{0}`.
+- **What changes while playing is never on an asset**: when the next letter is due, what has been seen, and a decision put
+  aside are the manager's, and go into the save.
 
 **Decisions behind it**
 - **Cities are checked in the Ledger**, where the standing cities already are. Occurrences know a city by its id, and a
@@ -119,12 +149,12 @@ screen are also checked in Play mode, in both languages and in the five shapes o
 doc lines it makes outdated. 🟡 marks what approving the step also approves.
 
 ### Step 1 — Occurrences as content 🟡
-The new module, the three kinds of asset, and the first placeholder stories: a few of every kind, with one-city letters and
+The new module, its assets (§3), and the first placeholder stories: a few of every kind, with one-city letters and
 templates among them. Content tests check ids, texts, cities, a free option in every decision, and that a good incident
 is good and a bad one bad.
 
 ### Step 2 — What comes next, and when 🟡
-The countdown, the bag, no repeats, the check for cities and the random city of a template. Saved and loaded, away time
+The random time between letters, the bag, no repeats, the check for cities and the random city of a template. Saved and loaded, away time
 included. Nothing on screen yet.
 
 ### Step 3 — Effects and decisions
@@ -132,8 +162,8 @@ Shares become amounts, incidents give and take, options are paid and pay back. A
 screen.
 
 ### Step 4 — A letter is waiting
-The letter button on the Kingdom screen, with the time left while there is none, and the badge on the Kingdom tab. A sound
-when a letter arrives.
+The letter on the Kingdom screen, which is there only while one waits, and the badge on the Kingdom tab. An animation and a
+sound when a letter arrives.
 
 ### Step 5 — The window: news and incidents
 The first letters that can be read. What was gained flies to the header, what was lost drops from it. **Before this step** the
@@ -155,21 +185,21 @@ Easy to change, and built like this unless the user says otherwise:
 - News and incidents may also have a character. A decision always has one.
 - No haptic when a letter arrives. A light one when an option is chosen.
 
-## 6. Questions for the user
+## 6. Decided by the user
 
-1. **The mix.** Of ten letters: 4 good incidents, 3 decisions, 2 news, 1 bad incident?
-2. **The look of a waiting letter.** *Recommended:* the same for all kinds. GDD §10 allows an icon per type, but a player who
-   recognizes a bad one would leave it there, and it would block all later ones.
-3. **Putting a decision aside.** *Recommended:* yes. A tap outside closes it, the same decision waits, and no new letter comes
-   until it is answered. The player can then collect the gold for an option first.
-4. **What a paid option brings.** *Recommended:* the player sees only the cost, and paying always gives back more than it took.
-   The surprise is what comes and how much. The free option gives little or nothing, or costs a little. The other way is
-   that some paid options fail, which is more exciting and teaches players not to pay.
-5. **The time between letters.** *Recommended:* 30 minutes, shown on the button. That is about one letter per visit.
+On 2026-12-29:
+1. **The mix works for now**: of ten letters 4 good incidents, 3 decisions, 2 news, 1 bad incident.
+2. **All waiting letters look the same.** A player who recognized a bad one would leave it there.
+3. **Only decisions can be put aside.** News and incidents, also bad ones, are a done deal.
+4. **Paying in a decision does not always pay off.** The balance of it comes later; now the mechanism is enough.
+5. **5 to 10 minutes between letters, and no timer on screen** for now.
+6. **Characters and stories are placeholders**; the mechanism comes first.
 
 ## 7. Risks
 
-- **Too little content is noticed quickly.** 20 stories last about five days before they repeat. The mechanism does not
-  care, the finished game needs many more.
+- **Too little content is noticed quickly.** At 5 to 8 letters a day, 20 stories repeat after 3 or 4 days, and much sooner for
+  someone who plays longer. The mechanism does not care, but the finished game needs a few hundred.
+- **Long sessions bring many letters.** Someone who plays for hours gets far more than someone with four short visits. If that
+  is too much, the times in the config are the first thing to change.
 - **Small shares early on.** With one bakery an hour of income is 35 gold. Resources and characteristics carry the first days.
 - **Gold multiplies**, because players reinvest it (measured in the region bonuses stage). So gold rewards stay small.
