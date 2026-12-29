@@ -1,4 +1,5 @@
 using UnityEngine;
+using KingdomRuler.Systems.Bonuses;
 
 namespace KingdomRuler.Modules.Cities
 {
@@ -28,6 +29,18 @@ namespace KingdomRuler.Modules.Cities
 
         [Tooltip("Every city that can be built here, in the order the player sees them: cheapest first.")]
         public CityDefinition[] Cities = new CityDefinition[0];
+
+        [Header("Its bonus")]
+        [Tooltip("What the region's population makes better elsewhere in the game.")]
+        public BonusType BonusType = BonusType.EconomyIncome;
+
+        [Tooltip("The part that grows with the population, in hundredths of a percent: 400 is 4%. A region at 50% grants half of it.")]
+        [Min(0)]
+        public int GrowingBonus;
+
+        [Tooltip("Added on top while the region is perfect (100%), in hundredths of a percent: 200 is 2%.")]
+        [Min(0)]
+        public int PerfectBonus;
 
         public int SpotCount => SpotPositions.Length;
 

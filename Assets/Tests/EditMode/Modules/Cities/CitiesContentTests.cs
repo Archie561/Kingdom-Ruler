@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -5,6 +6,7 @@ using UnityEngine;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Modules.Trade;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Tests.EditMode.Systems;
 
@@ -122,6 +124,17 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
                 int  percent  = RegionPopulation.Percent(region, smallest);
 
                 Assert.GreaterOrEqual(percent, config.UnlockPercent, $"{region.name}, filled with its smallest cities.");
+            }
+        }
+
+        [Test]
+        public void EveryRegion_GrantsABonus_WithAPartForPerfection()
+        {
+            foreach (var region in Config.Regions)
+            {
+                Assert.IsTrue(Enum.IsDefined(typeof(BonusType), region.BonusType), $"{region.name}: no such kind of bonus.");
+                Assert.Greater(region.GrowingBonus, 0, $"{region.name}: the growing part.");
+                Assert.Greater(region.PerfectBonus, 0, $"{region.name}: the perfect part.");
             }
         }
 

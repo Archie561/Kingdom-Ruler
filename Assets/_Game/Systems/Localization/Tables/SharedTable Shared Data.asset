@@ -87,6 +87,14 @@ MonoBehaviour:
     m_Key: number.suffix.trillion
     m_Metadata:
       m_Items: []
+  - m_Id: 50616426218627072
+    m_Key: bonus.economyincome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 50616426529005568
+    m_Key: bonus.tradereceived
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

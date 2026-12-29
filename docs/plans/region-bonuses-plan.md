@@ -1,6 +1,6 @@
 # Region bonuses — implementation plan
 
-**Progress:** accepted by the user on 2026-12-28. Steps 0 of 5 done. Next: step 1.
+**Progress:** accepted by the user on 2026-12-28. Step 1 of 5 is done. Next: step 2.
 
 > Implements **GDD §9, "Region bonus"**, stage 4 of `docs/plans/roadmap.md`. One step per prompt, and only when the user
 > asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step is
@@ -92,10 +92,36 @@ Every step ends with the project compiling without new warnings and all EditMode
 screen are also checked in Play mode, in both languages and in the five shapes of `CLAUDE.md` §8. Each step corrects the doc
 lines it makes outdated. 🟡 marks what approving the step also approves.
 
-### Step 1 — The mechanism 🟡
+### Step 1 — The mechanism 🟡 ✔
 `Systems/Bonuses`, the bonus on the two regions, and Cities reporting it. Nothing reads it yet, so the game does not change.
 Tests: growing, the jump at 100%, a demolish, several regions, loading; the content tests check that every region has a
 bonus with a text.
+
+> **Done 2026-12-29.** 917 EditMode tests pass (897 + 20 new). Nothing reads the bonuses yet, so the game plays as before.
+>
+> **What was built**
+> - **`ActiveBonuses`** in `Systems/Bonuses/` holds what is active now. `Set` reports what one source grants of one kind,
+>   `TotalOf` adds up a kind, and `Changed` tells which kind has a new total. Sizes are whole hundredths of a percent.
+> - **`BonusType`**: Economy income and Trade received, with fixed numbers, because the region assets store them.
+> - **`BonusText`** derives the key of a kind's name. The names are in `SharedTable`: "Economy income" (Дохід економіки)
+>   and "Goods from trade" (Товари від торгівлі).
+> - **`RegionDefinition`** has the kind, the growing part and the perfect part, filled in with the numbers of §5.
+> - **`RegionBonus.At`** works out the size at a percentage.
+> - **`CitiesManager`** reports every region after a build, after a demolish and after loading.
+>
+> **Rules it keeps**
+> - Cities reports last, when the city stands and the next region is open, so nobody hears of a half-built kingdom.
+> - A change is announced once, with the new total already in place, and not at all when the value is the same. Economy
+>   therefore has to keep the total it is producing with, as §3 says.
+> - A new game needs no call: no city stands, and every total starts at 0. With no regions in the game nothing is reported.
+> - On load, Cities comes before Economy. The reason is now written in `GameStateCoordinator`.
+>
+> **Checked in Play mode** on the player's save, through the running game's own objects: Green Valleys at 10% gives 0.40%.
+> A second city brought it to 20% and 0.80%, its demolish back to 0.40%, each announced once. A refused build announced
+> nothing, and the gold per hour stayed the same.
+>
+> **Different from the plan:** `BonusText` is an extra small class. Economy, Trade and Cities will all name a bonus, and
+> the key needs one place.
 
 ### Step 2 — More income in Economy 🟡
 The bonus acts on production and storages, and the business panel shows it beside the rate. It touches the timing of the

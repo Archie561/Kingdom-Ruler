@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using KingdomRuler.Modules.Cities;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Save;
@@ -14,11 +15,12 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 {
     /// <summary>
     /// The mechanic: building as one transaction, population, unlocking, demolishing, buying what is missing
-    /// (quoted == charged), and a kingdom loaded into changed content.
+    /// (quoted == charged), the region bonuses it reports, and a kingdom loaded into changed content.
     /// </summary>
     /// <remarks>
     /// The valley has two spots. Its cheap cities hold 60 each and its expensive ones 100, so a perfect valley is 200:
-    /// one cheap city is 30%, two are 60%, and the mountains open at 50%.
+    /// one cheap city is 30%, two are 60%, and the mountains open at 50%. Both regions grant Economy income: the valley
+    /// 4% and 2% more when perfect, the mountains 1% and 0.5%.
     /// </remarks>
     [TestFixture]
     public sealed class CitiesManagerTests
@@ -30,6 +32,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
         private FakeClock     _clock;
         private KingdomLedger _ledger;
+        private ActiveBonuses _bonuses;
         private CitiesConfig  _config;
         private CitiesManager _manager;
 
@@ -39,8 +42,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         [SetUp]
         public void SetUp()
         {
-            _clock  = new FakeClock();
-            _ledger = new KingdomLedger(new EventBus());
+            _clock   = new FakeClock();
+            _bonuses = new ActiveBonuses();
+            _ledger  = new KingdomLedger(new EventBus());
             _ledger.ResetRegenBaseline(_clock.UtcNow);
 
             _mill    = City("mill",    CityTier.Cheap,     population: 60,  xp: 40, gold: 100, wood: 20, medicine: 1);
@@ -51,8 +55,10 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
 
             _valley    = Region("valley", 2, _mill, _harbour, _palace, _abbey);
             _mountains = Region("mountains", 1, _keep);
+            (_valley.GrowingBonus,    _valley.PerfectBonus)    = (400, 200);
+            (_mountains.GrowingBonus, _mountains.PerfectBonus) = (100, 50);
             _config    = Config(_valley, _mountains);
-            _manager   = new CitiesManager(_ledger, _clock, _config);
+            _manager   = new CitiesManager(_ledger, _clock, _bonuses, _config);
         }
 
         [TearDown]
@@ -217,6 +223,90 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.IsFalse(_manager.TryDemolish(null));
         }
 
+        // ── Region bonuses ────────────────────────────────────────────────────────
+
+        [Test]
+        public void ANewKingdom_GrantsNoBonus()
+        {
+            Assert.AreEqual(0, Income);
+        }
+
+        [Test]
+        public void TheBonus_FollowsThePopulation_AndJumpsWhenTheRegionIsPerfect()
+        {
+            GiveEverything();
+            RaiseTo(Medicine, 3);
+
+            _manager.TryBuild(_valley, 0, _mill);
+            Assert.AreEqual(120, Income, "30% of 4%.");
+
+            _manager.TryDemolish(_mill);
+            _ledger.AddTradeResource(Wood, 20);   // what the mill took; the next two ask for all 100
+            _manager.TryBuild(_valley, 0, _palace);
+            Assert.AreEqual(200, Income, "Half of 4%.");
+
+            _manager.TryBuild(_valley, 1, _abbey);
+            Assert.AreEqual(600, Income, "All of it, and the perfect part.");
+
+            _manager.TryDemolish(_abbey);
+            Assert.AreEqual(200, Income, "The perfect part goes at once.");
+
+            _manager.TryDemolish(_palace);
+            Assert.AreEqual(0, Income);
+        }
+
+        [Test]
+        public void BonusesOfOneKind_AddUp_AcrossRegions()
+        {
+            GiveEverything();
+            _manager.TryBuild(_valley, 0, _mill);
+            _manager.TryBuild(_valley, 1, _harbour);
+
+            _manager.TryBuild(_mountains, 0, _keep);
+
+            Assert.AreEqual(240 + 150, Income, "The valley at 60%, and perfect mountains.");
+        }
+
+        [Test]
+        public void ABonus_IsOfItsRegionsKind()
+        {
+            _valley.BonusType = BonusType.TradeReceived;
+            GiveEverything();
+
+            _manager.TryBuild(_valley, 0, _mill);
+
+            Assert.AreEqual(120, _bonuses.TotalOf(BonusType.TradeReceived));
+            Assert.AreEqual(0, Income);
+        }
+
+        /// <summary>Whoever hears of a change may read the kingdom, so it must not be half built.</summary>
+        [Test]
+        public void ABonus_IsAnnouncedOnce_WhenTheKingdomIsSettled()
+        {
+            GiveEverything();
+            _manager.TryBuild(_valley, 0, _mill);
+            int announced = 0;
+            _bonuses.Changed += _ =>
+            {
+                announced++;
+                Assert.IsTrue(_manager.IsStanding(_harbour));
+                Assert.IsTrue(_manager.IsUnlocked(_mountains), "The harbour opens the mountains.");
+            };
+
+            _manager.TryBuild(_valley, 1, _harbour);
+
+            Assert.AreEqual(1, announced);
+        }
+
+        [Test]
+        public void ARefusedBuildOrDemolish_AnnouncesNothing()
+        {
+            _bonuses.Changed += _ => Assert.Fail("No bonus changed.");
+
+            _manager.TryBuild(_valley, 0, _mill);   // there is nothing to pay with
+            _manager.TryDemolish(_mill);
+        }
+
         // ── Buying what is missing ────────────────────────────────────────────────
 
         [Test]
@@ -346,6 +436,17 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.AreEqual(30, loaded.PopulationPercentOf(_valley));
         }
 
+        [Test]
+        public void ALoadedKingdom_GrantsItsBonuses_WithoutTheCitiesThatWereRemoved()
+        {
+            var dto = Kingdom(xp: 0, ("mill", "valley", 0), ("ruins", "valley", 1), ("keep", "mountains", 0));
+
+            LogAssert.Expect(LogType.Warning, new Regex("ruins"));
+            Load(dto, _config);
+
+            Assert.AreEqual(120 + 150, Income, "The valley at 30%, and perfect mountains.");
+        }
+
         [TestCase("ruins", "valley",    0)]   // the city is gone from the game
         [TestCase("mill",  "mountains", 0)]   // it has moved to another region
         [TestCase("mill",  "valley",    2)]   // its spot is gone
@@ -368,6 +469,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Load(Kingdom(xp: 70, ("mill", "valley", 0)), Config(), out var ledger);
 
             Assert.AreEqual(1, ledger.Kingdom.Cities.Count);
+            Assert.AreEqual(0, Income, "No region is there to grant one.");
         }
 
         [Test]
@@ -396,7 +498,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             LogAssert.Expect(LogType.Error, new Regex("empty region"));
             LogAssert.Expect(LogType.Error, new Regex("already used"));
 
-            var manager = new CitiesManager(_ledger, _clock, Config(null, _valley, Region("copy", 1, _mill)));
+            var manager = new CitiesManager(_ledger, _clock, _bonuses, Config(null, _valley, Region("copy", 1, _mill)));
 
             Assert.AreEqual(2, manager.Regions.Count);
         }
@@ -420,6 +522,9 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             Assert.AreEqual(0, _ledger.Kingdom.Xp);
         }
 
+        /// <summary>In hundredths of a percent.</summary>
+        private int Income => _bonuses.TotalOf(BonusType.EconomyIncome);
+
         private int Stock(TradeResourceType type) => _ledger.GetTradeResource(type).Amount;
 
         private void RaiseTo(CharacteristicType type, int level)
@@ -434,7 +539,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
         {
             ledger = new KingdomLedger(new EventBus());
             ledger.LoadFromDto(dto);
-            var manager = new CitiesManager(ledger, _clock, config);
+            var manager = new CitiesManager(ledger, _clock, _bonuses, config);
             manager.ReconcileLoadedKingdom();
             return manager;
         }

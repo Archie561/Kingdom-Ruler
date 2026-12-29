@@ -36,3 +36,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fa8bd5ef6da179a41a8d9bbe786a159f, type: 2}
   - {fileID: 11400000, guid: d288c5d455a1af34d8a3fbf3d7569449, type: 2}
   - {fileID: 11400000, guid: c261a0a35a4abab439364e79b851c305, type: 2}
+  BonusType: 1
+  GrowingBonus: 400
+  PerfectBonus: 200

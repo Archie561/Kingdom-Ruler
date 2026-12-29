@@ -311,9 +311,10 @@ fork the fill math into the module.
 ### 6.6 The rate seam
 `BusinessProduction.GoldPerHour` is **the only place a production rate is computed**; capacity, the
 per-hour read-out and accrual all derive from it. A production multiplier (a region bonus, GDD §9; a
-Shop booster, §11) is applied there. One owned by another module needs a shared home in `Systems/`,
-since modules cannot call each other, and a notification so Economy settles its storages before the
-rate changes (§6.4).
+Shop booster, §11) is applied there. One owned by another module comes through `ActiveBonuses`
+(`ARCHITECTURE.md` §4.9), since modules cannot call each other. It announces a change, so that Economy can
+settle its storages before it takes the new rate (§6.4). No bonus is applied yet
+(`docs/plans/region-bonuses-plan.md`, step 2).
 
 ### 6.7 Ceilings
 - **Gold**: `KingdomLedger.MaxGold` (999,999,999,999,999). A collect takes only what fits; the rest

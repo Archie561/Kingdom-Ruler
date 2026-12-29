@@ -22,11 +22,12 @@ Modules/Cities/
   Scripts/                              assembly KingdomRuler.Modules.Cities
     Data/
       CityDefinition.cs, CityTier.cs    one city: id, tier, pictures, population, XP, cost
-      RegionDefinition.cs               one region: id, background, spot positions, its cities
+      RegionDefinition.cs               one region: id, background, spot positions, its cities, its bonus
       CitiesConfig.cs                   the regions in map order, and the percentage that opens the next
     Model/                              the mechanic — plain C#
       CitiesManager.cs                  every transaction, unlocking, and lining a loaded save up with the content
       RegionPopulation.cs               a region's highest population, and a percentage of it
+      RegionBonus.cs                    the size of a region's bonus at a percentage
       BuildResult.cs                    what one build led to
     UI/
       CitiesPresenter.cs                model ↔ view; which region is shown; the way from a spot to a city; feel hooks
@@ -56,14 +57,17 @@ Modules/Cities/
          ├─ RegionDotsView, AnnouncementView
          └─ CityListPopup, CityPopup ──► ResourceHeaderView (what was bought flies)
                                                     │
- Model   CitiesManager ──► RegionPopulation         │
-            └──► KingdomLedger (writes), IClock ◄───┘
+ Model   CitiesManager ──► RegionPopulation,        │
+            │              RegionBonus              │
+            ├──► KingdomLedger (writes), IClock ◄───┘
+            └──► ActiveBonuses (reports)
  Data    CitiesConfig ──► RegionDefinition ──► CityDefinition ──► ResourceCost (Ledger)
 ```
 
 **What is not here.** The standing cities, the furthest region and the XP are the Ledger's (`KingdomState`), because
 Random Occurrences reads them. So are the cost type (`ResourceCost`), paying it, and every crystal price
-(`ARCHITECTURE.md` §4.3).
+(`ARCHITECTURE.md` §4.3). What a bonus does is not here either: Cities reports its size to `ActiveBonuses`, and the
+module it helps reads it there (`ARCHITECTURE.md` §4.9).
 
 **Registration.** The composition root registers `CitiesConfig`, `CitiesManager` and `CitiesPresenter`, nothing else.
 
@@ -75,8 +79,9 @@ Random Occurrences reads them. So are the cost type (`ResourceCost`), paying it,
 
 | Class | Responsibility |
 |---|---|
-| `CitiesManager` | The mechanic's entry point and **the only class in the module that touches the Ledger or the clock**. It keeps no state. Building, demolishing and the three purchases, each with its price and its check beside it; population, percentages, unlocking; `ReconcileLoadedKingdom` (§4.5). |
+| `CitiesManager` | The mechanic's entry point and **the only class in the module that touches the Ledger or the clock**. It keeps no state. Building, demolishing and the three purchases, each with its price and its check beside it; population, percentages, unlocking; reporting the region bonuses (§4.11); `ReconcileLoadedKingdom` (§4.5). |
 | `RegionPopulation` | `Highest(region)`: the population of all its expensive cities, never typed in. `Percent`: rounded **down**, so 100 is only ever a perfect region. |
+| `RegionBonus` | `At(region, percent)`: that share of the growing part, and at 100 the perfect part on top. In whole hundredths of a percent. |
 | `BuildResult` | Whether something was built, and whether it raised the kingdom level, opened a region or made this one perfect. |
 
 ### UI
@@ -144,6 +149,15 @@ play its sound, and the haptic for a new level.
 From −430 to 390 across and ±480 up and down from the middle of the art, and 240 apart: clear of the header, the
 kingdom panel, the dots, the plate and the tabs on every screen shape (`ARCHITECTURE.md` §4.8). A content test checks it.
 
+### 4.11 The region bonuses are reported last
+- `CitiesManager` reports every region's bonus after a build, after a demolish and at the end of
+  `ReconcileLoadedKingdom`: once the cities stand as they will and the regions are unlocked, because subscribers run
+  inside that call.
+- The bonus follows the percentage the plate shows, so both change together.
+- A new game reports nothing. No city stands, and every bonus starts at 0.
+- On load this happens **before Economy loads**, because Economy settles the time away inside its own load
+  (`GameStateCoordinator`).
+
 ---
 
 ## 5. Flow: from an empty spot to a city
@@ -184,7 +198,8 @@ Bought characteristic levels do not fly: they are not points on their way.
 `{CityId}.name` and `.description` in `CitiesTable`. A region needs exactly as many cities of each tier as it has spots.
 
 **Add a region** — a `RegionDefinition` with its background and spots, its cities, `{RegionId}.name`, and an entry at the
-end of `CitiesConfig`. No prefab and no code. The art is 2400 units high and at least 1680 wide.
+end of `CitiesConfig`, and its bonus: the kind, the growing part and the perfect part, in hundredths of a percent (400 is 4%).
+No prefab and no code. The art is 2400 units high and at least 1680 wide.
 
 **Change costs** — edit the assets, run the content tests, and measure the pace with the simulation (results in
 `docs/plans/cities-plan.md`, step 11). Keep resource amounts just inside a warehouse size: 100, 150, 220, 340, 510, 760,
@@ -192,8 +207,7 @@ end of `CitiesConfig`. No prefab and no code. The art is 2400 units high and at 
 
 **Ask for more than six things** — `CityRowView.CostLineCount`, and the slots on `CityRow` and `CityPopup`.
 
-**Region bonuses** (stage 4) follow a region's percentage, so they read `CitiesManager.PopulationPercentOf`. The plate has
-room for the bonus beside the goal.
+**Add a kind of bonus** — `ARCHITECTURE.md` §4.9. The plate has room for the bonus beside the goal.
 
 **The occurrence and Settings buttons** are placed on `KingdomScreen` by their own systems (`ARCHITECTURE.md` §4.6). Their
 places are the corner above the plate on the right, and the top right corner.
@@ -206,12 +220,14 @@ places are the corner above the plate on the right, and the top right corner.
 
 | File | Covers |
 |---|---|
-| `CitiesManagerTests` | building, all or nothing; demolishing; population and unlocking; the three purchases at the quoted price; the warehouse limit; every case of §4.5 |
+| `CitiesManagerTests` | building, all or nothing; demolishing; population and unlocking; the three purchases at the quoted price; the warehouse limit; the region bonuses (§4.11); every case of §4.5 |
 | `CitiesPresenterTests` | the kingdom's numbers; every kind of region; moving to both ends; the region staying after an unlock and a demolish; the list and the window; buying line by line; building; the banners and their sounds; demolishing; the language |
 | `RegionPopulationTests` | the percentage and its rounding |
-| `CitiesContentTests` | the real assets: ids, texts, tiers, order and prices, any full region opening the next, payable costs, places of the spots, art size |
+| `RegionBonusTests` | the growing part, the jump at 100%, rounding |
+| `CitiesContentTests` | the real assets: ids, texts, tiers, order and prices, any full region opening the next, payable costs, places of the spots, art size, a bonus on every region |
 
-`KingdomStateTests`, `KingdomLevelCurveTests` and the cost tests are the Ledger's.
+`KingdomStateTests`, `KingdomLevelCurveTests` and the cost tests are the Ledger's, and `ActiveBonusesTests` belongs to
+`Systems/Bonuses`.
 
 **What EditMode cannot cover:** the popup loops, and everything MonoBehaviour and DOTween. **Play mode**, always from
 `Bootstrap`, with touches sent through the Input System, verified:
@@ -232,7 +248,7 @@ places are the corner above the plate on the right, and the top right corner.
 | **Gold costs less here than in Economy** | Bigger amounts cost less per coin (`GDD.md` §12). This window sells all the missing gold at once, Economy one unit at a time, and bought gold is free to spend anywhere. So gold bought here is about 30% cheaper than the same businesses bought one by one. **To be settled: gold must cost the same everywhere** (`docs/plans/roadmap.md`, "To settle"). |
 | Placeholder content and art | Two regions of the finished game, names and costs that will be tuned, pictures drawn by a script. Cities of one tier share theirs. |
 | No icons for resources and characteristics | The cost names them instead. An icon set in their registries appears by itself; that layout has not been seen yet. |
-| No region bonuses | Stage 4. |
+| Region bonuses have no effect and are not shown | They are reported, and nothing reads them. `docs/plans/region-bonuses-plan.md`, steps 2 to 4. |
 | Sounds and haptics are stubs | As everywhere, until stage 6. |
 | Not run on a phone | The feel of the swipe distances and speeds is still open. They are fields on `MapView`. |
 | Decimal separator follows the device | As in `docs/modules/Economy.md` §9. |

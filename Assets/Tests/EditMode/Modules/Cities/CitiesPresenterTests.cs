@@ -6,6 +6,7 @@ using UnityEngine;
 using KingdomRuler.Modules.Cities;
 using KingdomRuler.Modules.Cities.UI;
 using KingdomRuler.Shared.Text;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Events;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Popups;
@@ -641,7 +642,7 @@ namespace KingdomRuler.Tests.EditMode.Modules.Cities
             config.Regions = regions;
             _assets.Add(config);
 
-            _manager   = new CitiesManager(_ledger, new FakeClock(), config);
+            _manager   = new CitiesManager(_ledger, new FakeClock(), new ActiveBonuses(), config);
             _presenter = new CitiesPresenter(_manager, _audio, _haptics, _localization, Asset<CharacteristicRegistry>(),
                                              Asset<TradeResourceRegistry>(), _popups);
         }

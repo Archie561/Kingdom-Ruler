@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Clock;
 using KingdomRuler.Systems.Ledger;
 
@@ -22,21 +23,26 @@ namespace KingdomRuler.Modules.Cities
     ///
     /// <para><b>Whoever decides from a trade amount settles regeneration first</b> (<c>ARCHITECTURE.md</c> §4.5), so
     /// every transaction here starts with that.</para>
+    ///
+    /// <para><b>Whatever changes the standing cities reports the region bonuses last</b>, once the kingdom is settled:
+    /// subscribers of <see cref="ActiveBonuses"/> run inside that call.</para>
     /// </remarks>
     public sealed class CitiesManager
     {
         private readonly KingdomLedger _ledger;
         private readonly IClock        _clock;
+        private readonly ActiveBonuses _bonuses;
         private readonly CitiesConfig  _config;
 
         private readonly List<RegionDefinition> _regions = new();
         private readonly Dictionary<string, CityDefinition>   _cityById       = new();
         private readonly Dictionary<string, RegionDefinition> _regionByCityId = new();
 
-        public CitiesManager(KingdomLedger ledger, IClock clock, CitiesConfig config)
+        public CitiesManager(KingdomLedger ledger, IClock clock, ActiveBonuses bonuses, CitiesConfig config)
         {
-            _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
-            _clock  = clock  ?? throw new ArgumentNullException(nameof(clock));
+            _ledger  = ledger  ?? throw new ArgumentNullException(nameof(ledger));
+            _clock   = clock   ?? throw new ArgumentNullException(nameof(clock));
+            _bonuses = bonuses ?? throw new ArgumentNullException(nameof(bonuses));
             if (config == null) throw new ArgumentNullException(nameof(config));   // a UnityEngine.Object: not `??`
             _config = config;
 
@@ -47,12 +53,12 @@ namespace KingdomRuler.Modules.Cities
 
         /// <summary>
         /// Bring a kingdom that was just loaded in line with the regions and cities in the game now. Call after the
-        /// Ledger has loaded; a new game needs nothing.
+        /// Ledger has loaded; a new game needs nothing: no city stands, so no region grants a bonus yet.
         /// </summary>
         /// <remarks>
         /// A city that is gone from the game, or whose spot is, leaves the kingdom with a warning. Its XP stays, as
         /// after a demolish. Then every region the cities have earned is unlocked, so a lowered threshold reaches
-        /// existing saves.
+        /// existing saves. The region bonuses are not saved, so they are worked out here.
         /// </remarks>
         public void ReconcileLoadedKingdom()
         {
@@ -71,6 +77,7 @@ namespace KingdomRuler.Modules.Cities
             }
 
             UnlockEarnedRegions();
+            ReportBonuses();
         }
 
         // ── The map ───────────────────────────────────────────────────────────────
@@ -175,6 +182,8 @@ namespace KingdomRuler.Modules.Cities
             _ledger.AddCity(new StandingCity(city.CityId, region.RegionId, spot), city.Xp);
             UnlockEarnedRegions();
 
+            ReportBonuses();
+
             return new BuildResult(
                 leveledUp:       Level.Number > levelBefore,
                 perfectedRegion: PopulationPercentOf(region) == 100,
@@ -182,10 +191,16 @@ namespace KingdomRuler.Modules.Cities
         }
 
         /// <summary>
-        /// Demolish a city: its spot is free and its population gone, while its XP and every unlocked region stay.
-        /// Free, and refunds nothing (GDD §9). False when it does not stand.
+        /// Demolish a city: its spot is free and its population gone, and the region's bonus drops with it, while its XP
+        /// and every unlocked region stay. Free, and refunds nothing (GDD §9). False when it does not stand.
         /// </summary>
-        public bool TryDemolish(CityDefinition city) => city != null && _ledger.RemoveCity(city.CityId);
+        public bool TryDemolish(CityDefinition city)
+        {
+            if (city == null || !_ledger.RemoveCity(city.CityId)) return false;
+
+            ReportBonuses();
+            return true;
+        }
 
         // ── Buying the missing gold ───────────────────────────────────────────────
 
@@ -271,6 +286,13 @@ namespace KingdomRuler.Modules.Cities
             while (furthest + 1 < _regions.Count && PopulationPercentOf(_regions[furthest]) >= UnlockPercent) furthest++;
 
             if (furthest > 0) _ledger.SetFurthestRegion(_regions[furthest].RegionId);
+        }
+
+        /// <summary>Every region, although a build changes only one: an unchanged bonus is not announced.</summary>
+        private void ReportBonuses()
+        {
+            foreach (var region in _regions)
+                _bonuses.Set(region.RegionId, region.BonusType, RegionBonus.At(region, PopulationPercentOf(region)));
         }
 
         /// <summary>

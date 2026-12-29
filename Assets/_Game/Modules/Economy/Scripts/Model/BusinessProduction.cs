@@ -10,8 +10,8 @@ namespace KingdomRuler.Modules.Economy
     /// <para><b>This is the one place a production rate is computed.</b> Storage capacity, the per-hour
     /// read-out and the accrual rate all derive from <see cref="GoldPerHour"/>. A production multiplier —
     /// a region bonus (GDD §9), a Shop booster (§11) — is applied there and nowhere else. One owned by
-    /// another module will need a shared home in <c>Systems/</c>, since modules cannot call each other,
-    /// and a notification so Economy settles its storages before the rate changes.</para>
+    /// another module comes through <c>ActiveBonuses</c>, since modules cannot call each other; it announces
+    /// a change, so that Economy can settle its storages before it takes the new rate.</para>
     ///
     /// <para>Every result saturates at <see cref="KingdomLedger.MaxGold"/> rather than overflowing, so
     /// a mistuned asset degrades to a full-but-capped storage instead of a negative one.

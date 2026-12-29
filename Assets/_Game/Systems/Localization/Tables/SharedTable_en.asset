@@ -90,6 +90,14 @@ MonoBehaviour:
     m_Localized: '{0}T'
     m_Metadata:
       m_Items: []
+  - m_Id: 50616426218627072
+    m_Localized: Economy income
+    m_Metadata:
+      m_Items: []
+  - m_Id: 50616426529005568
+    m_Localized: Goods from trade
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
