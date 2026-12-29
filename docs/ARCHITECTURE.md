@@ -696,9 +696,9 @@ worth to its region, stay in Cities: only Cities asks those questions.
 **Economy reports its total gold per hour to the Ledger** (`SetGoldPerHour`). The header's gold tooltip shows it
 (`GDD.md` §13) and occurrences scale with it (§10), and only Economy can calculate it. This
 follows the warehouse precedent exactly: Trade owns the levels and hands the Ledger a capacity;
-Economy owns the units and hands the Ledger a rate, on a new game, on every load and after every
-purchase. The Ledger stores the figure as reported and never calculates it. It is not in the save,
-because it follows from the units owned.
+Economy owns the units and hands the Ledger a rate, on a new game, on every load, after every
+purchase and when the income bonus changes. The Ledger stores the figure as reported and never calculates it. It is not in the save,
+because it follows from the units owned and the bonus.
 
 #### Shared *display* data: the registry pattern
 
@@ -817,7 +817,7 @@ replenishment or a business storage. **Whoever decides from an accruing amount, 
 settles that accrual itself first** — `AcceptOffer`, the warehouse upgrade,
 `TradeManager.LoadFromDto` (the first moment capacities are final at load), and building a city or buying
 its missing units for warehouse regen;
-buying units, the crystal top-up, collecting and `EconomyManager.LoadFromDto` for business storages,
+buying units, the crystal top-up, a change of the income bonus, collecting and `EconomyManager.LoadFromDto` for business storages,
 where `BusinessHolding` settles inside every mutation. Correctness therefore never depends on
 whether a tick happened to land first.
 
@@ -1130,7 +1130,7 @@ A region's population makes something better in another module (`GDD.md` §9), a
 - **`Changed` is raised only when a value really changed, with the new total already in place.** Subscribers run inside
   the call that changed it, so whoever reports does so last, once its own state is settled. A module whose accrual
   depends on a bonus keeps the total it is producing with: on `Changed` it settles at that one, then takes the new one
-  (§4.5).
+  (§4.5). Economy does (`BusinessHolding.SetIncomeBonus`).
 
 **A new kind of bonus** takes a `BonusType`, its name in `SharedTable` under the derived key (`BonusText.NameKey`), and
 the place that reads it. Any region can then have it.

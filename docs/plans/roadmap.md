@@ -2,7 +2,7 @@
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
 (stage 2) and Cities (stage 3) are built. Now: stage 4, region bonuses. Its plan is `docs/plans/region-bonuses-plan.md`,
-accepted on 2026-12-28; step 1 of 5 is done. The device build check is on hold.
+accepted on 2026-12-28; steps 1 and 2 of 5 are done. The device build check is on hold.
 
 **To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
 less per coin, so the missing gold for a city, bought at once, is about 30% cheaper than the same businesses bought one

@@ -268,6 +268,9 @@ The rules:
   it is collected. Storages keep filling while the app is closed.
 - **Buying another unit** raises the type's rate and storage capacity at once; gold already
   accumulating is kept, and the partial coin in progress carries over.
+- **The income bonus** (§9) raises the rate of every business, and the storages with it. Gold already produced counts at
+  the old rate. When the bonus falls, no gold is lost: a storage that holds more than its new limit waits, full, until it
+  is collected.
 - **Collecting** empties one type's storage into the player's gold balance. It is per business
   type — there is no "collect all" — and it is offered in two places: a **Collect** button on the
   business's row, shown while its storage holds gold, so a quick session needs no panel; and the
@@ -276,7 +279,7 @@ The rules:
   is the player's first action here. (A tutorial can explain it later; ads and real-money gold
   are later still.)
 - **The business panel.** Tapping a business opens its panel: artwork, flavor text, the number
-  owned, the production per hour, the storage fill with **Collect** (active when it holds gold), and
+  owned, the production per hour with the income bonus beside it, the storage fill with **Collect** (active when it holds gold), and
   **Buy** with the price of the next unit. It stays open across purchases and collections and redraws.
 - **One unit at a time.** There is no ×10 and no Max. Every unit raises the income that sets the crystal
   price (§12), so a bundle would cost a different number of crystals than the same units one by one. The
@@ -300,9 +303,8 @@ The rules:
   occurrences touch only the overall gold balance (§10).
 - A badge on the Economy tab counting businesses ready to collect (`ARCHITECTURE.md` §4.6 names
   this as the trigger for a Navigation presenter).
-- Production multipliers from region-completion bonuses (§9) and Shop boosters (§11). Those come
-  from other modules, so they will need a shared home outside Economy; keep Economy's rate
-  calculation in one place so one can be applied there.
+- Shop boosters (§11) that raise production. They will use the same mechanism as the region bonuses
+  (`ARCHITECTURE.md` §4.9).
 
 ## 9. Mechanic 4 — Cities (the spine of progression)
 

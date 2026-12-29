@@ -4,6 +4,7 @@ using System.Globalization;
 using Cysharp.Threading.Tasks;
 using KingdomRuler.Shared.Text;
 using KingdomRuler.Systems.Audio;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Haptics;
 using KingdomRuler.Systems.Localization;
 using KingdomRuler.Systems.Popups;
@@ -137,7 +138,7 @@ namespace KingdomRuler.Modules.Economy.UI
                 BusinessName(businessId),
                 business != null ? _localization.Resolve(BusinessDefinition.StringTable, business.FlavorKey) : string.Empty,
                 UnitsOwnedText(_manager.UnitsOwned(businessId)),
-                Resolve(EconomyUIText.Rate, Amount(_manager.GoldPerHour(businessId))),
+                RateText(_manager.GoldPerHour(businessId)),
                 stored, capacity, Amount(stored), Amount(capacity),
                 canCollect: stored > 0,
                 price: maxed ? null : Amount(_manager.PriceOf(businessId)),
@@ -240,6 +241,12 @@ namespace KingdomRuler.Modules.Economy.UI
             _haptics.TriggerLight();
             BusinessBought?.Invoke(businessId);
         }
+
+        /// <summary>The bonus is named only where there is a rate it raises.</summary>
+        private string RateText(long goldPerHour) =>
+            goldPerHour > 0 && _manager.IncomeBonus > 0
+                ? Resolve(EconomyUIText.RateWithBonus, Amount(goldPerHour), BonusText.Amount(_manager.IncomeBonus, CultureInfo.CurrentCulture))
+                : Resolve(EconomyUIText.Rate, Amount(goldPerHour));
 
         private string DescribeTopUp(string businessId)
         {

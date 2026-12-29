@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using NUnit.Framework;
 using KingdomRuler.Systems.Bonuses;
 
@@ -73,6 +74,15 @@ namespace KingdomRuler.Tests.EditMode.Systems.Bonuses
             _bonuses.Set("valley", Income, 200);
             _bonuses.Set("valley", Income, 200);
             Assert.AreEqual(1, _announced.Count);
+        }
+
+        [TestCase(40,  "+0.4%")]
+        [TestCase(216, "+2.1%")]
+        [TestCase(396, "+3.9%")]   // never rounded up
+        [TestCase(600, "+6%")]
+        public void AnAmount_IsWrittenWithOneDecimal(int hundredths, string expected)
+        {
+            Assert.AreEqual(expected, BonusText.Amount(hundredths, CultureInfo.InvariantCulture));
         }
 
         /// <summary>The real table: a kind without a name would show the player a <c>[key]</c>.</summary>

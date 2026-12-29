@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using KingdomRuler.Systems.Bonuses;
 using KingdomRuler.Systems.Clock;
 using KingdomRuler.Systems.Ledger;
 using KingdomRuler.Systems.Save;
@@ -22,6 +23,10 @@ namespace KingdomRuler.Modules.Economy
     /// (<c>ARCHITECTURE.md</c> §4.5): <see cref="BusinessHolding"/> settles inside every mutation, and
     /// each clock tick settles every storage, so a read is never more than a tick old.</para>
     ///
+    /// <para><b>The income bonus is kept on each holding</b>, not read from <see cref="ActiveBonuses"/> when a rate is
+    /// needed. The new total is already there when the change is announced, and the time up to that moment was earned
+    /// with the old one.</para>
+    ///
     /// <para>Businesses are addressed by <c>BusinessId</c>, the save key. An unknown id is never an
     /// exception: reads give zero and every <c>Try…</c> refuses.</para>
     /// </remarks>
@@ -29,6 +34,7 @@ namespace KingdomRuler.Modules.Economy
     {
         private readonly KingdomLedger _ledger;
         private readonly IClock        _clock;
+        private readonly ActiveBonuses _bonuses;
         private readonly EconomyConfig _config;
 
         private readonly List<BusinessHolding> _holdings = new();
@@ -41,17 +47,19 @@ namespace KingdomRuler.Modules.Economy
         /// </summary>
         public event Action StoragesFilled;
 
-        public EconomyManager(KingdomLedger ledger, IClock clock, EconomyConfig config)
+        public EconomyManager(KingdomLedger ledger, IClock clock, ActiveBonuses bonuses, EconomyConfig config)
         {
-            _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
-            _clock  = clock  ?? throw new ArgumentNullException(nameof(clock));
+            _ledger  = ledger  ?? throw new ArgumentNullException(nameof(ledger));
+            _clock   = clock   ?? throw new ArgumentNullException(nameof(clock));
+            _bonuses = bonuses ?? throw new ArgumentNullException(nameof(bonuses));
             if (config == null) throw new ArgumentNullException(nameof(config));   // a UnityEngine.Object: not `??`
             _config = config;
 
             BuildHoldings();
 
-            // The manager and the clock are root-scope singletons, so this is never unsubscribed.
-            _clock.Ticked += AdvanceTo;
+            // The manager, the clock and the bonuses are root-scope singletons, so these are never unsubscribed.
+            _clock.Ticked    += AdvanceTo;
+            _bonuses.Changed += type => { if (type == BonusType.EconomyIncome) TakeIncomeBonus(); };
         }
 
         // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -113,7 +121,8 @@ namespace KingdomRuler.Modules.Economy
                 if (!_holdingById.ContainsKey(id))
                     Debug.LogWarning($"[EconomyManager] The save holds business '{id}', which no longer exists; skipped.");
 
-            // Offline accrual, once, with every rate final. A storage that fills here raises nothing:
+            // Offline accrual, once, with every rate final: the bonuses are reported before Economy loads
+            // (GameStateCoordinator). A storage that fills here raises nothing:
             // the player was away, and the first tick finds it already full.
             foreach (var holding in _holdings) holding.Settle(now);
 
@@ -159,6 +168,9 @@ namespace KingdomRuler.Modules.Economy
         public long Stored(string businessId) => Find(businessId)?.Stored ?? 0;
 
         public bool IsStorageFull(string businessId) => Find(businessId)?.IsFull ?? false;
+
+        /// <summary>What every rate is raised by now, in hundredths of a percent.</summary>
+        public int IncomeBonus => _bonuses.TotalOf(BonusType.EconomyIncome);
 
         // ── Buying for gold ───────────────────────────────────────────────────────
 
@@ -259,6 +271,14 @@ namespace KingdomRuler.Modules.Economy
         private BusinessHolding Find(string businessId) =>
             businessId != null && _holdingById.TryGetValue(businessId, out var holding) ? holding : null;
 
+        /// <summary>Every storage settles with the bonus it has produced with so far, then goes on with the new one.</summary>
+        private void TakeIncomeBonus()
+        {
+            var now = _clock.UtcNow;
+            foreach (var holding in _holdings) holding.SetIncomeBonus(IncomeBonus, now);
+            ReportGoldPerHour();
+        }
+
         /// <summary>Every purchase ends here, so the rate the Ledger holds always matches the units owned.</summary>
         private void AddUnit(BusinessHolding holding)
         {
@@ -295,7 +315,7 @@ namespace KingdomRuler.Modules.Economy
                     continue;
                 }
 
-                var holding = new BusinessHolding(business, _config, now);
+                var holding = new BusinessHolding(business, _config, IncomeBonus, now);
                 _holdings.Add(holding);
                 _holdingById.Add(business.BusinessId, holding);
                 _businesses.Add(business);

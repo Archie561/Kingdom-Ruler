@@ -1,6 +1,6 @@
 # Region bonuses — implementation plan
 
-**Progress:** accepted by the user on 2026-12-28. Step 1 of 5 is done. Next: step 2.
+**Progress:** accepted by the user on 2026-12-28. Steps 1 and 2 of 5 are done. Next: step 3.
 
 > Implements **GDD §9, "Region bonus"**, stage 4 of `docs/plans/roadmap.md`. One step per prompt, and only when the user
 > asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step is
@@ -123,9 +123,36 @@ bonus with a text.
 > **Different from the plan:** `BonusText` is an extra small class. Economy, Trade and Cities will all name a bonus, and
 > the key needs one place.
 
-### Step 2 — More income in Economy 🟡
+### Step 2 — More income in Economy 🟡 ✔
 The bonus acts on production and storages, and the business panel shows it beside the rate. It touches the timing of the
 storages, so most tests are here: past hours at the old rate, time away, a demolish with a full storage, saving and loading.
+
+> **Done 2026-12-29.** 935 EditMode tests pass (917 + 18 new).
+>
+> **What was built**
+> - **The rate**: `BusinessProduction.GoldPerHour` applies the bonus to all units of a type together and rounds down. The
+>   storage stays exactly 24 hours of that rate.
+> - **The timing**: each `BusinessHolding` keeps the bonus it is producing with. When `EconomyManager` hears of a change, every
+>   storage settles with the old one and then takes the new one.
+> - **The income** reported to the Ledger has the bonus in it, so the header shows it and gold is priced by it.
+> - **The panel** shows the bonus beside the rate: "+742 per hour (+6% bonus)". Without a bonus, or with no units, the line
+>   is as before. `BonusText.Amount` writes the percentage, for the next steps too.
+>
+> **Rules it keeps**
+> - A demolish takes no gold. A storage over its new limit shows "17.8K / 17.3K", counts as full and waits for a collect.
+> - A storage that was full gets nothing for that time when the bonus grows. It goes on filling from that moment.
+>
+> **Different from the plan:** loading a save used to cut every storage down to its size, which would have taken the gold of
+> an over-full one. Now only the most gold a player can hold limits it, as for the balance. The save format is the same.
+>
+> **Checked in Play mode**, on a test copy of the player's save with Green Valleys at 100%:
+> - Ten hours away gave a tavern row 10 × 3,498 gold, the rate with +6%.
+> - Demolishing Sunspire brought the region to 78% and the bonus to 3.12%. A full bakery kept 17,808 gold over a limit of
+>   17,304, also after a restart, and a collect paid out all of it. Building Appleford raised the bonus to 3.52%.
+> - The panel in all five shapes, and in both languages on a phone: nothing cut off.
+>
+> **Seen on the way:** the first percents are hardly visible. One bakery makes 35 gold an hour, and +0.4% of that is less than
+> one gold, so its rate stays 35 while the panel already names the bonus.
 
 ### Step 3 — More received goods in Trade
 The extra units in the confirmation, the warehouse warning, the receipt and the flights. Tests: rounding, sharing between

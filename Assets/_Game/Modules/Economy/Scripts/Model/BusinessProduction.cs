@@ -4,14 +4,15 @@ using KingdomRuler.Systems.Ledger;
 namespace KingdomRuler.Modules.Economy
 {
     /// <summary>
-    /// How much a business type produces and stores for a number of units owned (GDD §8). Pure and static.
+    /// How much a business type produces and stores for a number of units owned and the income bonus (GDD §8). Pure
+    /// and static.
     /// </summary>
     /// <remarks>
     /// <para><b>This is the one place a production rate is computed.</b> Storage capacity, the per-hour
-    /// read-out and the accrual rate all derive from <see cref="GoldPerHour"/>. A production multiplier —
-    /// a region bonus (GDD §9), a Shop booster (§11) — is applied there and nowhere else. One owned by
-    /// another module comes through <c>ActiveBonuses</c>, since modules cannot call each other; it announces
-    /// a change, so that Economy can settle its storages before it takes the new rate.</para>
+    /// read-out and the accrual rate all derive from <see cref="GoldPerHour"/>, so the income bonus is applied
+    /// there and nowhere else.</para>
+    ///
+    /// <para>The bonus is in hundredths of a percent, as <c>ActiveBonuses</c> adds it up: 250 is 2.5%.</para>
     ///
     /// <para>Every result saturates at <see cref="KingdomLedger.MaxGold"/> rather than overflowing, so
     /// a mistuned asset degrades to a full-but-capped storage instead of a negative one.
@@ -19,16 +20,23 @@ namespace KingdomRuler.Modules.Economy
     /// </remarks>
     public static class BusinessProduction
     {
-        /// <summary>Whole gold per hour from <paramref name="unitsOwned"/> units: <i>n</i> × the base rate.</summary>
-        public static long GoldPerHour(BusinessDefinition business, int unitsOwned)
+        /// <summary>
+        /// Whole gold per hour from <paramref name="unitsOwned"/> units: <i>n</i> × the base rate, and the bonus on all of
+        /// it together, rounded down.
+        /// </summary>
+        public static long GoldPerHour(BusinessDefinition business, int unitsOwned, int incomeBonus)
         {
             if (business == null || unitsOwned <= 0) return 0;
-            return SaturatingMultiply(Math.Max(1L, business.GoldPerHour), unitsOwned);
+
+            long rate = SaturatingMultiply(Math.Max(1L, business.GoldPerHour), unitsOwned);
+
+            // decimal: exact, and the product leaves long near the gold ceiling. The cast drops the fraction.
+            return (long)Math.Min(KingdomLedger.MaxGold, rate * (10_000m + incomeBonus) / 10_000m);
         }
 
         /// <summary>Gold the storage holds when full: <see cref="StorageHours"/> of production.</summary>
-        public static long StorageCapacity(BusinessDefinition business, int unitsOwned, EconomyConfig config) =>
-            SaturatingMultiply(GoldPerHour(business, unitsOwned), StorageHours(config));
+        public static long StorageCapacity(BusinessDefinition business, int unitsOwned, int incomeBonus, EconomyConfig config) =>
+            SaturatingMultiply(GoldPerHour(business, unitsOwned, incomeBonus), StorageHours(config));
 
         /// <summary>The time an empty storage takes to fill, at any number of units — the accrual period.</summary>
         public static TimeSpan StoragePeriod(EconomyConfig config) => TimeSpan.FromHours(StorageHours(config));

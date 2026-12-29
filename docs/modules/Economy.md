@@ -89,8 +89,8 @@ through `ILocalizationService.ResolveNumberSuffixes()`), and
 | Class | Responsibility |
 |---|---|
 | `EconomyManager` | The mechanic's entry point and **the only class in the module that touches the Ledger or the clock** (§6.1). Lifecycle (`InitializeNewGame`, `LoadFromDto`, `ToDto`), the clock subscription, and every transaction — buying for gold, the crystal top-up, collecting — each price beside the method that charges it. Addresses businesses by `BusinessId`; an unknown id reads as zero and every `Try…` refuses. |
-| `BusinessHolding` | One type's `UnitsOwned`, `Stored` gold and `StartedUtc` (when the coin in progress started). Settles inside every mutation (`AddUnit`, `TakeStored`). `Restore` clamps a saved state to the current content. Pure — handed `now`. |
-| `BusinessProduction` | **The rate seam** (§6.6): `GoldPerHour(business, units)`, `StorageCapacity(…)` = rate × `StorageHours`, `StoragePeriod(config)`. Saturates at `MaxGold` rather than overflowing. |
+| `BusinessHolding` | One type's `UnitsOwned`, `Stored` gold, the `IncomeBonus` it produces with and `StartedUtc` (when the coin in progress started). Settles inside every mutation (`AddUnit`, `SetIncomeBonus`, `TakeStored`). `Restore` clamps a saved state to sane numbers. Pure — handed `now`. |
+| `BusinessProduction` | **The rate seam** (§6.6): `GoldPerHour(business, units, incomeBonus)`, `StorageCapacity(…)` = rate × `StorageHours`, `StoragePeriod(config)`. Saturates at `MaxGold` rather than overflowing. |
 | `BusinessPricing` | `UnitPrice(…)` = first price × growth^owned, or `Unbuyable` once that is more than `MaxGold`. Gold only: the crystal price of a shortfall is the Ledger's (§6.3). |
 
 ```csharp
@@ -101,6 +101,7 @@ event Action StoragesFilled;                                      // at most onc
 IReadOnlyList<BusinessDefinition> Businesses;   long StartingGold;
 
 int UnitsOwned(id);  long GoldPerHour(id), StorageCapacity(id), Stored(id);  bool IsStorageFull(id);
+int IncomeBonus;                                                  // hundredths of a percent
 
 bool CanBuyMore(id);
 long PriceOf(id);           bool CanAfford(id);                 bool TryBuy(id);                   // one unit
@@ -148,14 +149,15 @@ period, one whole unit at a time, with the partial unit kept in a timestamp. Bot
 period is `StorageHours`:
 
 ```
-GoldPerHour  = units × business.GoldPerHour                    (BusinessProduction — the seam)
+GoldPerHour  = ⌊units × business.GoldPerHour × (1 + bonus)⌋      (BusinessProduction — the seam)
 capacity     = GoldPerHour × StorageHours                      an empty storage is full in exactly StorageHours
-one coin     = every StorageHours ÷ capacity                   at any number of units
+one coin     = every StorageHours ÷ capacity                   at any number of units and any bonus
 StartedUtc   = when the coin now accruing started              the partial coin lives here, not in a fraction
 ```
 
 - **Buying settles first**, at the old rate, then raises rate and capacity together; the time already
   spent toward the coin in progress carries over (tested).
+- **A change of the income bonus is the same case**: every storage settles at the old rate first (§6.6).
 - **A full storage banks nothing**: its start follows the clock, so it does not burst-refill after a
   collect.
 - **A type with no units has capacity 0**: it produces nothing and is never "full".
@@ -198,8 +200,9 @@ chosen together, so that Economy keeps the pace of Trade and Laws (`docs/plans/c
 ```
 GameStateCoordinator.LoadOrInitialize()
   ├─ KingdomLedger.LoadFromDto(state.Ledger)                       gold clamped to MaxGold
+  ├─ CitiesManager.ReconcileLoadedKingdom()                        reports the region bonuses
   ├─ save has Economy → EconomyManager.LoadFromDto(dto)
-  │                       1. each holding: Restore(units, stored, timestamp) — clamped to current content
+  │                       1. each holding: Restore(units, stored, timestamp) — clamped to sane numbers
   │                       2. unknown ids → warning, skipped; unmentioned businesses own nothing
   │                       3. each holding: Settle(now)               ← offline accrual, once; raises nothing
   │                       4. total gold per hour → KingdomLedger.SetGoldPerHour
@@ -215,6 +218,13 @@ GameClock.Ticked(now)
 
 EconomyScreenView.Update()       (every frame, independently)
   └─ each row: GetRow(id) → Render (bar, Collect shown, Full marker); owned / storage text on change
+```
+
+### A region bonus changes
+```
+Cities builds or demolishes → ActiveBonuses.Set → Changed(EconomyIncome)
+  └─ EconomyManager: each holding settles at its old bonus, then takes the new total
+       └─ the new total gold per hour goes to the Ledger
 ```
 
 ### Opening a business and buying
@@ -251,12 +261,13 @@ maps `BusinessId` → `BusinessStateDto`:
 | Field | Restores |
 |---|---|
 | `unitsOwned` | units owned — capacity and rate are **derived** from it through the current content, so a retuned rate reaches existing saves |
-| `stored` | gold in the storage, uncollected |
+| `stored` | gold in the storage, uncollected; more than the capacity after a bonus fell |
 | `lastUpdatedUtc` | when the coin in progress started — offline accrual depends on it |
 
 Load is defensive, because the save is plain JSON on the device:
-- units are clamped to `0..MaxUnitsPerType`, then stored gold to `0..capacity` — so a retuned smaller
-  rate or an edited file never holds more than the storage can;
+- units are clamped to `0..MaxUnitsPerType` and stored gold to `0..MaxGold`. **Not to the capacity:** a storage over its
+  capacity is a normal state after a demolish (§6.6), and the save does not say how large it was. Cutting it down would
+  take the player's gold;
 - whole numbers read through `WholeNumberJsonConverter` / `WholeNumberLongJsonConverter`: `12.0` loads,
   a number beyond its type saturates, and the clamp above does the rest — one bad number never sets
   the whole save aside;
@@ -310,11 +321,17 @@ fork the fill math into the module.
 
 ### 6.6 The rate seam
 `BusinessProduction.GoldPerHour` is **the only place a production rate is computed**; capacity, the
-per-hour read-out and accrual all derive from it. A production multiplier (a region bonus, GDD §9; a
-Shop booster, §11) is applied there. One owned by another module comes through `ActiveBonuses`
-(`ARCHITECTURE.md` §4.9), since modules cannot call each other. It announces a change, so that Economy can
-settle its storages before it takes the new rate (§6.4). No bonus is applied yet
-(`docs/plans/region-bonuses-plan.md`, step 2).
+per-hour read-out and accrual all derive from it. The income bonus is applied there: the total of
+`BonusType.EconomyIncome` in `ActiveBonuses` (`ARCHITECTURE.md` §4.9), whoever grants it.
+
+- **Each holding keeps the bonus it is producing with.** When a change is announced the new total is already there, so
+  reading it at that moment would credit past hours at the new rate. `SetIncomeBonus` settles first, then takes it.
+- **A falling bonus takes no gold.** The capacity shrinks and the gold stays: "2,160 / 1,440", a full bar, nothing more
+  produced until a collect. It also survives saving and loading.
+- **A growing bonus makes room** in a full storage, which fills on from that moment and gets nothing for the time it
+  was full.
+- **The rate is rounded down per business type**, so the storage is exactly `StorageHours` of the rate shown. At most
+  one gold an hour per type is lost.
 
 ### 6.7 Ceilings
 - **Gold**: `KingdomLedger.MaxGold` (999,999,999,999,999). A collect takes only what fits; the rest
@@ -371,11 +388,12 @@ count punches on a purchase; the "Full" marker pops in. Every tween runs on unsc
 - **Data-derived**: business names and flavor at `{BusinessId}.name` / `.flavor` in `BusinessesTable`,
   through `BusinessDefinition.NameKey`/`FlavorKey` — the presenter and the content test use the same
   members.
-- **Built in code**: `EconomyUIText` (owned, rate, maxed, the top-up's title, body and notice),
+- **Built in code**: `EconomyUIText` (owned, rate with and without a bonus, maxed, the top-up's title, body and notice),
   every key in `AllKeys`, checked in every locale by `EconomyContentTests`.
 - **Fixed chrome**: `LocalizeStringEvent` on the prefabs — Collect, Buy, Full.
 - **Numbers**: every number on screen — amounts, counts, prices — goes through
-  `EconomyPresenter.Amount` (`NumberFormat`, truncated, suffixes from `SharedTable`). The presenter
+  `EconomyPresenter.Amount` (`NumberFormat`, truncated, suffixes from `SharedTable`). The income bonus is written by
+  `BonusText.Amount` ("+2.1%"), beside the rate in the panel and only where something is produced. The presenter
   caches the four suffixes and drops them on `LocaleChanged`, which the localization service also
   raises once when it finishes starting up, so placeholders read before then do not stick (tested).
 - The Ukrainian top-up line avoids a number before a plural noun, and starts with the business's name so that the
@@ -399,11 +417,12 @@ is the save key — renaming it loses every player's units of that business.
 
 **Retune** — rates and first prices on the business assets; `UnitPriceGrowth` and `StorageHours` on
 `EconomyConfig`. The cheapest business's rate is also `CrystalPricing.MinGoldPerHour`; `EconomyContentTests` fails
-if only one of them changes. Check the pace again as in `docs/plans/crystal-prices-plan.md` §3. A retuned rate reaches existing saves (capacity is derived), and a smaller one clamps
-stored gold on load.
+if only one of them changes. Check the pace again as in `docs/plans/crystal-prices-plan.md` §3. A retuned rate reaches existing saves (capacity is derived), and a smaller one
+leaves the gold already stored.
 
-**Add a production multiplier** — in `BusinessProduction.GoldPerHour` only (§6.6), with the settle-first
-notification if its source lives outside the module.
+**Add something that raises production** — another source of `BonusType.EconomyIncome` in `ActiveBonuses` needs no change
+here (§6.6). A multiplier of another kind goes into `BusinessProduction.GoldPerHour` only, and its change has to settle
+every storage first.
 
 **Add a purchase** — a price, an affordability check and a `Try…` side by side on `EconomyManager`
 (§6.3); the flow in the presenter; one sound and one haptic.
@@ -425,9 +444,9 @@ the panel pick it up, and `EconomyContentTests` stops listing it.
 
 | File | Covers |
 |---|---|
-| `EconomyManagerTests` (55) | The starting gold (cheapest, added to an existing balance, none without businesses); prices that rise with each unit, **quoted == charged**; a save with more units than can be bought; settle-before-buy and the coin in progress carrying over; filling in exactly 24 h and stopping; the clock alone settling; `StoragesFilled` once per crossing, once per tick, never at load; collect (settle first, one gold change, at the gold ceiling); the top-up (priced by income, with and without one, lower after a purchase, minimum 1, exact charge, one change to each currency, short of crystals, nothing missing, a price beyond `int`); the total gold per hour reported to the Ledger (new game, both kinds of purchase, a refused one, load, a full storage); save/load through real JSON and every defensive case in §5 |
-| `EconomyPresenterTests` (22) | Rows (numbers, no strings, Collect shown, Full); suffixes (shared, per language, resolved once, not stuck from startup); the panel's data (every field, the price when the gold is short, "Maximum owned", field-by-field equality); reading spends nothing; collect (sound, no haptic, silent when empty); buy on the tap (one sound, one haptic, exact charge; nothing when no more can be bought); the full sound gated on visibility and once for a burst; visibility; `Dispose` |
-| `BusinessPricingTests` (8), `BusinessProductionTests` (8) | The growing price, the last unit that can be bought, no overflow; linear rate, `StorageHours` of capacity, saturation at `MaxGold` |
+| `EconomyManagerTests` (64) | The starting gold (cheapest, added to an existing balance, none without businesses); prices that rise with each unit, **quoted == charged**; a save with more units than can be bought; settle-before-buy and the coin in progress carrying over; filling in exactly 24 h and stopping; the clock alone settling; `StoragesFilled` once per crossing, once per tick, never at load; collect (settle first, one gold change, at the gold ceiling); the top-up (priced by income, with and without one, lower after a purchase, minimum 1, exact charge, one change to each currency, short of crystals, nothing missing, a price beyond `int`); the total gold per hour reported to the Ledger (new game, both kinds of purchase, a refused one, load, a full storage); the income bonus (rate, capacity and reported income; past hours at the old rate in both directions; the coin in progress; a full storage when it grows and when it falls; another kind ignored; time away; a storage over its limit through a save); save/load through real JSON and every defensive case in §5 |
+| `EconomyPresenterTests` (23) | Rows (numbers, no strings, Collect shown, Full); suffixes (shared, per language, resolved once, not stuck from startup); the panel's data (every field, the bonus beside the rate, the price when the gold is short, "Maximum owned", field-by-field equality); reading spends nothing; collect (sound, no haptic, silent when empty); buy on the tap (one sound, one haptic, exact charge; nothing when no more can be bought); the full sound gated on visibility and once for a burst; visibility; `Dispose` |
+| `BusinessPricingTests` (8), `BusinessProductionTests` (12) | The growing price, the last unit that can be bought, no overflow; linear rate, the bonus rounded down, `StorageHours` of capacity, saturation at `MaxGold` |
 | `EconomyContentTests` (12) | The real assets: one config, no empty slots, unique ids, every business listed, name and flavor in every locale, positive rate and price, every storage under `MaxGold` at the units ceiling, cheapest first, a dearer business paying back slower, a price that grows, the lowest income gold is priced by being one unit of the cheapest business, every `EconomyUIText` key in every locale; missing artwork warns |
 
 Also `Shared/Accrual/WholeUnitAccrualTests` (the fill, up to the top of `long`),
