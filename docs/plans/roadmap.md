@@ -1,8 +1,8 @@
 # Roadmap
 
 **Progress:** Laws, Trade, Economy, Navigation, Popups, the resource header (stage 1), crystal prices
-(stage 2) and Cities (stage 3) are built. Now: stage 4, region bonuses. Its plan is `docs/plans/region-bonuses-plan.md`,
-accepted on 2026-12-28; steps 1 to 4 of 5 are done. The device build check is on hold.
+(stage 2), Cities (stage 3) and region bonuses (stage 4) are built. Next: stage 5, Random Occurrences. The device build
+check is on hold.
 
 **To settle: gold must cost the same everywhere.** Decided by the user on 2026-12-28, the way is open. Bigger amounts cost
 less per coin, so the missing gold for a city, bought at once, is about 30% cheaper than the same businesses bought one
@@ -19,7 +19,7 @@ progress line.
 | 1 | Resource header ✔ | new system | — |
 | 2 | Crystal prices ✔ | Ledger change | — |
 | 3 | Cities ✔ | new module + Ledger state | 1, 2 |
-| 4 | Region bonuses | new shared piece | 3 |
+| 4 | Region bonuses ✔ | new shared piece | 3 |
 | 5 | Random Occurrences | new module | 2, 3 |
 | 6 | Audio, haptics and Settings | systems | sound assets |
 | 7 | Shop | new module | 1, 4 for boosters |
@@ -66,14 +66,16 @@ The largest stage, and the one that gives every other mechanic its purpose.
 - The app then launches on Kingdom instead of Laws.
 - **To settle:** how many regions the finished game has.
 
-## 4. Region bonuses
+## 4. Region bonuses ✔
+
+Done 2026-12-29: `ARCHITECTURE.md` §4.9, plan in `docs/plans/region-bonuses-plan.md`.
 
 What each region grants, and the shared piece that lets one module's bonus change another's rate.
 
 - **Why right after Cities:** the bonus is the main reason to build expensive cities, so Cities cannot
   be balanced without it. Shop boosters will use the same piece.
 - Builds the mechanism with two kinds of bonus, Economy income and received goods in Trade. More kinds follow later.
-- **To settle:** the bonus of each further region.
+- **To settle:** the bonus of each further region, and a limit for all income bonuses together (`GDD.md` §16).
 
 ## 5. Random Occurrences
 

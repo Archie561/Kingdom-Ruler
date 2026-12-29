@@ -1,6 +1,6 @@
 # Region bonuses — implementation plan
 
-**Progress:** accepted by the user on 2026-12-28. Steps 1 to 4 of 5 are done. Next: step 5.
+**Progress:** accepted by the user on 2026-12-28. All five steps are done, 2026-12-29.
 
 > Implements **GDD §9, "Region bonus"**, stage 4 of `docs/plans/roadmap.md`. One step per prompt, and only when the user
 > asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step is
@@ -203,9 +203,39 @@ the bonus counts up with the other numbers.
 > - Swiping away in the middle of a count shows the other region's own bonus, and coming back shows the exact number. What the
 >   plate shows is what is active.
 
-### Step 5 — Balance and documentation
+### Step 5 — Balance and documentation ✔
 The simulation of the Cities stage, extended with both bonuses, checks the numbers in §5. Then the docs, a full pass, the pull
 request and the merge.
+
+> **Done 2026-12-29.** 952 EditMode tests pass, with no new ones. **The numbers in §5 stay**, and no code changed.
+>
+> **The simulation** now has both bonuses, read from the assets, and a player who also accepts every offer worth taking. It
+> compares 160 different players with and without the bonuses, each with own visiting hours and habits. One player alone
+> proves nothing: buying a single large business one visit earlier shifts everything after it.
+>
+> | Reached on day, region 1 finished first | Goal | No bonus | As built | Three times as much |
+> |---|---|---:|---:|---:|
+> | First city | 1 | 1.6 | 1.6 | 1.6 |
+> | Region 2 opens | about 5 | 5.4 | 5.4 | 5.3 |
+> | Region 1 at 100% | 7–10 | 9.6 | 9.5 | 9.4 |
+> | Region 2 at 100% | — | 19.7 | 18.8 | 17.6 |
+>
+> **What it shows**
+> - **The pace hardly changes**: everything after region 1 comes about 5% sooner.
+> - **A perfect region 1 pays off.** Its expensive cities cost 1.84 million gold, and the extra income against a region full
+>   of cheap ones brings that back about 3.5 days later. After 60 days that player has earned 19% more gold.
+> - **An income bonus multiplies itself**, because players reinvest the extra gold. +6% leads to 35% more income on day 20 and
+>   28% on day 60. Three times the bonuses would be +125% on day 20. So five regions with +6% income each, as in §5, would be
+>   far too much. All income bonuses of the finished game together need a limit (`GDD.md` §16).
+> - **The Trade bonus is weak in these two regions.** It makes Trade grow almost 5% faster, but reaches +3% only around day
+>   19, when gold and not resources holds the player back. It pays off in later regions, and can be judged only then.
+> - **On the first days the bonus is almost nothing**: about 20 gold an hour on day 3, 280 on day 5, 13,000 on day 10.
+>
+> **The full pass**
+> - A new game: "+0%" at the start, a first city built with real taps, "+0.4%" and the income in the header with it, and all of
+>   it there after a restart.
+> - All four screens in five shapes and both languages: 2,310 texts, none cut off or missing.
+> - Still open: a real phone.
 
 ## 5. Numbers to start with
 

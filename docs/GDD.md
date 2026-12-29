@@ -439,7 +439,10 @@ The word is **region**, in code, docs and game text alike. It is not "zone".
   lowers it until the spot is rebuilt.
 - **A perfect region gets an extra bonus on top.** At 100% the bonus jumps, for example from +2% to +3%, so that the
   last expensive cities are worth building.
-- **The first two kinds** are more income in Economy (§8) and more received goods in Trade (§7).
+- **The first two kinds** are more income in Economy (§8) and more received goods in Trade (§7). Green Valleys gives +4%
+  income as it grows and +2% on top at 100%, Snowy Mountains +2% and +1% received goods **[ASSUMED — CONFIRM]**.
+- **An income bonus is worth more than it says**, because the extra gold is reinvested: +6% leads to about 25 to 35% more
+  income after some weeks. The regions of the finished game have to share a small total (§16).
 - **Ideas for later kinds:** a higher chance of good offers in Trade, more frequent positive occurrences (§10), cheaper
   businesses in Economy, more points for characteristics in Laws.
 - **100% earns the region a badge**, a medal on its plate beside the percentage. It is there while the region is
@@ -677,8 +680,8 @@ animates on selection. See `ARCHITECTURE.md` §4.6; re-adding a screen transitio
 isolated change if it turns out to be missed.
 
 **Build status.** The bar is built and all five tabs are drawn. Laws is the only complete screen;
-Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets its region bonuses, and the
-Random Occurrences and Settings buttons. Shop is
+Trade, Economy and Kingdom are complete but have placeholder art; Kingdom still gets the Random Occurrences
+and Settings buttons. Shop is
 rendered dimmed and is not tappable until its screen exists. The app launches on **Kingdom**.
 
 ## 14. Settings
@@ -708,7 +711,8 @@ never touches the save.
 
 - Final list and count of businesses, cities, and regions (content, not architecture — can grow
   after the code framework exists).
-- The bonus of each region after the first two (§9).
+- The bonus of each region after the first two (§9), and how much all income bonuses may add up to. Measured with two
+  regions, +18% in total doubles the income by day 20 (`docs/plans/region-bonuses-plan.md`, step 5).
 - Whether "watch an ad" actions exist at launch or are a fast-follow, and which timers an ad
   can finish (decided with the Shop, §11).
 - Whether random occurrences need the DDA layer (§10) or ship as pure RNG indefinitely.
