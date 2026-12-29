@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18fe9ce74e37bf0409d6bea3225f719d, type: 3}
+  m_Name: Decision_OldMap
+  m_EditorClassIdentifier: KingdomRuler.Modules.RandomOccurrences::KingdomRuler.Modules.RandomOccurrences.DecisionDefinition
+  OccurrenceId: occurrence.old_map
+  CityTie: 0
+  CityId: 
+  Character: {fileID: 11400000, guid: a1e64cbabf1822e43ac4edd0db600739, type: 2}
+  Options:
+  - Cost:
+      GoldPercent: 75
+      TradeResources: []
+    Effects:
+      GoldPercent: 0
+      TradeResources: []
+      Characteristics: []
+  - Cost:
+      GoldPercent: 0
+      TradeResources:
+      - Type: 4
+        Percent: 5
+    Effects:
+      GoldPercent: 0
+      TradeResources:
+      - Type: 2
+        Percent: 12
+      Characteristics: []
+  - Cost:
+      GoldPercent: 0
+      TradeResources: []
+    Effects:
+      GoldPercent: 0
+      TradeResources: []
+      Characteristics: []

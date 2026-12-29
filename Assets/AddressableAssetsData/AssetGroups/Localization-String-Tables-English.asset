@@ -21,6 +21,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-en
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18f25845bd73d124fa4d935cea178673
+    m_Address: OccurrencesTable_en
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 21413f483cc2141469e8a3e434176f57
     m_Address: SharedTable_en
     m_ReadOnly: 1

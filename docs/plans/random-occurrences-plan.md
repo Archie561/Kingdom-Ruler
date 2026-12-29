@@ -1,6 +1,6 @@
 # Random Occurrences — implementation plan
 
-**Progress:** the user answered every question on 2026-12-29 (§6). Steps 0 of 7 done. Next: step 1.
+**Progress:** the user answered every question on 2026-12-29 (§6). Step 1 of 7 is done. Next: step 2.
 
 > Implements **GDD §10 — Random Occurrences**, stage 5 of `docs/plans/roadmap.md`. One step per prompt, and only when the
 > user asks for it. A finished step is marked **✔** here with a detailed note, the progress line is updated, and the step
@@ -148,10 +148,41 @@ Every step ends with the project compiling without new warnings and all EditMode
 screen are also checked in Play mode, in both languages and in the five shapes of `CLAUDE.md` §8. Each step corrects the
 doc lines it makes outdated. 🟡 marks what approving the step also approves.
 
-### Step 1 — Occurrences as content 🟡
+### Step 1 — Occurrences as content 🟡 ✔
 The new module, its assets (§3), and the first placeholder stories: a few of every kind, with one-city letters and
 templates among them. Content tests check ids, texts, cities, a free option in every decision, and that a good incident
 is good and a bad one bad.
+
+> **Done 2026-12-29.** 964 EditMode tests pass (952 + 12 new). Nothing uses the content yet, so the game plays as before.
+>
+> **What was built**, in the new module `Modules/RandomOccurrences`:
+> - **`OccurrenceDefinition`** is the common base: id, tie to a city, character. `NewsDefinition`, `IncidentDefinition` and
+>   `DecisionDefinition` add only their own fields. Each has an entry in the Create menu.
+> - **`OccurrenceEffects`** and **`OccurrenceCost`** hold shares: percent of an hour of income, of a warehouse, of a level. A cost
+>   has no characteristics, because those are not something to pay with.
+> - **`CityTie`** says which city is needed: none, one certain city by its id, or any.
+> - **`OccurrencesConfig`** has the list, the bag's mix and the 5 to 10 minutes.
+> - **Texts** are in `OccurrencesTable`, found by the id. Options count from 1: `<id>.option1` and `<id>.outcome1`.
+>
+> **The placeholder content**: 3 characters without portraits, and 12 occurrences.
+>
+> | | No city | One city | Any city |
+> |---|---:|---:|---:|
+> | Good incidents | 2 | 1 | 1 |
+> | Bad incidents | 2 | | |
+> | News | 2 | | 1 |
+> | Decisions | 2 | | 1 |
+>
+> One paid option leads to nothing (the map of the old mine), and one free option costs a little (the city guard).
+>
+> **What the content tests check on the real assets**: every asset is listed once; ids are unique; all texts exist; every named
+> city is a city of the game; the gap for a city is in templates and nowhere else, in Ukrainian always as «{0}»; good
+> incidents outnumber bad ones and only give, bad ones only take; every kind has at least two that need no city; every
+> decision has a character, 2–3 options and a free one; no cost is more than a warehouse holds. Eleven mistakes were made on
+> purpose, and each was caught.
+>
+> **Left for later steps:** the place for the names of cities that two modules share (§3) comes with the window, which is the
+> first to show one, and the portraits with it.
 
 ### Step 2 — What comes next, and when 🟡
 The random time between letters, the bag, no repeats, the check for cities and the random city of a template. Saved and loaded, away time

@@ -158,6 +158,7 @@
   | `Modules/<X>/Localization/<X>UITable` | that screen's fixed chrome | small, stable, changes with the screen |
   | `Modules/Trade/Localization/TradeUITable` | Trade's chrome **and** its arg-taking messages | messages built from arguments are resolved from code, so it owns a `TradeUIText` keys type — see below (Laws' table has `LawsUIText` for the same reason) |
   | `Modules/Cities/Localization/CitiesUITable`, `CitiesTable` | the Kingdom screen's messages (`CitiesUIText`); city names and descriptions, keyed by `CityId`, and region names, keyed by `RegionId` | the same split as Laws; regions and cities share one content table, because they are written and translated together |
+  | `Modules/RandomOccurrences/Localization/OccurrencesTable` | every occurrence's texts, keyed by `OccurrenceId`, and the characters' names, keyed by `CharacterId` | written and translated together, like regions and cities |
   | `Modules/Economy/Localization/EconomyUITable`, `BusinessesTable` | Economy's chrome and code-built messages (`EconomyUIText`); business names and flavor, keyed by `BusinessId` | the same split as Laws: a UI table, and a content table that grows with the businesses |
   | `Modules/Navigation/Localization/NavigationUITable` | the bottom bar's tab labels | the middle row's pattern — Navigation is a module (§4.6). Nothing outside the nav bar draws the word "Laws", so these are chrome, not cross-cutting words. It is resolved only by `LocalizeStringEvent` components, so no code names it and no test checks it — the tabs are on screen from the first frame |
   | `Systems/ResourceHeader/Localization/ResourceHeaderUITable` | the header's tooltip texts (`ResourceHeaderUIText`) | only the header shows them; the resource names inside them come from `SharedTable` |
@@ -355,9 +356,10 @@ Assets/
                             # (CitiesManager, which keeps no state: the kingdom is in the Ledger),
                             # UI/ (KingdomScreenView, one folder per component);
                             # ScriptableObjects/ Config/, Regions/, and Cities/ with a folder per region
-      RandomOccurrences/    # EMPTY until built (GDD §10) — one asset per occurrence; its
-                            # button View sits on the Kingdom screen (§4.6). A module takes Laws'
-                            # shape when it is built
+      RandomOccurrences/    # being built (GDD §10), docs/plans/random-occurrences-plan.md. Only Data/ so far:
+                            # OccurrenceDefinition with a type each for news, incidents and decisions,
+                            # CharacterDefinition, OccurrencesConfig. ScriptableObjects/ Config/,
+                            # Characters/, and Occurrences/ with a folder per type
       Shop/                 # EMPTY until built (GDD §11)
     Scenes/
       Bootstrap.unity        # loads first: root LifetimeScope, services, then loads Main
@@ -1233,7 +1235,7 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
   errors, so a logged warning shows in the console and the test output without failing.)
   `LocalizationCheck` in `Tests/EditMode/Systems/` implements that split for String Tables.
 
-  Every module with authored content or code-resolved text gets one — Random Occurrences next.
+  Every module with authored content or code-resolved text gets one.
   `CitiesContentTests` also checks the balance guarantees `GDD.md` §9 states as rules:
   - a region filled with its least populated cities reaches the unlock threshold;
   - every region lists as many cities of each tier as it has spots, and no city is in two regions;
@@ -1245,10 +1247,11 @@ instead; `docs/modules/Popups.md` §7 is the worked example.
 
   `ScreenShapeTests` checks the scaling of every canvas in the real prefabs and scenes (§4.8).
 
-  Random Occurrences' must check that every city id an occurrence names exists. It names a city
+  `OccurrencesContentTests` checks that every city id an occurrence names exists. It names a city
   by **id string**, not by asset reference, because the two modules cannot reference each
-  other's types. Fixed chrome on a prefab is not checked: it is on screen the moment its
-  screen opens.
+  other's types. It also checks the rules of `GDD.md` §10: good incidents outnumber bad ones, every decision has a free
+  option, and only templates have a gap for a city's name. Fixed chrome on a prefab is not checked: it is on screen the
+  moment its screen opens.
 - **Not worth testing:** exact pixel layout, DOTween easing feel, art. Polish is verified by
   playing the game.
 
